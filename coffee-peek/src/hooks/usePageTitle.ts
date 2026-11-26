@@ -7,6 +7,7 @@ interface PageMetadata {
   description?: string | null;
   canonicalPath?: string;
   search?: string;
+  noindex?: boolean;
 }
 
 const descriptions: Record<string, string> = {
@@ -16,7 +17,7 @@ const descriptions: Record<string, string> = {
   '/feed': 'Публичные чекины, фотографии и впечатления посетителей кофеен на CoffeePeek.',
 };
 
-export function updatePageMetadata(title: string, pathname: string, { description, canonicalPath, search = '' }: PageMetadata = {}): void {
+export function updatePageMetadata(title: string, pathname: string, { description, canonicalPath, search = '', noindex = false }: PageMetadata = {}): void {
   const catalog = Object.values(catalogPages).find(page => page.path === pathname);
   const params = new URLSearchParams(search);
   const page = Number(params.get('page') ?? 1);
@@ -29,10 +30,10 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const publicPath = pathname === '/' || !!catalog || pathname === '/support' || pathname === '/cities/minsk'
     || /^\/cities\/minsk\/(?:specialty|laptop-friendly)$/.test(pathname)
     || /^\/(?:coffee-shops|roasters|coffees|users|collections)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new');
-  const noindex = !publicPath || filtered || !!catalog && !validPage;
+  const excludeFromIndex = noindex || !publicPath || filtered || !!catalog && !validPage;
   const pageDescription = description?.trim() || catalog?.description || descriptions[pathname] || `${title || 'Кофейни, кофе и обжарщики'} на CoffeePeek.`;
   const previous = document.head.querySelector('link[rel="canonical"]')?.getAttribute('href');
-  if (previous !== canonical) document.head.querySelectorAll('script[type="application/ld+json"]').forEach(element => element.remove());
+  if (noindex || previous !== canonical) document.head.querySelectorAll('script[type="application/ld+json"]').forEach(element => element.remove());
   const setTag = (selector: string, tag: 'link' | 'meta', attributes: Record<string, string>) => {
     const [existing, ...duplicates] = document.head.querySelectorAll(selector);
     const element = existing || document.createElement(tag);
@@ -42,7 +43,7 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   };
   document.title = fullTitle;
   setTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: canonical });
-  setTag('meta[name="robots"]', 'meta', { name: 'robots', content: `${noindex ? 'noindex' : 'index'}, follow` });
+  setTag('meta[name="robots"]', 'meta', { name: 'robots', content: `${excludeFromIndex ? 'noindex' : 'index'}, follow` });
   for (const [attribute, name, content] of [
     ['name', 'description', pageDescription],
     ['property', 'og:title', fullTitle],
@@ -53,13 +54,13 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   ]) setTag(`meta[${attribute}="${name}"]`, 'meta', { [attribute]: name, content });
 }
 
-export function usePageTitle(title: string, { description, canonicalPath }: PageMetadata = {}): void {
+export function usePageTitle(title: string, { description, canonicalPath, noindex }: PageMetadata = {}): void {
   const { pathname, search } = useLocation();
   useEffect(() => {
-    updatePageMetadata(title, pathname, { description, canonicalPath, search });
+    updatePageMetadata(title, pathname, { description, canonicalPath, search, noindex });
     return () => {
       document.title = 'CoffeePeek';
     };
-  }, [title, pathname, search, description, canonicalPath]);
+  }, [title, pathname, search, description, canonicalPath, noindex]);
 }
 

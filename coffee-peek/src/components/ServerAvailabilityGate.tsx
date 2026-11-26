@@ -19,7 +19,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function ServiceUnavailablePage({ checking, onRetry }: { checking: boolean; onRetry: () => void }) {
   const title = 'Мы восстанавливаем CoffeePeek';
-  usePageTitle(title);
+  usePageTitle(title, { noindex: true });
   const [reduceMotion, setReduceMotion] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia(REDUCED_MOTION).matches);
   const [videoFailed, setVideoFailed] = useState(false);
