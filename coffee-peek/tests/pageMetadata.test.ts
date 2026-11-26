@@ -77,3 +77,25 @@ test('entity metadata replaces duplicate server tags and uses the resolved canon
   expect(matching('meta[property="og:description"]')[0].getAttribute('content')).toBe('Шоколад и орехи');
   expect(matching('script[type="application/ld+json"]')).toHaveLength(1);
 });
+
+test.each(['/', '/shops', '/coffee-shops/example'])('an error on public URL %s is not indexable, and recovery restores indexing', pathname => {
+  updatePageMetadata('Кофейни', pathname);
+  add('script', { type: 'application/ld+json' });
+  // Reproduce the ErrorBoundary fallback without changing the public URL.
+  updatePageMetadata('Что-то пошло не так', pathname, { noindex: true });
+  expect(matching('meta[name="robots"]')).toHaveLength(1);
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+  expect(matching('script[type="application/ld+json"]')).toHaveLength(0);
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(`https://coffeepeek.by${pathname}`);
+
+  updatePageMetadata('Кофейни', pathname);
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
+  expect(document.title).not.toContain('Что-то пошло не так');
+});
+
+test('an explicit false cannot make private or filtered routes indexable', () => {
+  updatePageMetadata('Вход', '/login', { noindex: false });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+  updatePageMetadata('Кофейни', '/shops', { noindex: false, search: '?q=кофе' });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+});

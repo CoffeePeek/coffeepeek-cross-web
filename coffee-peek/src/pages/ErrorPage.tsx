@@ -50,7 +50,7 @@ const ErrorPage: React.FC<ErrorPageProps> = ({
   onGoHome,
 }) => {
   const errorContent = getErrorContent(errorCode, title, message);
-  usePageTitle(errorContent.title);
+  usePageTitle(errorContent.title, { noindex: true });
   const { theme } = useTheme();
   const navigate = useNavigate();
   const bgClass = theme === 'dark' ? 'bg-[#1A1412]' : 'bg-white';
