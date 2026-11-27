@@ -25,6 +25,7 @@ export default function ProductAnalytics() {
   const accountAllowed = !user?.id || !preference.isFetching && !preference.isError && preference.data?.accountId === user.id && preference.data.enabled === true;
 
   useEffect(() => {
+    if (getAnalyticsConsent() === 'declined') getAttribution().withdraw();
     const refreshConsent = () => {
       if (getAnalyticsConsent() !== 'accepted') getAttribution().withdraw();
       setConsentVersion(value => value + 1);
