@@ -89,6 +89,17 @@ export function pickAuthTokens(payload: unknown): { accessToken?: string; refres
   return { accessToken, refreshToken };
 }
 
+async function isRefreshRejected(response: Response): Promise<boolean> {
+  if (response.status === 401 || response.status === 403) return true;
+  if (response.status !== 400) return false;
+  try {
+    const body = await response.json() as { message?: unknown } | null;
+    return body?.message === 'Refresh token is required';
+  } catch {
+    return false;
+  }
+}
+
 async function performRefresh(baseURL: string): Promise<RefreshResult> {
   const revision = TokenManager.getRevision();
   try {
@@ -99,7 +110,9 @@ async function performRefresh(baseURL: string): Promise<RefreshResult> {
     });
     if (revision !== TokenManager.getRevision()) return 'error';
     reportServerFailure(response.status);
-    if (response.status === 401 || response.status === 403) {
+    const rejected = await isRefreshRejected(response);
+    if (revision !== TokenManager.getRevision()) return 'error';
+    if (rejected) {
       sessionAbsent = true;
       return 'rejected';
     }
