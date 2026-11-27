@@ -92,6 +92,7 @@ try {
   await page.locator('#admin-menu-toggle').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.getElementById('admin-sidebar').getBoundingClientRect().right <= 1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('main button, main select')].every(element => { const rect = element.getBoundingClientRect(); return !rect.width || rect.right <= innerWidth && rect.left >= 0; })));
   await page.screenshot({ path: path.join(output, 'admin-mobile.png'), fullPage: true });
   assert.deepEqual(errors, []);
   await context.close();

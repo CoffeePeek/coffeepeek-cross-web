@@ -74,7 +74,7 @@ export default function AcquisitionPage() {
     catch { showToast('Не удалось скопировать. Выделите ссылку и скопируйте вручную.', 'error'); }
   };
   const changeTab = (value: Tab) => { setTab(value); setPage(1); setCreate(false); setState('active'); patch.reset(); };
-  return <div className="mx-auto grid max-w-7xl gap-6">
+  return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="font-display text-2xl font-semibold">Источники и ссылки</h1><p className="mt-2 max-w-2xl text-sm text-text-muted dark:text-stone-400">Создавайте отдельную ссылку для каждого профиля, публикации и QR-кода. Это позволит различать размещения и рекомендации пользователей.</p></div>
       <Button onClick={() => setCreate(value => !value)} disabled={!options.data}><Plus className="h-4 w-4" />{create ? 'Скрыть форму' : tab === 'links' ? 'Создать ссылку' : tab === 'publishers' ? 'Добавить профиль' : 'Добавить кампанию'}</Button>
