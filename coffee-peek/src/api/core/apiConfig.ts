@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
     UPDATE_EMAIL: "/api/users/me/email",
     UPDATE_AVATAR: "/api/users/me/avatar",
     UPDATE_USERNAME: "/api/users/me/username",
+    SELECT_USERNAME: "/api/users/me/username-selection",
     PASSWORD_FORGOT: "/api/users/password/forgot",
     PASSWORD_RESET: "/api/users/password/reset",
     DELETE: "/api/users/me",

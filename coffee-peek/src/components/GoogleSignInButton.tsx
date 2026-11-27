@@ -36,6 +36,8 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     if (!configured) return;
 
     let cancelled = false;
+    let authenticating = false;
+    let request: AbortController | undefined;
 
     const mount = async () => {
       try {
@@ -50,23 +52,29 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
           use_fedcm_for_prompt: true,
           itp_support: true,
           callback: async ({ credential }) => {
+            if (cancelled || authenticating) return;
             if (!credential) {
               onErrorRef.current('Google не вернул токен');
               return;
             }
+            authenticating = true;
+            request = new AbortController();
             setBusy(true);
             try {
-              const response = await googleLogin(credential);
+              const response = await googleLogin(credential, request.signal);
+              if (cancelled) return;
               const accessToken = response.data?.accessToken;
               if (!accessToken) throw new Error('Токен не получен от сервера');
               localStorage.setItem('privacyConsent', 'accepted');
               localStorage.setItem('privacyConsentDate', new Date().toISOString());
               onAuthenticatedRef.current(accessToken);
             } catch (err) {
+              if (cancelled) return;
               logger.error('Google login error:', err);
               onErrorRef.current(getGoogleAuthErrorMessage(err));
             } finally {
-              setBusy(false);
+              authenticating = false;
+              if (!cancelled) setBusy(false);
             }
           },
         });
@@ -98,6 +106,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     void mount();
     return () => {
       cancelled = true;
+      request?.abort();
     };
   }, [configured, dark]);
 

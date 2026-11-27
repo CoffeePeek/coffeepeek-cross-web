@@ -18,6 +18,7 @@ import ProductAnalytics from './components/ProductAnalytics';
 import NotificationActivity from './components/NotificationActivity';
 import { usePageTitle } from './hooks/usePageTitle';
 import ServerAvailabilityGate from './components/ServerAvailabilityGate';
+import UsernameSessionGate from './components/UsernameSessionGate';
 
 const RouteMetadata = () => {
   usePageTitle('');
@@ -44,12 +45,14 @@ const AppContent: React.FC = () => {
     <>
       <RouteMetadata />
       <ScrollToTop />
-      <AuthRedirect />
       <SessionRealtime />
       <ProductAnalytics />
-      <NotificationActivity />
-      <AppRoutes />
-      {!pathname.startsWith('/collections/') && <Footer />}
+      <UsernameSessionGate>
+        <AuthRedirect />
+        <NotificationActivity />
+        <AppRoutes />
+        {!pathname.startsWith('/collections/') && <Footer />}
+      </UsernameSessionGate>
       <CookieBanner />
       <SpeedInsights beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
       <Analytics beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
