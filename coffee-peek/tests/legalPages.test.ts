@@ -1,10 +1,13 @@
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/components/Header', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/layouts/LegalPageLayout.css', () => ({}));
+jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ user: null, isLoading: false }) }));
+jest.mock('../src/api/attribution', () => ({ attributionApi: { preference: jest.fn() } }));
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PrivacyPolicyPage from '../src/pages/PrivacyPolicyPage';
 import TermsOfServicePage from '../src/pages/TermsOfServicePage';
 import { LEGAL } from '../src/constants/legal';
@@ -13,7 +16,7 @@ test.each([
   { Page: PrivacyPolicyPage, route: '/privacy', title: 'Политика конфиденциальности' },
   { Page: TermsOfServicePage, route: '/terms', title: 'Условия использования' },
 ])('$title: every contents link resolves to a unique section and existing data controls remain available', ({ Page, route, title }) => {
-  const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(Page)));
+  const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() }, React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(Page))));
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   const links = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
   const sections = [...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1]);

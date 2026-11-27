@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { prepareShareUrl, shareCompleted } from '../lib/attribution';
 import { createPortal } from 'react-dom';
 import { DotsThree, ShareNetwork, UserMinus, WarningCircle, X } from '@phosphor-icons/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -88,12 +89,12 @@ export default function ReportCheckInButton({ checkInId, authorId, authorName = 
   };
   const share = async () => {
     closeMenu();
-    const url = new URL(checkInPath(checkInId), window.location.origin).href;
+    const url = await prepareShareUrl(checkInPath(checkInId), 'check_in');
     if (navigator.share) {
-      try { await navigator.share({ title: 'Публикация в CoffeePeek', url }); return; }
+      try { await navigator.share({ title: 'Публикация в CoffeePeek', url }); shareCompleted('check_in', 'system_share'); return; }
       catch (error) { if ((error as { name?: string })?.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(url); showToast('Ссылка на публикацию скопирована', 'success'); }
+    try { await navigator.clipboard.writeText(url); shareCompleted('check_in', 'clipboard'); showToast('Ссылка на публикацию скопирована', 'success'); }
     catch { setShareUrl(url); setOpen('share'); }
   };
   const actionClass = 'flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50';

@@ -63,6 +63,26 @@ describe('product analytics', () => {
     expect(sdk.identify).not.toHaveBeenCalled();
   });
 
+  test('pauses a guest during login verification and identifies without destroying its anonymous identity', async () => {
+    await analytics.syncAnalytics(context);
+    await analytics.syncAnalytics({ ...context, enabled: false, suspended: true });
+    expect(analytics.isAnalyticsReady()).toBe(false);
+    expect(analytics.captureAnalyticsEvent('app_download_clicked', { channel: 'google-play' })).toBe(false);
+    expect(sdk.reset).not.toHaveBeenCalled();
+    await analytics.syncAnalytics({ ...context, userId: 'verified-account' });
+    expect(sdk.identify).toHaveBeenCalledWith('verified-account');
+    expect(sdk.reset).not.toHaveBeenCalled();
+  });
+
+  test('withdrawing consent during a suspended login clears the preserved guest identity', async () => {
+    await analytics.syncAnalytics(context);
+    await analytics.syncAnalytics({ ...context, enabled: false, suspended: true });
+    consent = 'declined';
+    await analytics.syncAnalytics({ ...context, enabled: false, suspended: true });
+    expect(sdk.reset).toHaveBeenCalledWith(true);
+    expect(sdk.opt_out_capturing).toHaveBeenCalled();
+  });
+
   test.each<Partial<AnalyticsContext>>([
     { apiKey: undefined }, { apiKey: '  ' }, { apiHost: undefined }, { apiHost: '  ' }, { enabled: false },
   ])('never initializes or captures when configuration is unavailable: %j', async override => {

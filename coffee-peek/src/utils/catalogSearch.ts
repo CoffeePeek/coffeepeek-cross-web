@@ -143,13 +143,7 @@ export function safePurchaseUrl(value: string): string | undefined {
 }
 export const countryFlagUrl = (code: string): string | undefined => /^[a-z]{2}$/i.test(code) ? `https://flagcdn.com/${code.toLowerCase()}.svg` : undefined;
 export async function shareCoffee(name: string, canonicalPath: string): Promise<'shared' | 'copied' | 'cancelled'> {
-  const data = { title: name, text: `Кофе «${name}» в CoffeePeek`, url: `https://coffeepeek.by${canonicalPath}` };
-  try {
-    if (navigator.share) { await navigator.share(data); return 'shared'; }
-    await navigator.clipboard.writeText(data.url);
-    return 'copied';
-  } catch (error) {
-    if ((error as { name?: string } | null)?.name === 'AbortError') return 'cancelled';
-    throw error;
-  }
+  const { prepareShareUrl, sharePublicContent } = await import('../lib/attribution');
+  const data = { title: name, text: `Кофе «${name}» в CoffeePeek`, url: await prepareShareUrl(canonicalPath, 'coffee_detail') };
+  return sharePublicContent(data, 'coffee_detail');
 }

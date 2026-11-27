@@ -1,4 +1,5 @@
 import React from 'react';
+import { prepareShareUrl, shareCompleted } from '../../lib/attribution';
 import type { DetailedCoffeeShop } from '../../api/coffeeshop';
 import { COLORS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -76,11 +77,12 @@ export const ShopHeader: React.FC<ShopHeaderProps> = ({
     let path: string;
     try { if (!shop.publicAddress) throw new Error('Address unavailable'); path = shop.publicAddress.canonicalPath; }
     catch { showToast('Адрес временно недоступен. Попробуйте ещё раз.', 'error'); return; }
-    const url = `https://coffeepeek.by${path}`;
+    const url = await prepareShareUrl(path, 'shop_detail');
     const text = `Нашёл отличную кофейню «${shop.name}» на CoffeePeek — загляни:\n${url}`;
 
     const copied = await copyText(text);
     if (copied) {
+      shareCompleted('shop_detail', 'clipboard');
       showToast('Ссылка скопирована — можно отправить друзьям', 'success');
       return;
     }

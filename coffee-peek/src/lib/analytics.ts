@@ -10,6 +10,7 @@ interface AnalyticsContext {
   apiKey?: string;
   apiHost?: string;
   enabled: boolean;
+  suspended?: boolean;
   userId: string | null;
   pathname: string;
   routeKey?: string;
@@ -29,6 +30,7 @@ interface AnalyticsEvents extends DiscoveryAnalyticsEvents, EngagementAnalyticsE
   api_request_completed: { category: string; method: string; outcome: 'success' | 'failure'; duration_ms: number; auth_retried: boolean; status_code?: number; error_category?: AnalyticsError['error_category'] };
   check_in_created: { kind: 'visit' | 'home'; visibility: string; has_photos: boolean; flow_id?: string; source?: string; duration_ms?: number };
   app_download_clicked: { channel: string };
+  share_action_completed: { placement: string; method: 'system_share' | 'clipboard'; attribution_schema_version: 1; event_schema_version: 2; attribution_model_version: 1; event_origin: 'client'; platform: 'web' };
 }
 
 let client: PostHog | null = null;
@@ -47,6 +49,13 @@ export function isAnalyticsReady(): boolean {
 }
 
 export function analyticsGeneration(): number { return generation; }
+/** SDK-owned identities only; callers must also check the current account permission. */
+export function getAnalyticsIdentity(): { userId: string | null; sdkDistinctId: string; sessionId?: string } | null {
+  if (!isAnalyticsReady() || !client) return null;
+  const sdkDistinctId = client.get_distinct_id();
+  const sessionId = client.get_session_id();
+  return sdkDistinctId ? { userId: currentContext?.userId ?? null, sdkDistinctId, ...(sessionId ? { sessionId } : {}) } : null;
+}
 export function analyticsPageKey(): string { return currentContext?.routeKey ?? currentContext?.pathname ?? ''; }
 
 function commonProperties() {
@@ -146,8 +155,14 @@ export async function syncAnalytics(context: AnalyticsContext): Promise<void> {
   try {
     const apiKey = context.apiKey?.trim();
     const apiHost = context.apiHost?.trim();
+    if (context.suspended && currentContext?.userId === null && getAnalyticsConsent() === 'accepted') {
+      // Pause a permitted guest while login is being verified. Retain the SDK's
+      // anonymous ID so its later identify can join the already permitted visit.
+      active = false; ready = false; pending.length = 0;
+      return;
+    }
     if (!context.enabled || !apiKey || !apiHost || getAnalyticsConsent() !== 'accepted') {
-      if (active) stopAnalytics();
+      if (active || currentContext) stopAnalytics();
       currentContext = null;
       return;
     }

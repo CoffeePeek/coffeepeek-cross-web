@@ -8,6 +8,7 @@ import { brand, getThemeColors, light } from '../design-system';
 import { useMobileAppDownloads } from '../hooks/queries/useMobileAppDownloads';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { APP_DOWNLOAD_URL, getAutoDownloadPath } from '../utils/appDownload';
+import { attributedDownloadPath } from '../lib/attribution';
 
 const AppDownloadPage: React.FC = () => {
   usePageTitle('Скачать приложение');
@@ -21,7 +22,12 @@ const AppDownloadPage: React.FC = () => {
     const target = getAutoDownloadPath(data, navigator);
     if (!target) return;
     redirectStarted.current = true;
-    window.location.replace(target);
+    const handoff = new URLSearchParams(window.location.search).get('handoff');
+    if (handoff && /^[A-Za-z0-9_.%-]{1,4096}$/.test(handoff)) {
+      window.location.replace(`${target}?${new URLSearchParams({ handoff })}`);
+    } else {
+      void attributedDownloadPath(target === '/download/ios' ? 'app_store' : 'google_play', target).then(path => window.location.replace(path));
+    }
   }, [data, isError]);
 
   return (

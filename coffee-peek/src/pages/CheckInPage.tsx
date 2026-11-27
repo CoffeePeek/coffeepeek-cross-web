@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { useCheckIn } from '../hooks/queries/useCheckIns';
+import { useAttributionReady } from '../hooks/useAttributionReady';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/theme';
@@ -16,6 +17,7 @@ export default function CheckInPage() {
   const classes = getThemeClasses(theme);
   const status = (query.error as { status?: number } | null)?.status;
   const item = status === 404 ? undefined : query.data;
+  useAttributionReady(query.isSuccess && !!item);
   const title = !item ? 'Публикация' : item.kind === 'Home'
     ? `Кофе дома — ${item.username || 'Пользователь'}` : `${item.username || 'Пользователь'} в «${item.shopName || 'кофейне'}»`;
   usePageTitle(title, { description: item?.text, canonicalPath: checkInId ? `/check-ins/${encodeURIComponent(checkInId)}` : undefined });

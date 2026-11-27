@@ -16,6 +16,8 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
 import { useToast } from '../contexts/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useAttributionReady } from '../hooks/useAttributionReady';
+import { prepareShareUrl, shareCompleted } from '../lib/attribution';
 import { getCatalogScope } from '../lib/catalogSession';
 import { brand, dark, light } from '../design-system';
 import './UserProfilePage.css';
@@ -37,6 +39,7 @@ export default function UserProfilePage() {
     enabled: !resolution && !!slug && !isLoading, gcTime: 0,
   });
   const profile: PublicUserProfile | undefined = resolution ? { ...resolution.data, id: resolution.id } : query.data;
+  useAttributionReady(!!profile && !query.isError);
   usePageTitle(profile?.userName || 'Профиль пользователя', { description: profile?.about, canonicalPath: profile?.canonicalPath });
   const colors = theme === 'dark' ? dark : light;
   return <main className="public-profile min-h-screen" style={{
@@ -81,12 +84,12 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
     else navigate('/feed', { replace: true });
   };
   const share = async () => {
-    const url = new URL(profile.canonicalPath || `/users/${encodeURIComponent(profile.id)}`, window.location.origin).href;
+    const url = await prepareShareUrl(profile.canonicalPath || `/users/${encodeURIComponent(profile.id)}`, 'profile');
     if (navigator.share) {
-      try { await navigator.share({ title: `@${nickname} в CoffeePeek`, url }); return; }
+      try { await navigator.share({ title: `@${nickname} в CoffeePeek`, url }); shareCompleted('profile', 'system_share'); return; }
       catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(url); showToast('Ссылка на профиль скопирована', 'success'); }
+    try { await navigator.clipboard.writeText(url); shareCompleted('profile', 'clipboard'); showToast('Ссылка на профиль скопирована', 'success'); }
     catch { setShareUrl(url); }
   };
 

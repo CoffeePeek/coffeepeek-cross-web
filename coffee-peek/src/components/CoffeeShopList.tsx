@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useAttributionReady } from '../hooks/useAttributionReady';
 import { useInfiniteQuery, useMutationState, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowsOut, ArrowsIn } from '@phosphor-icons/react';
@@ -139,6 +140,7 @@ export default function CoffeeShopList({ initialSection = 'all', initialMapExpan
   const shops = enabled ? [...new Map((query.data?.pages.flatMap(page => page.items) ?? []).filter(shop => !filters.favoritesOnly || !removed.some(change => change.address.slug === shop.address.slug)).map(shop => [shop.address.slug, shop])).values()] : [];
   const total = Math.max(0, (query.data?.pages[0]?.totalItems ?? 0) - (filters.favoritesOnly ? removed.length : 0));
   const allLoaded = (section === 'roasters' || query.isSuccess) && (section === 'shops' || roasters.isSuccess);
+  useAttributionReady(allLoaded);
   const analytics = useDiscoveryAnalytics({
     catalog: section === 'all' ? 'discovery' : section, state, enabled,
     source: filters.favoritesOnly ? 'favorites' : 'list',
