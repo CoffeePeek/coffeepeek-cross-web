@@ -33,6 +33,9 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onErrorRef.current = onError;
 
   useEffect(() => {
+    // A replacement GIS render owns fresh state; cancelled callbacks cannot reset it later.
+    setBusy(false);
+    setGisReady(false);
     if (!configured) return;
 
     let cancelled = false;
