@@ -59,7 +59,10 @@ export class AttributionRuntime {
     this.entryCode = code; this.pending = true; this.ready = false; this.observationId = undefined;
   }
   pageReady() { this.ready = true; this.readyPath = this.deps.pathname?.(); void this.flush(); }
-  withdraw() { this.setAccess({ ...this.access, allowed: false, checking: false }); }
+  withdraw() {
+    this.suppressExternal = true;
+    this.setAccess({ ...this.access, allowed: false, checking: false });
+  }
   setAccess(access: Access) {
     if (JSON.stringify(access) !== JSON.stringify(this.access)) {
       this.controller?.abort(); this.epoch++;
@@ -70,7 +73,7 @@ export class AttributionRuntime {
         this.clear();
         // Account source must not migrate to a different signed-in account.
         if (switched || previous.userId && previous.userId !== access.userId) { this.entryCode = undefined; this.pending = false; }
-        this.suppressExternal = true;
+        if (previous.allowed || switched) this.suppressExternal = true;
       }
     }
     void this.flush();

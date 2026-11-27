@@ -85,6 +85,27 @@ test('native guest capabilities are not inferred for a disabled web guest', asyn
   const f = fixture(); f.runtime.setAccess({ ...f.access, guestAllowed: false }); f.runtime.pageReady(); await f.runtime.flush(); expect(f.deps.touch).not.toHaveBeenCalled();
 });
 test('a declined visit does not replay referrer or campaign data after a later opt-in', async () => {
-  const f = fixture(); f.runtime.setAccess({ ...f.access, allowed: false }); f.runtime.pageReady();
+  const f = fixture(); f.runtime.withdraw(); f.runtime.pageReady();
   f.runtime.setAccess(f.access); await f.runtime.flush(); expect(f.deps.entry).not.toHaveBeenCalled(); expect(f.deps.touch.mock.calls[0][0]).toEqual({ kind: 'external', landingPath: '/' });
+});
+
+test('first opt-in preserves the current incoming source after initial permission checks', async () => {
+  const f = fixture();
+  f.runtime.setAccess({ ...f.access, allowed: false, checking: true });
+  f.runtime.pageReady(); await f.runtime.flush();
+  f.runtime.setAccess({ ...f.access, allowed: false, checking: false });
+  await f.runtime.flush();
+  expect(f.deps.entry).not.toHaveBeenCalled();
+  expect(f.deps.touch).not.toHaveBeenCalled();
+  f.runtime.setAccess(f.access); await f.runtime.flush();
+  expect(f.deps.entry).toHaveBeenCalledTimes(1);
+  expect(f.deps.touch.mock.calls[0][0]).toEqual(f.deps.entry.mock.results[0].value);
+});
+
+test('losing a previously granted permission still suppresses the old incoming source', async () => {
+  const f = fixture(); f.runtime.setAccess(f.access); await f.runtime.flush();
+  f.runtime.setAccess({ ...f.access, allowed: false }); f.runtime.pageReady();
+  f.runtime.setAccess(f.access); await f.runtime.flush();
+  expect(f.deps.entry).not.toHaveBeenCalled();
+  expect(f.deps.touch.mock.calls[0][0]).toEqual({ kind: 'external', landingPath: '/' });
 });
