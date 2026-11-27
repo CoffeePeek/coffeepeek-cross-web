@@ -29,6 +29,7 @@
     }
   ],
   "rewrites": [
+    {"source": "/l/:code", "destination": "https://api.coffeepeek.by/l/:code"},
     {"source": "/collections/:id", "destination": "/api/public-page?page=collection&id=:id"},
     {"source": "/robots.txt", "destination": "/robots.txt"},
     {"source": "/sitemap.xml", "destination": "/api/sitemap"},

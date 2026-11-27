@@ -9,6 +9,7 @@ const OwnershipClaimDetailPage = lazy(() => import('../pages/OwnershipClaimDetai
 const OwnershipChangesPage = lazy(() => import('../pages/OwnershipChangesPage').then(m => ({ default: m.OwnershipChangesPage })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const OperationalLogsPage = lazy(() => import('../pages/OperationalLogsPage').then((m) => ({ default: m.OperationalLogsPage })));
+const AcquisitionPage = lazy(() => import('../pages/AcquisitionPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ShopsModerationPage = lazy(() => import('../pages/ShopsModerationPage').then((m) => ({ default: m.ShopsModerationPage })));
 const ShopDetailPage = lazy(() => import('../pages/ShopDetailPage').then((m) => ({ default: m.ShopDetailPage })));
@@ -90,6 +91,7 @@ export const AppRoutes: React.FC = () => (
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/notifications" element={<ProtectedRoute requireAdmin><NotificationsPage /></ProtectedRoute>} />
         <Route path="/logs" element={<ProtectedRoute requireAdmin><OperationalLogsPage /></ProtectedRoute>} />
+        <Route path="/acquisition" element={<ProtectedRoute requireAdmin><AcquisitionPage /></ProtectedRoute>} />
         <Route path="/coffees" element={<ProtectedRoute requireModerator><CoffeesPage /></ProtectedRoute>} />
         <Route path="/coffees/:id" element={<ProtectedRoute requireModerator><CoffeeEditPage /></ProtectedRoute>} />
         <Route path="/coffee-import" element={<ProtectedRoute requireModerator><CoffeeImportPage /></ProtectedRoute>} />

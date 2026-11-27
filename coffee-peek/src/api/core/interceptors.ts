@@ -164,8 +164,8 @@ export function requestInterceptor(
   }
 
   logger.log(`[API Request] ${options.method || 'GET'} ${url}`, {
-    headers: Object.fromEntries(Array.from(headers.entries(), ([name, value]) => [name, name.toLowerCase() === 'authorization' ? '[redacted]' : value])),
-    body: options.body,
+    headers: Object.fromEntries(Array.from(headers.entries(), ([name, value]) => [name, ['authorization', 'x-attribution-observer'].includes(name.toLowerCase()) ? '[redacted]' : value])),
+    body: /\/attribution\/|\/share-links/.test(url) ? '[redacted]' : options.body,
   });
 
   const { skipAuthHeader: _skipAuthHeader, ...fetchOptions } = options;

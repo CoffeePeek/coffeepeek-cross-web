@@ -3,6 +3,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './src/index.css';
 import App from './src/App';
+import { readAttributionMarker } from './src/lib/attribution';
+
+readAttributionMarker();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

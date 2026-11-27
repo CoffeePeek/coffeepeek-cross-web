@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { useNavigate } from 'react-router-dom';
 import WobbleRing from '../components/WobbleRing';
 import GuestAuthCard from '../components/GuestAuthCard';
@@ -38,11 +39,9 @@ const SettingsPage: React.FC = () => {
   };
 
   const shareApp = async () => {
-    const data = { title: 'CoffeePeek', text: 'Находите лучшие кофейни в CoffeePeek', url: window.location.origin };
+    const data = { title: 'CoffeePeek', text: 'Находите лучшие кофейни в CoffeePeek', url: await prepareShareUrl('/', 'settings') };
     try {
-      if (navigator.share) await navigator.share(data);
-      else {
-        await navigator.clipboard.writeText(data.url);
+      if (await sharePublicContent(data, 'settings') === 'copied') {
         showMessage('Ссылка скопирована');
       }
     } catch (cause) {

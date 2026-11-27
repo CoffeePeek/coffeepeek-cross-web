@@ -13,6 +13,7 @@ import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 
 // Lazy load pages; retry via full reload if a deploy invalidated hashed chunks
 const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
+const TrackedLinkPage = lazyWithRetry(() => import('../pages/TrackedLinkPage'));
 const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
 const RegisterPage = lazyWithRetry(() => import('../pages/RegisterPage'));
@@ -91,6 +92,7 @@ export const AppRoutes: React.FC = () => {
     <ErrorBoundary>
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
+        <Route path="/l/:code" element={<TrackedLinkPage />} />
         <Route path="/search" element={<AuthenticatedLayout><CoffeeShopListPage /></AuthenticatedLayout>} />
         <Route path="/map" element={<AuthenticatedLayout><CoffeeShopListPage initialMapExpanded /></AuthenticatedLayout>} />
         <Route path="/roasters" element={<AuthenticatedLayout><CoffeeShopListPage initialSection="roasters" /></AuthenticatedLayout>} />

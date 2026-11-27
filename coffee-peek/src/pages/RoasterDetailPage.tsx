@@ -11,6 +11,8 @@ import { ShopCardSkeleton, RoasterDetailSkeleton } from '../components/skeletons
 import PhotoCarousel from '../components/PhotoCarousel';
 import Mascot from '../components/Mascot';
 import { useTheme } from '../contexts/ThemeContext';
+import { useToast } from '../contexts/ToastContext';
+import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { getThemeClasses } from '../utils/theme';
 import { useRoaster } from '../hooks/queries/useCatalogs';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -27,6 +29,7 @@ const RoasterDetailPage: React.FC = () => {
   const { roasterId } = useParams<{ roasterId: string }>();
   const navigate = useNavigate();
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const tc = getThemeClasses(theme);
   const colors = getThemeColors(theme);
 
@@ -78,6 +81,13 @@ const RoasterDetailPage: React.FC = () => {
   }
 
   const websiteHref = roaster.contact?.siteLink ? toWebsiteHref(roaster.contact.siteLink) : undefined;
+  const share = async () => {
+    if (!roaster.publicAddress) return;
+    try {
+      const url = await prepareShareUrl(roaster.publicAddress.canonicalPath, 'roaster_detail');
+      if (await sharePublicContent({ title: roaster.name, url }, 'roaster_detail') === 'copied') showToast('Ссылка на обжарщика скопирована', 'success');
+    } catch (error) { if ((error as { name?: string })?.name !== 'AbortError') showToast('Не удалось поделиться ссылкой', 'error'); }
+  };
   const websiteLabel = roaster.contact?.siteLink?.replace(/^https?:\/\//, '').replace(/\/$/, '');
   const catalogPath = `/coffees?filters=${encodeURIComponent(JSON.stringify({ roasters: [slug], availableOnly: true }))}`;
   const stats = [
@@ -103,6 +113,7 @@ const RoasterDetailPage: React.FC = () => {
             <div className="min-w-0 flex-1">
               <div className="flex items-start gap-3">
                 <h1 id="roaster-name" className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight sm:text-3xl">{roaster.name}</h1>
+                {roaster.publicAddress && <button className={`${catalogButton} flex h-11 w-11 shrink-0 items-center justify-center rounded-full`} aria-label="Поделиться обжарщиком" onClick={() => void share()}><AppIcon name="share" size={20} /></button>}
                 {roaster.publicAddress && <FavoriteButton kind="roaster" address={roaster.publicAddress} value={roaster.isFavorite} className={`${catalogButton} flex h-11 w-11 shrink-0 items-center justify-center rounded-full`} />}
               </div>
               {roaster.location?.address && <p className={`mt-2 flex items-start gap-1.5 text-sm ${textMuted}`}><AppIcon name="pin_drop" size={18} className={`${tc.primary.text} mt-0.5 shrink-0`} /><span className="min-w-0 break-words">{roaster.location.address}</span></p>}

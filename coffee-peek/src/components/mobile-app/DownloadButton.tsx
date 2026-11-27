@@ -1,6 +1,7 @@
 import React from 'react';
 import { DownloadSimple } from '@phosphor-icons/react';
 import { captureAnalyticsEvent } from '../../lib/analytics';
+import { attributedDownloadPath } from '../../lib/attribution';
 
 interface DownloadButtonProps {
   channel: string;
@@ -24,7 +25,14 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({ channel, href, label, d
     href={disabled ? undefined : href}
     role={disabled ? 'link' : undefined}
     aria-disabled={disabled || undefined}
-    onClick={() => { if (!disabled) captureAnalyticsEvent('app_download_clicked', { channel }); }}
+    onClick={event => {
+      if (disabled) return;
+      captureAnalyticsEvent('app_download_clicked', { channel });
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const installChannel = channel === 'google-play' ? 'google_play' : channel === 'app-store' ? 'app_store' : 'apk';
+      void attributedDownloadPath(installChannel, href).then(path => window.location.assign(path));
+    }}
     aria-label={label}
     className={`${compact ? 'download-button--compact relative inline-flex h-11 shrink-0 items-center justify-center' : frameClasses} transition-opacity ${disabled ? 'opacity-50' : 'hover:opacity-80'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EAB308]`}
     style={{ color: '#fff', ...(compact ? { width: `calc(${channel === 'app-store' ? 144 : 162}px * var(--download-badge-scale, .75))` } : {}) }}

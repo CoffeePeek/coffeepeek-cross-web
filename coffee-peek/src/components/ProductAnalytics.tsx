@@ -1,16 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useUser } from '../contexts/UserContext';
-import { syncAnalytics } from '../lib/analytics';
-import { ANALYTICS_CONSENT_EVENT } from '../lib/analyticsConsent';
+import { syncAnalytics, ANALYTICS_READY_EVENT } from '../lib/analytics';
+import { ANALYTICS_CONSENT_EVENT, getAnalyticsConsent } from '../lib/analyticsConsent';
+import { attributionApi } from '../api/attribution';
+import { configureAttribution, getAttribution, readAttributionMarker } from '../lib/attribution';
 
 export default function ProductAnalytics() {
   const { user, isLoading } = useUser();
-  const { pathname, key } = useLocation();
+  const { pathname, search, key } = useLocation();
   const [consentVersion, setConsentVersion] = useState(0);
+  const consent = getAnalyticsConsent() === 'accepted';
+  const preference = useQuery({
+    queryKey: ['analytics-preference', user?.id],
+    queryFn: ({ signal }) => attributionApi.preference(signal),
+    enabled: consent && !isLoading && !!user?.id,
+    staleTime: 0, gcTime: 0, retry: false, refetchOnWindowFocus: true,
+  });
+  const capabilities = useQuery({
+    queryKey: ['attribution-capabilities', user?.id ?? 'guest'], queryFn: ({ signal }) => attributionApi.capabilities(signal),
+    staleTime: 0, retry: false, refetchOnWindowFocus: true,
+  });
+  const accountAllowed = !user?.id || !preference.isFetching && !preference.isError && preference.data?.accountId === user.id && preference.data.enabled === true;
 
   useEffect(() => {
-    const refreshConsent = () => setConsentVersion(value => value + 1);
+    const refreshConsent = () => {
+      if (getAnalyticsConsent() !== 'accepted') getAttribution().withdraw();
+      setConsentVersion(value => value + 1);
+    };
     window.addEventListener(ANALYTICS_CONSENT_EVENT, refreshConsent);
     window.addEventListener('storage', refreshConsent);
     return () => {
@@ -20,18 +38,46 @@ export default function ProductAnalytics() {
   }, []);
 
   useEffect(() => {
+    readAttributionMarker();
+  }, [pathname, search]);
+
+  useEffect(() => {
+    const resume = () => {
+      getAttribution().retryRevocations();
+      void getAttribution().flush();
+    };
+    window.addEventListener(ANALYTICS_READY_EVENT, resume);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    resume();
+    return () => {
+      window.removeEventListener(ANALYTICS_READY_EVENT, resume);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, []);
+
+  useEffect(() => {
+    const environmentEnabled = import.meta.env.PROD || import.meta.env.VITE_POSTHOG_ENABLE_DEV === 'true';
+    configureAttribution(__APP_VERSION__, import.meta.env.MODE, user?.id ?? null);
+    getAttribution().setAccess({
+      allowed: environmentEnabled && consent && accountAllowed && capabilities.data?.analyticsEnabled === true && !capabilities.isError && capabilities.data.supportedMajorVersions.includes(1),
+      checking: isLoading || capabilities.isPending || !!user?.id && preference.isFetching,
+      userId: user?.id ?? null, guestAllowed: capabilities.data?.guestPlatforms.includes('web') === true,
+    });
     // Pause during auth restoration/logout, including when consent is withdrawn mid-request.
     void syncAnalytics({
       apiKey: import.meta.env.VITE_POSTHOG_KEY,
       apiHost: import.meta.env.VITE_POSTHOG_HOST,
-      enabled: !isLoading && (import.meta.env.PROD || import.meta.env.VITE_POSTHOG_ENABLE_DEV === 'true'),
+      enabled: !isLoading && environmentEnabled && consent && accountAllowed,
+      suspended: isLoading || !!user?.id && preference.isFetching,
       userId: user?.id || null,
       pathname,
       routeKey: key,
       appVersion: __APP_VERSION__,
       environment: import.meta.env.MODE,
     });
-  }, [user?.id, isLoading, pathname, key, consentVersion]);
+  }, [user?.id, isLoading, pathname, key, consentVersion, consent, accountAllowed, preference.isFetching, capabilities.data, capabilities.isError, capabilities.isPending]);
 
   return null;
 }

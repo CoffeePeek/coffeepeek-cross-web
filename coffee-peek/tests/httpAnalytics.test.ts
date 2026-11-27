@@ -127,6 +127,14 @@ describe('HTTP request analytics', () => {
     expect(JSON.stringify(capture.mock.calls)).not.toMatch(/private|secret|Failed to fetch/);
   });
 
+  test('attribution transport and permission reads never generate analytics about themselves', async () => {
+    fetchMock.mockImplementation(async () => response({ isSuccess: true, data: {} }));
+    await client.post('/api/v1/attribution/touches', { receipt: 'private-receipt' });
+    await client.post('/api/v1/share-links', { placement: 'profile' });
+    await client.get('/api/Users/me/analytics-preference');
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   test('does not emit outcomes for cancelled requests', async () => {
     const abort = new DOMException('private cancellation detail', 'AbortError');
     fetchMock.mockRejectedValue(abort);

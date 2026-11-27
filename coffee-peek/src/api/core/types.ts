@@ -23,6 +23,7 @@ export interface ApiConfig {
   credentials?: RequestCredentials;
   /** Privacy-sensitive projections may bypass the browser HTTP cache. */
   cache?: RequestCache;
+  referrerPolicy?: ReferrerPolicy;
   signal?: AbortSignal;
   /** The availability probe handles its own failure. */
   skipServerStatusCheck?: boolean;

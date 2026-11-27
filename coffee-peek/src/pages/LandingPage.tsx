@@ -1,4 +1,5 @@
 import React, { Suspense, useRef, useState } from 'react';
+import { useAttributionReady } from '../hooks/useAttributionReady';
 import { useQuery } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -36,6 +37,7 @@ const questions = [
 ];
 
 const LandingPage: React.FC = () => {
+  useAttributionReady();
   const { city } = useLocalCity();
   usePageTitle(`Кофейни, карта и отзывы · ${city.name}`, {
     description: `Кофейни на карте · ${city.name}. Адреса, часы работы, меню и отзывы посетителей на CoffeePeek.`,

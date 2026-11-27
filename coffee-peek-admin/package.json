@@ -13,6 +13,7 @@
     "test:check-ins": "node scripts/verify-check-ins.mjs",
     "test:business-ownership": "node scripts/verify-business-ownership.mjs",
     "test:leaderboard": "node scripts/verify-leaderboard.mjs",
+    "test:attribution": "node scripts/verify-attribution.mjs",
     "test:discovery-live": "node scripts/verify-live-discovery.mjs",
     "extension:build": "node scripts/build-link-import-extension.mjs",
     "test:link-import": "npm run extension:build && node scripts/verify-link-import.mjs",

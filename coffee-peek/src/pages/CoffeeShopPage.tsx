@@ -25,6 +25,7 @@ import { useShopData } from '../hooks/useShopData';
 import { useEntityDetailAnalytics } from '../hooks/useEntityDetailAnalytics';
 import { useFeatureExposure } from '../hooks/useFeatureExposure';
 import { captureAnalyticsEvent } from '../lib/analytics';
+import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { createCheckInFlow } from '../lib/checkInAnalytics';
 import { distanceKm, formatDistance } from '../utils/distance';
 import { getDeviceLocation, getLocationLifetime } from '../utils/geolocation';
@@ -165,10 +166,8 @@ const CoffeeShopPage: React.FC = () => {
     try {
       const address = shop.publicAddress;
       if (!address) throw new Error('Address unavailable');
-      const data = { title: shop.name, text: `Кофейня «${shop.name}» в CoffeePeek`, url: `https://coffeepeek.by${address.canonicalPath}` };
-      if (navigator.share) await navigator.share(data);
-      else {
-        await navigator.clipboard.writeText(data.url);
+      const data = { title: shop.name, text: `Кофейня «${shop.name}» в CoffeePeek`, url: await prepareShareUrl(address.canonicalPath, 'shop_detail') };
+      if (await sharePublicContent(data, 'shop_detail') === 'copied') {
         showToast('Ссылка скопирована', 'success');
       }
     } catch (cause) {

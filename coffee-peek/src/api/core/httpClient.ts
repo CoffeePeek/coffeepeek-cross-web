@@ -93,14 +93,14 @@ class HttpClient {
     const base = { category: analyticsApiCategory(endpoint), method: options.method ?? 'GET' };
     try {
       const response = await this.executeRequest<T>(endpoint, options, trace);
-      if (scope === getCatalogScope()) captureAnalyticsEvent('api_request_completed', {
+      if (scope === getCatalogScope() && !/\/attribution\/|\/share-links|\/analytics-preference/.test(endpoint)) captureAnalyticsEvent('api_request_completed', {
         ...base, outcome: 'success', duration_ms: Date.now() - startedAt,
         auth_retried: trace.authRetried, status_code: typeof response.statusCode === 'number' ? response.statusCode : undefined,
       });
       return response;
     } catch (error) {
       const diagnostic = getAnalyticsError(error);
-      if (scope === getCatalogScope() && diagnostic.error_category !== 'cancelled') captureAnalyticsEvent('api_request_completed', {
+      if (scope === getCatalogScope() && !/\/attribution\/|\/share-links|\/analytics-preference/.test(endpoint) && diagnostic.error_category !== 'cancelled') captureAnalyticsEvent('api_request_completed', {
         ...base, outcome: 'failure', duration_ms: Date.now() - startedAt,
         auth_retried: trace.authRetried, ...diagnostic,
       });
@@ -251,6 +251,7 @@ class HttpClient {
   async get<T>(endpoint: string, config?: ApiConfig): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'GET',
+      referrerPolicy: config?.referrerPolicy,
       params: config?.params,
       headers: config?.headers,
       requiresAuth: config?.requiresAuth,
@@ -299,6 +300,7 @@ class HttpClient {
   ): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'POST',
+      referrerPolicy: config?.referrerPolicy,
       body: this.serializeBody(data),
       params: config?.params,
       headers: config?.headers,
@@ -337,9 +339,11 @@ class HttpClient {
   async delete<T>(endpoint: string, config?: ApiConfig): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'DELETE',
+      referrerPolicy: config?.referrerPolicy,
       params: config?.params,
       headers: config?.headers,
       requiresAuth: config?.requiresAuth,
+      skipAuthHeader: config?.skipAuthHeader,
       credentials: config?.credentials,
       signal: config?.signal,
     });

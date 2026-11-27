@@ -22,6 +22,7 @@ import { useLoadMoreOnScroll } from '../hooks/useLoadMoreOnScroll';
 import { useDiscoveryAnalytics } from '../hooks/useDiscoveryAnalytics';
 import { useFeatureExposure } from '../hooks/useFeatureExposure';
 import { captureAnalyticsEvent } from '../lib/analytics';
+import { useAttributionReady } from '../hooks/useAttributionReady';
 import { analyticsFilterKeys, changedAnalyticsFilterKeys } from '../utils/discoveryAnalytics';
 
 const titles = { shops: 'Кофейни', roasters: 'Обжарщики', coffees: 'Кофе' };
@@ -97,6 +98,7 @@ export default function CatalogSearchPage({ kind }: { kind: Exclude<CatalogKind,
   });
   const dictionary = useQuery({ queryKey: ['catalogs', 'coffee-filter-values'], queryFn: ({ signal }) => getCoffeeFilterValues(signal), enabled: kind === 'coffees', retry: false });
   const groups = facets.data?.groups ?? [];
+  useAttributionReady(resultsQuery.isSuccess && !resultsQuery.isFetching);
   const errors = { ...localErrors, ...Object.fromEntries(Object.entries((resultsQuery.error as { errors?: Record<string, string[]> } | null)?.errors ?? {}).map(([key, value]) => [key, value.join(' ')])) };
   const apply = (filters: Record<string, unknown>) => {
     captureAnalyticsEvent('filters_applied', { catalog: kind, filter_keys: analyticsFilterKeys(filters), changed_filter_keys: changedAnalyticsFilterKeys(state.filters, filters), action: 'apply' });

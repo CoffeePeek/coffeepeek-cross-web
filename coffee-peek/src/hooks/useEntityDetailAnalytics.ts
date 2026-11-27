@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useAttributionReady } from './useAttributionReady';
 import { analyticsGeneration, captureAnalyticsEvent } from '../lib/analytics';
 import { detailAnalyticsContext, type EngagementAnalyticsEvents } from '../lib/engagementAnalytics';
 
 /** Data must have loaded. Refetches and canonical redirects are not new detail views. */
 export function useEntityDetailAnalytics(entityType: EngagementAnalyticsEvents['entity_detail_viewed']['entity_type'], identity: string | undefined) {
+  useAttributionReady(!!identity);
   const { state } = useLocation();
   const lastViewed = useRef<string | undefined>(undefined);
   const pendingContext = useRef<{ identity: string; context: ReturnType<typeof detailAnalyticsContext> } | null>(null);
