@@ -11,6 +11,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
 import { logger } from '../utils/logger';
 import { getErrorMessage } from '../utils/errorHandler';
+import { validateRegistrationUserName } from '../utils/registrationValidation';
 import { captureAnalyticsEvent } from '../lib/analytics';
 import { useFeatureExposure } from '../hooks/useFeatureExposure';
 import {
@@ -112,7 +113,9 @@ const ProfilePage: React.FC = () => {
     setIsEditing(false);
   };
   const saveProfile = async () => {
-    if (!draft.userName.trim() || !/^\S+@\S+\.\S+$/.test(draft.email)) return setError('Проверьте имя и email');
+    const usernameError = validateRegistrationUserName(draft.userName);
+    if (usernameError) return setError(usernameError);
+    if (!/^\S+@\S+\.\S+$/.test(draft.email)) return setError('Проверьте email');
     if (avatar && (!avatar.type.startsWith('image/') || avatar.size > 5 * 1024 * 1024)) return setError('Выберите изображение размером до 5 МБ');
     setIsSaving(true);
     try {

@@ -47,6 +47,7 @@ export interface CheckExistsResponse extends ApiResponse<CheckExistsData> {}
 
 // UserProfile interfaces
 export interface UserProfile {
+  usernameSelectionRequired?: boolean;
   address: PublicAddress | null;
   id?: string;
   userCredentialId: string;
@@ -174,11 +175,11 @@ export async function register(userData: RegisterRequest): Promise<RegistrationR
 /**
  * Google OAuth логин. Бэкенд ждёт Google ID token: { idToken }.
  */
-export async function googleLogin(idToken: string): Promise<AuthResponse> {
+export async function googleLogin(idToken: string, signal?: AbortSignal): Promise<AuthResponse> {
   const response = await httpClient.post<AuthData>(
     API_ENDPOINTS.AUTH.GOOGLE_LOGIN,
     { idToken },
-    { requiresAuth: false, skipAuthHeader: true }
+    { requiresAuth: false, skipAuthHeader: true, signal }
   );
 
   if (response.success && response.data) {
@@ -216,7 +217,25 @@ export async function logout(): Promise<void> {
 export async function getProfile(): Promise<ApiResponse<UserProfile>> {
   return httpClient.get<UserProfile>(API_ENDPOINTS.USER.PROFILE, {
     requiresAuth: true,
+    cache: 'no-store',
   });
+}
+
+export interface UsernameSelectionResponse {
+  username: string;
+  usernameSelectionRequired: false;
+  address?: PublicAddress | null;
+}
+
+export async function selectUsername(username: string): Promise<UsernameSelectionResponse> {
+  const response = await httpClient.put<UsernameSelectionResponse>(
+    API_ENDPOINTS.USER.SELECT_USERNAME, { username }, { requiresAuth: true },
+  );
+  if (response.data?.usernameSelectionRequired !== false || response.data.username !== username) {
+    throw new Error('Invalid username selection response');
+  }
+  queryClient.removeQueries({ queryKey: ['publicAddress', 'users'] });
+  return response.data;
 }
 
 /**

@@ -14,7 +14,7 @@ export const REGISTRATION_RULES = {
 } as const;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USER_NAME_PATTERN = /^\p{L}[\p{L}\p{N}._]*$/u;
+const USER_NAME_PATTERN = /^\p{L}[\p{L}\p{Nd}._]*$/u;
 
 const MESSAGES = {
   emailRequired: 'Введите email',

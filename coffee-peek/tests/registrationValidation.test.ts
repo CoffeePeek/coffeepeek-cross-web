@@ -10,12 +10,17 @@ test.each(['e', 'ab', 'x'.repeat(31)])('rejects username outside the backend 3..
   expect(validateRegistrationUserName(userName)).toMatch(/от 3 до 30/);
 });
 
-test.each(['1coffee', 'coffee fan', '_coffee', 'coffee-fan'])('rejects username characters forbidden by the backend: %s', userName => {
+test.each(['1coffee', 'coffee fan', '_coffee', 'coffee-fan', 'A²b', 'AⅣb'])('rejects username characters forbidden by the backend: %s', userName => {
   expect(validateRegistrationUserName(userName)).toMatch(/Начните с буквы/);
 });
 
-test.each(['coffee', 'coffee.fan', 'coffee_fan', 'Кофе123'])('accepts a valid username: %s', userName => {
+test.each(['coffee', 'coffee.fan', 'coffee_fan', 'Кофе123', 'A١b'])('accepts a valid username: %s', userName => {
   expect(validateRegistrationUserName(userName)).toBeNull();
+});
+
+test('Unicode decimal digits preserve the backend 30-character length boundary', () => {
+  expect(validateRegistrationUserName(`A${'١'.repeat(29)}`)).toBeNull();
+  expect(validateRegistrationUserName(`A${'١'.repeat(30)}`)).toMatch(/от 3 до 30/);
 });
 
 test('validates email, password, and privacy agreement before sending the form', () => {
