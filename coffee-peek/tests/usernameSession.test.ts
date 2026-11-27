@@ -130,7 +130,7 @@ test('a rejected restoration discards the expired credential', async () => {
   expect(h.state().status).toBe('guest');
 });
 
-test.each(['ab', '_coffee', 'coffee-fan', '1coffee', 'a'.repeat(31)])('invalid nickname %s never reaches the API', async username => {
+test.each(['ab', '_coffee', 'coffee-fan', '1coffee', 'a'.repeat(31), 'A²b', 'AⅣb'])('invalid nickname %s never reaches the API', async username => {
   const h = harness();
   await h.session.restore(false);
   await h.session.select(username);
