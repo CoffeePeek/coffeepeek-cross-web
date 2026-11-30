@@ -48,6 +48,7 @@ const NAV_SECTIONS: NavSection[] = [
   { id: 'catalog', label: 'Каталог', collapsible: true, items: [
     { path: '/published-shops', label: 'Кофейни', icon: Coffee, adminOnly: true },
     { path: '/coffees', label: 'Кофе', icon: Coffee, moderatorOnly: true },
+    { path: '/editorial-collections', label: 'Подборки CoffeePeek', icon: BookOpen, moderatorOnly: true },
     { path: '/coffee-zones', label: 'Кофейные зоны', icon: Map, moderatorOnly: true },
     { path: '/my-shops', label: 'Мои кофейни', icon: Coffee, ownerOnly: true },
   ] },

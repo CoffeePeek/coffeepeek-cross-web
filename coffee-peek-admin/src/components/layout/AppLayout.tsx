@@ -25,6 +25,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/published-shops': 'Кофейни',
   '/import': 'Импорт кофеен',
   '/coffee-zones': 'Кофейные зоны',
+  '/editorial-collections': 'Подборки CoffeePeek',
   '/catalogs': 'Справочники',
   '/shop-tags': 'Теги кофеен',
   '/audit': 'Журнал модерации',

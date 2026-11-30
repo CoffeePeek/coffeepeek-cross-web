@@ -33,6 +33,8 @@ const OwnerShopsPage = lazy(() => import('../pages/OwnerShopsPage').then((m) => 
 const OwnerShopEditPage = lazy(() => import('../pages/OwnerShopEditPage').then((m) => ({ default: m.OwnerShopEditPage })));
 const BrowseShopsPage = lazy(() => import('../pages/BrowseShopsPage').then((m) => ({ default: m.BrowseShopsPage })));
 const BrowseMapPage = lazy(() => import('../pages/BrowseMapPage').then((m) => ({ default: m.BrowseMapPage })));
+const EditorialCollectionsPage = lazy(() => import('../pages/EditorialCollectionsPage').then(m => ({ default: m.EditorialCollectionsPage })));
+const EditorialCollectionEditorPage = lazy(() => import('../pages/EditorialCollectionEditorPage').then(m => ({ default: m.EditorialCollectionEditorPage })));
 const CoffeeZonesPage = lazy(() => import('../pages/CoffeeZonesPage').then((m) => ({ default: m.CoffeeZonesPage })));
 const CoffeeZoneEditorPage = lazy(() => import('../pages/CoffeeZoneEditorPage').then((m) => ({ default: m.CoffeeZoneEditorPage })));
 const ImportQueuePage = lazy(() => import('../pages/ImportQueuePage').then((m) => ({ default: m.ImportQueuePage })));
@@ -104,6 +106,10 @@ export const AppRoutes: React.FC = () => (
         <Route path="/coffee-shops" element={<BrowseShopsPage />} />
         <Route path="/coffee-shops/:id" element={<ShopDetailPage source="public" />} />
         <Route path="/map" element={<BrowseMapPage />} />
+
+        <Route path="/editorial-collections" element={<ProtectedRoute requireModerator><EditorialCollectionsPage /></ProtectedRoute>} />
+        <Route path="/editorial-collections/new" element={<ProtectedRoute requireModerator><EditorialCollectionEditorPage /></ProtectedRoute>} />
+        <Route path="/editorial-collections/:id" element={<ProtectedRoute requireModerator><EditorialCollectionEditorPage /></ProtectedRoute>} />
 
         <Route path="/coffee-zones" element={<ProtectedRoute requireModerator><CoffeeZonesPage /></ProtectedRoute>} />
         <Route path="/coffee-zones/new" element={<ProtectedRoute requireModerator><CoffeeZoneEditorPage /></ProtectedRoute>} />

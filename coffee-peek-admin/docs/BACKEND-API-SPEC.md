@@ -245,3 +245,18 @@ Base coffee PATCH может вернуть HTTP 409 с coffee_catalog_error; р
 при удалении аккаунта в эту реализацию не входят.
 
 Проверки: `npm test`, `npm run build`, `npm run test:business-ownership` (браузерные fixtures без изменения реальных данных).
+
+## Editorial collections (Moderator / Admin)
+
+The new `/api/admin/editorial-collections` resource has separate working and
+published revisions; it does not reuse personal saved collections. List supports
+`query/status/scope/cityId/page/pageSize` and returns
+`{items,totalItems,currentPage,pageSize,totalPages}`. Create uses `{requestId,draft}`;
+save adds `expectedRevision`. Publish additionally requires the explicit saved
+`revisionId`; hide/show only change visibility of the published revision.
+A 409 `REVISION_CONFLICT` preserves local admin edits. All mutations return the
+full editor document (`identity + draft + published`). Protected cover URLs must
+be fetched as authenticated blobs, including the retained source for recropping.
+See [EDITORIAL_COLLECTIONS.md](EDITORIAL_COLLECTIONS.md) for wire routes, media
+reservation, limits and moderator workflow. Existing personal collection routes
+and public consumer UI remain unchanged.
