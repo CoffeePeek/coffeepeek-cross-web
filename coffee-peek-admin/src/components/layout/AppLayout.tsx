@@ -88,8 +88,9 @@ export const AppLayout: React.FC = () => {
     }
   };
 
+  // Only the content and sidebar may scroll; focusing a field must not shift the shell.
   return (
-    <div className="flex h-[100dvh] bg-background-light dark:bg-background-dark overflow-hidden">
+    <div className="relative flex h-[100dvh] bg-background-light dark:bg-background-dark overflow-clip">
       {mobileOpen && (
         <button
           type="button"
@@ -107,7 +108,7 @@ export const AppLayout: React.FC = () => {
         onToggle={handleMenuClick}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 w-full" inert={mobileOpen && !isDesktop}>
+      <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full" inert={mobileOpen && !isDesktop}>
         <Header
           title={title}
           onToggleSidebar={handleMenuClick}
@@ -117,8 +118,8 @@ export const AppLayout: React.FC = () => {
         <main
           className={
             isImportWorkspace
-              ? 'flex-1 min-h-0 overflow-hidden p-0 flex flex-col'
-              : 'flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]'
+              ? 'relative flex-1 min-h-0 overflow-hidden p-0 flex flex-col'
+              : 'relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]'
           }
         >
           <Suspense

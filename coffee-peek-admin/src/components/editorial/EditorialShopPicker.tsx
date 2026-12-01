@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
@@ -9,6 +9,7 @@ import {
   type EditorialFormValues,
 } from '../../utils/editorialCollections';
 import { getErrorMessage } from '../../utils/errors';
+import { usePointerReorder } from '../../hooks/usePointerReorder';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
@@ -27,7 +28,8 @@ export function EditorialShopPicker({ disabled }: { disabled: boolean }) {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [announcement, setAnnouncement] = useState('');
-  const drag = useRef<number | null>(null);
+  const drag = usePointerReorder(fields.map(field => field.id), reorder, disabled);
+  const showDropPosition = drag.position && drag.position.to !== fields.findIndex(field => field.id === drag.position?.id);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query.trim()), 300);
     return () => window.clearTimeout(timer);
@@ -66,7 +68,7 @@ export function EditorialShopPicker({ disabled }: { disabled: boolean }) {
           {errors.items.message}
         </p>
       )}
-      <ol className="space-y-3" aria-label="Состав подборки в ручном порядке">
+      <ol ref={drag.listRef} className="relative space-y-3" aria-label="Состав подборки в ручном порядке">
         {fields.map((field, index) => {
           const item = items[index];
           const available =
@@ -78,29 +80,20 @@ export function EditorialShopPicker({ disabled }: { disabled: boolean }) {
           return (
             <li
               key={field.id}
-              className="space-y-3 rounded-lg border border-border-light p-3 dark:border-border-dark"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (drag.current != null) reorder(drag.current, index);
-                drag.current = null;
-              }}
+              data-reorder-id={field.id}
+              className={`relative space-y-3 rounded-lg border border-border-light p-3 dark:border-border-dark ${drag.position?.id === field.id ? 'bg-primary/5 opacity-50 ring-2 ring-primary/40' : ''}`}
             >
+              {showDropPosition && drag.position?.beforeId === field.id && (
+                <span aria-hidden className="pointer-events-none absolute -top-2 left-0 right-0 h-1 rounded-full bg-primary" />
+              )}
               <div className="flex items-start gap-2">
                 <button
                   type="button"
-                  draggable={!disabled}
+                  {...drag.handleProps(field.id)}
                   disabled={disabled}
-                  className="cursor-grab rounded p-1 text-text-muted dark:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="flex h-10 w-10 shrink-0 touch-none select-none items-center justify-center rounded cursor-grab active:cursor-grabbing text-text-muted dark:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed"
                   aria-label={`Перетащить ${field.name}`}
-                  onDragStart={(event) => {
-                    drag.current = index;
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', String(index));
-                  }}
-                  onDragEnd={() => {
-                    drag.current = null;
-                  }}
+                  title="Перетащите для смены порядка. Для отмены нажмите Escape."
                 >
                   <GripVertical className="h-5 w-5" />
                 </button>
@@ -180,6 +173,9 @@ export function EditorialShopPicker({ disabled }: { disabled: boolean }) {
             </li>
           );
         })}
+        {showDropPosition && drag.position && !drag.position.beforeId && (
+          <li aria-hidden className="pointer-events-none absolute -bottom-2 left-0 right-0 h-1 rounded-full bg-primary" />
+        )}
       </ol>
       {!fields.length && (
         <p className="rounded-lg bg-stone-50 p-4 text-sm text-text-muted dark:text-stone-400 dark:bg-white/5">
