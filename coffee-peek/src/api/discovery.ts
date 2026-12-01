@@ -1,6 +1,7 @@
 import { httpClient } from './core/httpClient';
 import type { PublicAddress } from './publicAddresses';
 import type { CoffeeFilters, ShopFilters } from '../utils/catalogSearch';
+import canonicalAliases from '../seo/canonicalAliases.json';
 
 export interface Photo { fullUrl: string; urls: { thumbnail: string; card: string; detail: string; fullscreen: string } | null }
 export interface PublicTag { slug: string; name: string; description: string | null; sortOrder: number }
@@ -72,10 +73,26 @@ export const getRoasterCards = async (signal?: AbortSignal): Promise<RoasterCard
   if (!Array.isArray(data)) throw new Error('Некорректный список обжарщиков');
   return data;
 };
-export const searchCoffees = (body: SearchRequest<CoffeeFilters>, signal?: AbortSignal) => read<Page<CoffeeCard>>('/api/v1/coffees/search', body, signal);
+function canonicalCoffee<T extends { address: PublicAddress }>(coffee: T): T {
+  // Reviewed duplicate records only; equal names alone do not identify the same coffee.
+  const path = (canonicalAliases as Record<string, string>)[coffee.address.canonicalPath];
+  return path ? { ...coffee, address: { ...coffee.address, canonicalPath: path, slug: path.split('/').pop()!, isAlias: true } } : coffee;
+}
+export const searchCoffees = async (body: SearchRequest<CoffeeFilters>, signal?: AbortSignal) => {
+  const page = await read<Page<CoffeeCard>>('/api/v1/coffees/search', body, signal);
+  const items = new Map<string, CoffeeCard>();
+  for (const item of page.items) {
+    const coffee = canonicalCoffee(item);
+    if (!items.has(coffee.address.canonicalPath) || coffee === item) items.set(coffee.address.canonicalPath, coffee);
+  }
+  return { ...page, items: [...items.values()] };
+};
 export const getCoffeeFacets = (body: { q: string; filters: CoffeeFilters }, signal?: AbortSignal) => read<Facets>('/api/v1/coffees/facets', body, signal);
-export const getCoffeeDetails = async (slug: string, signal?: AbortSignal) =>
-  (await httpClient.get<CoffeeDetails>(`/api/v1/coffees/${encodeURIComponent(slug)}`, { requiresAuth: false, signal })).data;
+export const getCoffeeDetails = async (slug: string, signal?: AbortSignal) => {
+  const path = (canonicalAliases as Record<string, string>)[`/coffees/${slug}`];
+  const canonicalSlug = path?.split('/').pop() || slug;
+  return (await httpClient.get<CoffeeDetails>(`/api/v1/coffees/${encodeURIComponent(canonicalSlug)}`, { requiresAuth: false, signal })).data;
+};
 export const getRoasterTags = async (signal?: AbortSignal) =>
   (await httpClient.get<PublicTag[]>('/api/v1/catalogs/roaster-tags', { requiresAuth: false, signal })).data;
 export const getCoffeeFilterValues = async (signal?: AbortSignal) =>

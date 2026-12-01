@@ -99,3 +99,24 @@ test('an explicit false cannot make private or filtered routes indexable', () =>
   updatePageMetadata('Кофейни', '/shops', { noindex: false, search: '?q=кофе' });
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
 });
+
+test('public check-in stays indexable after JavaScript, while personal and editing routes remain excluded', () => {
+  const path = '/check-ins/8125d0ba-d2d1-4b8b-9c7b-19606ed5bfaf';
+  updatePageMetadata('Публикация', path, { canonicalPath: path });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(`https://coffeepeek.by${path}`);
+  for (const privatePath of ['/check-ins', `${path}/edit`, '/check-ins/not-a-public-id']) {
+    updatePageMetadata('Чекины', privatePath);
+    expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+  }
+  updatePageMetadata('Публикация недоступна', path, { noindex: true });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+});
+
+test('reviewed duplicate uses the same canonical after client navigation as server redirects', () => {
+  const aliases = require('../src/seo/canonicalAliases.json') as Record<string, string>;
+  for (const [from, to] of Object.entries(aliases)) {
+    updatePageMetadata('Кофе', from);
+    expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(`https://coffeepeek.by${to}`);
+  }
+});

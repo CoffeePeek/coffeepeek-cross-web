@@ -5,6 +5,12 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "www.coffeepeek.by" }],
+      "destination": "https://coffeepeek.by/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "www.coffeepeek.by" }],
       "destination": "https://coffeepeek.by/:path*",

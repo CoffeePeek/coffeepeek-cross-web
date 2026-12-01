@@ -20,6 +20,7 @@ async function withProfileCollection(collection, callback) {
     }));
     if (url.endsWith('/api/v1/profiles/author/collection')) return new Response(JSON.stringify({ isSuccess: true, data: collection }));
     if (url.endsWith('/api/v1/profiles/author/shelf')) return new Response(JSON.stringify({ isSuccess: true, data: null }));
+    if (new URL(url).pathname === '/api/v1/feed') return Response.json({ isSuccess: true, data: { items: [], nextCursor: null } });
     throw new Error('Unexpected profile read');
   };
   try { await callback(calls); } finally { globalThis.fetch = original; }
@@ -33,7 +34,7 @@ test('profile HTML includes only the explicitly featured public list and escapes
     assert.match(html, /My &lt;places&gt;/);
     assert.match(html, /<h2>My &lt;places&gt;<\/h2>/);
     assert.match(html, /A public list/);
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 4);
     assert.ok(calls.every(call => !call.url.endsWith('/favorites') && !call.init.headers.Authorization));
   });
 });

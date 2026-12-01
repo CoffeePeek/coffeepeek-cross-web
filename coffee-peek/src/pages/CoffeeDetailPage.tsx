@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getCoffeeDetails, getCoffeeFilterValues, searchCoffees } from '../api/discovery';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { buildCoffeeMetadata } from '../seo/coffeeMetadata.mjs';
 import { CatalogPhoto, ClassificationBadges, CoffeeCatalogCard, OfferList, catalogButton, catalogPanel, checkedTime } from '../components/CatalogCards';
 import { ShopCardSkeleton, CoffeeDetailSkeleton } from '../components/skeletons';
 import { useUser } from '../contexts/UserContext';
@@ -40,7 +41,8 @@ export default function CoffeeDetailPage() {
   };
   const similar = useQuery({ queryKey: ['catalog', getCatalogScope(), 'similar-coffees', slug, similarFilters],
     queryFn: ({ signal }) => searchCoffees({ q: '', filters: similarFilters, sort: 'name_asc', page: 1, pageSize: 5 }, signal), enabled: !!query.data && !isLoading, retry: false });
-  usePageTitle(query.data?.name ?? 'Кофе', { description: query.data?.description, canonicalPath: query.data?.address.canonicalPath });
+  const metadata = query.data ? buildCoffeeMetadata(query.data) : undefined;
+  usePageTitle(metadata?.title ?? 'Кофе', { description: metadata?.description, canonicalPath: query.data?.address.canonicalPath, noindex: query.isError });
   useEntityDetailAnalytics('coffee', query.isSuccess ? query.data.address.slug : undefined);
   const offersRef = useFeatureExposure<HTMLHeadingElement>('coffee_offers', 'coffee_detail');
   const similarRef = useFeatureExposure<HTMLHeadingElement>('similar_coffees', 'coffee_detail');

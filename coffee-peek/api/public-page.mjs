@@ -1,6 +1,8 @@
 import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
-import { buildShopMetadata, getShopCollectionLinks, renderShopOpeningHours } from '../src/seo/shopMetadata.mjs';
+import { buildShopMetadata, getShopTitle, getShopCollectionLinks, renderShopOpeningHours } from '../src/seo/shopMetadata.mjs';
 import catalogPages from '../src/seo/catalogMetadata.json' with { type: 'json' };
+import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
+import { buildCoffeeMetadata } from '../src/seo/coffeeMetadata.mjs';
 
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
@@ -88,7 +90,7 @@ function entityPath(item, section) {
   const path = item?.address?.canonicalPath;
   const prefix = `/${section}/`;
   if (typeof path !== 'string' || !path.startsWith(prefix) || !/^[^/?#\\\s]+$/.test(path.slice(prefix.length))) return undefined;
-  return new URL(path, SITE_URL).pathname.startsWith(prefix) ? path : undefined;
+  return new URL(path, SITE_URL).pathname.startsWith(prefix) ? canonicalAliases[path] || path : undefined;
 }
 
 async function loadSpaShell(request) {
@@ -203,18 +205,120 @@ function renderShopDetails(shop) {
     ? `<nav aria-label="Подборки кофеен Минска"><ul>${collections.map(({ path, heading }) =>
       `<li><a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(heading)}</a></li>`).join('')}</ul></nav>`
     : '';
+  const photos = (shop.photos || []).map(photo => photo.urls?.detail || photo.fullUrl).filter(Boolean).slice(0, 4);
+  const features = [
+    ['Особенности кофейни', shop.tags], ['Способы заваривания', shop.brewMethods], ['Оборудование', shop.equipments],
+  ].map(([heading, items]) => Array.isArray(items) && items.some(item => item.name)
+    ? `<section><h2>${heading}</h2><ul>${items.filter(item => item.name).map(item => `<li>${escapeHtml(item.name)}</li>`).join('')}</ul></section>` : '').join('');
   return pageLayout(
-    shop.name,
+    getShopTitle(shop),
     shop.description?.trim(),
     `<article>
       <p><strong>Адрес:</strong> ${escapeHtml(address)}</p>
       ${shop.checkInCount ? `<p><strong>Рейтинг:</strong> ${escapeHtml(shop.rating)} из 5 · ${escapeHtml(shop.checkInCount)} чекинов</p>` : '<p>Пока без чекинов</p>'}
       ${coordinates ? `<p>${coordinates}</p>` : ''}
       ${renderShopOpeningHours(shop, escapeHtml)}
+      ${photos.length ? `<section aria-label="Фотографии кофейни">${photos.map(photo => renderPhoto(photo, shop.name)).join('')}</section>` : ''}
+      ${features}
       ${menu}
+      ${renderEntityLinks(shop.roasters, 'roasters', 'Обжарщики')}
+      ${renderEntityLinks(shop.beans, 'coffees', 'Кофе')}
+      ${renderPublicCheckIns(shop.checkIns)}
       ${related}
     </article>`,
   );
+}
+
+function safeWebsite(value) {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
+function renderPhoto(value, name) {
+  const url = safeWebsite(value);
+  return url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" style="max-width:100%;max-height:480px;object-fit:contain">` : '';
+}
+
+function renderEntityLinks(items, section, heading) {
+  const seen = new Set();
+  const links = (items || []).flatMap(item => {
+    const path = entityPath(item, section);
+    if (!path || seen.has(path)) return [];
+    seen.add(path);
+    return [`<li><a href="${escapeHtml(path)}">${escapeHtml(item.name)}</a></li>`];
+  });
+  return links.length ? `<section><h2>${escapeHtml(heading)}</h2><ul>${links.join('')}</ul></section>` : '';
+}
+
+export function isPublicCheckIn(item) {
+  return !!item && CHECK_IN_ID.test(item.id) && item.visibility === 'Public' && item.moderationState === 'Approved';
+}
+
+function renderPublicCheckIns(items) {
+  const cards = (items || []).filter(isPublicCheckIn).slice(0, 20).map(item => `<li>
+    <h3><a href="/check-ins/${encodeURIComponent(item.id)}">${escapeHtml(checkInTitle(item))}</a></h3>
+    ${item.text ? `<p>${escapeHtml(item.text)}</p>` : ''}
+    ${entityPath({ address: item.author }, 'users') ? `<a href="${escapeHtml(item.author.canonicalPath)}">${escapeHtml(item.username || 'Автор')}</a>` : ''}
+  </li>`);
+  return cards.length ? `<section><h2>Публичные чекины</h2><ul>${cards.join('')}</ul></section>` : '';
+}
+
+function renderCoffeeDetails(coffee) {
+  const countries = coffee.countries?.map(country => country.nameRu || country.nameEn).filter(Boolean) || [];
+  const facts = [
+    coffee.productKind && ['Вид кофе', coffee.productKind === 'green_beans' ? 'Зелёный кофе' : 'Обжаренный кофе'],
+    coffee.productForm && ['Форма', coffee.productForm === 'ground_only' ? 'Молотый' : 'В зёрнах'],
+    countries.length && ['Происхождение', countries.join(', ')],
+    coffee.tasteDescriptors?.length && ['Вкусовой профиль', coffee.tasteDescriptors.join(', ')],
+  ].filter(Boolean).map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('');
+  const offers = (coffee.offers || []).filter(offer => Number.isFinite(offer.price) && offer.price > 0 && /^[A-Z]{3}$/.test(offer.currency || ''));
+  const availability = { InStock: 'В наличии', OutOfStock: 'Нет в наличии', Unknown: 'Наличие уточняется' };
+  const rows = offers.map(offer => {
+    const source = safeWebsite(offer.sourceUrl);
+    return `<tr><td>${escapeHtml(offer.sellerName || 'Продавец')}</td>
+      <td>${Number.isFinite(offer.weightGrams) && offer.weightGrams > 0 ? `${escapeHtml(offer.weightGrams)} г` : 'Вес не указан'}</td>
+      <td>${escapeHtml(offer.price)} ${escapeHtml(offer.currency)}</td>
+      <td>${escapeHtml(availability[offer.availability] || availability.Unknown)}</td>
+      <td>${source ? `<a href="${escapeHtml(source)}" rel="noopener noreferrer">У продавца</a>` : ''}</td></tr>`;
+  }).join('');
+  return `${renderPhoto(pageImage(coffee), coffee.name)}${facts ? `<section><h2>Характеристики кофе</h2><dl>${facts}</dl></section>` : ''}
+    ${coffee.description?.trim() ? `<section><h2>Описание кофе</h2><p>${escapeHtml(coffee.description)}</p></section>` : ''}
+    ${renderEntityLinks(coffee.roaster ? [coffee.roaster] : [], 'roasters', 'Обжарщик')}
+    ${rows ? `<section><h2>Предложения продавцов</h2><table><thead><tr><th>Продавец</th><th>Вес</th><th>Цена</th><th>Наличие</th><th>Источник</th></tr></thead><tbody>${rows}</tbody></table><p>Проверка источника не гарантирует остаток.</p></section>` : ''}`;
+}
+
+async function renderRoasterDetails(roaster) {
+  const path = entityPath(roaster, 'roasters');
+  const contact = safeWebsite(roaster.contact?.siteLink);
+  let assortment = '';
+  if (path) {
+    const items = [];
+    // A shared deadline bounds all pages, rather than multiplying the timeout by the catalog size.
+    const signal = AbortSignal.timeout(4000);
+    for (let page = 1; page <= 20; page++) {
+      const result = await fetchJson('/api/v1/coffees/search', { signal, body: {
+        q: '', filters: { roasters: [path.split('/').pop()], availableOnly: true }, sort: 'name_asc', page, pageSize: 100,
+      } });
+      const data = result.body?.data;
+      if (!result.ok || !Array.isArray(data?.items) || !Number.isInteger(data.totalPages) || data.totalPages < 0 || data.totalPages > 20) break;
+      items.push(...data.items);
+      if (page >= data.totalPages) {
+        assortment = renderEntityLinks(items, 'coffees', 'Ассортимент кофе');
+        break;
+      }
+    }
+  }
+  return `${renderPhoto(pageImage(roaster), roaster.name)}${contact ? `<p><a href="${escapeHtml(contact)}">Сайт обжарщика</a></p>` : ''}
+    ${assortment}${renderEntityLinks(roaster.shops, 'coffee-shops', 'Кофейни с кофе обжарщика')}`;
+}
+
+async function renderProfileCheckIns(slug) {
+  const result = await fetchJson('/api/v1/feed?' + new URLSearchParams({ authorSlug: slug, pageSize: '20' }), { signal: AbortSignal.timeout(2500) });
+  const items = result.body?.data?.items;
+  return result.ok && Array.isArray(items) ? renderPublicCheckIns(items.map(item => item.checkIn)
+    .filter(item => item?.author?.canonicalPath === `/users/${encodeURIComponent(slug)}`)) : '';
 }
 
 function renderNotFound() {
@@ -719,6 +823,8 @@ async function renderCatalogPage(shell, url, kind) {
 export async function renderPublicPage(request) {
   const url = new URL(request.url);
   const page = url.searchParams.get('view') || url.searchParams.get('page') || 'home';
+  const alias = canonicalAliases[url.searchParams.get('path')];
+  if (page === 'address' && alias) return { html: '', status: 301, location: alias };
   if (page === 'minsk' || page === 'minsk-topic') {
     const collection = page === 'minsk-topic' ? url.searchParams.get('topic') ?? '' : null;
     if (collection !== null && !Object.hasOwn(minsk.collections, collection)) return { html: 'Страница не найдена', status: 404 };
@@ -738,7 +844,7 @@ export async function renderPublicPage(request) {
   }
 
   if (page === 'not-found') {
-    const html = replaceMeta(shell, { title: 'Страница не найдена — CoffeePeek', description: 'Запрашиваемая страница не существует.', canonical: `${SITE_URL}${url.searchParams.get('path') || '/'}` });
+    const html = replaceMeta(shell, { title: 'Страница не найдена — CoffeePeek', description: 'Запрашиваемая страница не существует.', canonical: `${SITE_URL}${url.searchParams.get('path') || '/'}`, noindex: true });
     return { html: injectContent(html, renderNotFound()), status: 404 };
   }
 
@@ -750,10 +856,10 @@ export async function renderPublicPage(request) {
     // Anonymous read: only public, approved check-ins come back; everything else is a 404 from the API.
     const result = CHECK_IN_ID.test(id) ? await fetchJson(`/api/v1/check-ins/${id}`) : { ok: false, status: 404 };
     const checkIn = result.body?.data;
-    if (!result.ok || !checkIn) {
-      const status = result.ok ? 503 : result.status;
+    if (!result.ok || !checkIn || !isPublicCheckIn(checkIn)) {
+      const status = result.ok ? checkIn ? 404 : 503 : result.status;
       const content = status === 404 ? renderCheckInNotFound() : renderUnavailable();
-      return { html: injectContent(replaceMeta(shell, { title: 'Публикация недоступна — CoffeePeek', description: 'Публикация CoffeePeek недоступна.', canonical }), content), status, retryAfter: result.retryAfter };
+      return { html: injectContent(replaceMeta(shell, { title: 'Публикация недоступна — CoffeePeek', description: 'Публикация CoffeePeek недоступна.', canonical, noindex: true }), content), status, retryAfter: result.retryAfter };
     }
     const title = checkInTitle(checkIn);
     const description = checkInDescription(checkIn, title);
@@ -774,7 +880,7 @@ export async function renderPublicPage(request) {
   if (!result.ok || !data || !address) {
     const status = result.ok ? 503 : result.status;
     const content = status === 404 ? renderNotFound() : renderUnavailable();
-    return { html: injectContent(replaceMeta(shell, { title: 'CoffeePeek', description: 'Публичная страница CoffeePeek', canonical: `${SITE_URL}${path}` }), content), status, retryAfter: result.retryAfter };
+    return { html: injectContent(replaceMeta(shell, { title: 'CoffeePeek', description: 'Публичная страница CoffeePeek', canonical: `${SITE_URL}${path}`, noindex: true }), content), status, retryAfter: result.retryAfter };
   }
   if (path !== address.canonicalPath) return { html: '', status: 301, location: address.canonicalPath };
   const canonical = SITE_URL + address.canonicalPath;
@@ -784,16 +890,18 @@ export async function renderPublicPage(request) {
     const html = replaceMeta(shell, { title: 'CoffeePeek | ' + title, description, canonical, type: 'business.business', image, structuredData: { ...structuredData, image } });
     return { html: injectContent(html, renderShopDetails(data)), status: 200 };
   }
-  const title = data.name || data.userName || 'CoffeePeek';
-  const description = data.description || data.about || (kind === 'coffees' ? `Кофе «${title}» от ${data.roaster?.name || 'обжарщика'}. Описание и предложения на CoffeePeek.` : title);
-  const [featured, shelf] = kind === 'users' && !data.isBlockedByViewer
-    ? await Promise.all([renderProfileCollection(address.slug), renderProfileShelf(address.slug)]) : ['', ''];
+  const metadata = kind === 'coffees' ? buildCoffeeMetadata(data) : null;
+  const title = metadata?.title || data.name || data.userName || 'CoffeePeek';
+  const description = metadata?.description || data.description || data.about || title;
+  const [featured, shelf, checkIns] = kind === 'users' && !data.isBlockedByViewer
+    ? await Promise.all([renderProfileCollection(address.slug), renderProfileShelf(address.slug), renderProfileCheckIns(address.slug)]) : ['', '', ''];
   const section = kind === 'coffees' ? catalogPages.coffees : kind === 'roasters' ? catalogPages.roasters : undefined;
   const roasterPath = kind === 'coffees' ? entityPath(data.roaster, 'roasters') : undefined;
   const navigation = section ? `<nav aria-label="Каталог"><a href="${section.path}" style="color:#EAB308">${escapeHtml(section.heading)}</a>${roasterPath ? ` · <a href="${escapeHtml(roasterPath)}" style="color:#EAB308">${escapeHtml(data.roaster.name)}</a>` : ''}</nav>` : '';
   const content = pageLayout(title, description,
-    kind === 'users' ? `<p>Чекинов: ${escapeHtml(data.checkInCount)}</p>${featured}${shelf}` : navigation);
-  let html = replaceMeta(shell, { title: title + ' — CoffeePeek', description, canonical, image });
+    kind === 'users' ? `<p>Чекинов: ${escapeHtml(data.checkInCount)}</p>${featured}${shelf}${checkIns}`
+      : navigation + (kind === 'coffees' ? renderCoffeeDetails(data) : await renderRoasterDetails(data)));
+  let html = replaceMeta(shell, { title: kind === 'coffees' ? 'CoffeePeek | ' + title : title + ' — CoffeePeek', description, canonical, image });
   html = injectContent(html, content);
   return { html, status: 200 };
 }

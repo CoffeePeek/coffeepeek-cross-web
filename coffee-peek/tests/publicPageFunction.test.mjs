@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler, { renderHomePage, renderPublicPage } from '../api/public-page.mjs';
+import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
 const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
 const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
 const shop = { address, name: '1801 кофе', description: 'Спешелти кофейня', rating: 4.9, checkInCount: 20,
@@ -359,6 +360,64 @@ test('missing coffee pages preserve HTTP 404', async () => {
   }, 404);
 });
 
+test('coffee HTML includes actual product facts and offers without waiting for JavaScript', async () => {
+  const coffee = { name: 'Эфиопия', address: { canonicalPath: '/coffees/ethiopia' },
+    description: 'Цветочный кофе', productKind: 'roasted_beans', productForm: 'whole_beans',
+    countries: [{ nameRu: 'Эфиопия' }], tasteDescriptors: ['Жасмин'],
+    roaster: { name: 'Roast', address: { canonicalPath: '/roasters/roast' } },
+    offers: [
+      { sellerName: 'Продавец', weightGrams: 250, price: 25.5, currency: 'BYN', availability: 'InStock', sourceUrl: 'https://seller.example/coffee' },
+      { sellerName: '<script>', price: 10, currency: 'BYN', sourceUrl: 'javascript:alert(1)' },
+    ],
+  };
+  await withMock({ isSuccess: true, data: coffee }, async () => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=coffees&segment=ethiopia&path=/coffees/ethiopia'));
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /<title>CoffeePeek \| Эфиопия — Roast<\/title>/);
+    assert.match(html, /Происхождение: Эфиопия/);
+    assert.match(html, /Жасмин/);
+    assert.match(html, /250 г/);
+    assert.match(html, /25\.5 BYN/);
+    assert.match(html, /В наличии/);
+    assert.match(html, /href="https:\/\/seller.example\/coffee"/);
+    assert.match(html, /href="\/roasters\/roast"/);
+    assert.doesNotMatch(html, /href="javascript:|<script>/);
+  });
+});
+
+test('reviewed duplicate redirects to the current product before any API or shell request', async () => {
+  await withMock(null, async calls => {
+    for (const [from, to] of Object.entries(canonicalAliases)) {
+      const request = new Request('https://coffeepeek.by/api/public-page?' + new URLSearchParams({ page: 'address', kind: 'coffees', path: from, segment: from.split('/').pop() }));
+      const response = await handler.fetch(request);
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get('Location'), to);
+      assert.equal(await response.text(), '');
+    }
+    assert.equal(calls.length, 0);
+  });
+});
+
+test('roaster HTML links the complete public assortment across pages', async () => {
+  await withMock((url, init) => {
+    if (url.pathname === '/api/Roasters/by-slug/roast') return Response.json({ isSuccess: true, data: {
+      name: 'Roast', about: 'Обжарщик', address: { slug: 'roast', canonicalPath: '/roasters/roast' }, shops: [shop],
+    } });
+    assert.equal(url.pathname, '/api/v1/coffees/search');
+    const body = JSON.parse(init.body);
+    assert.deepEqual(body.filters, { roasters: ['roast'], availableOnly: true });
+    return Response.json({ isSuccess: true, data: { totalPages: 2, items: [{ name: `Кофе ${body.page}`, address: { canonicalPath: `/coffees/coffee-${body.page}` } }] } });
+  }, async () => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=roasters&segment=roast&path=/roasters/roast'));
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /href="\/coffees\/coffee-1"/);
+    assert.match(html, /href="\/coffees\/coffee-2"/);
+    assert.match(html, /href="\/coffee-shops\/1801"/);
+  });
+});
+
 const checkInId = '6966d36f-f903-ccf8-8009-1a651d0c58ad';
 const checkInPhoto = `/api/v1/check-ins/${checkInId}/photos/3bc9f4c4-ac3d-4fb8-ad2f-409c8ec3f548`;
 const shopCheckIn = {
@@ -374,6 +433,31 @@ const shopCheckIn = {
   ] }],
 };
 const checkInRequest = (id = checkInId) => new Request(`https://coffeepeek.by/api/public-page?page=check-in&id=${id}`);
+
+test('shop HTML exposes public check-ins and features without leaking private or rejected posts', async () => {
+  await withMock({ isSuccess: true, data: { ...shop,
+    brewMethods: [{ name: 'Hario V60' }], roasters: [{ name: 'Roast', address: { canonicalPath: '/roasters/roast' } }],
+    checkIns: [shopCheckIn, { ...shopCheckIn, visibility: 'Private', text: 'Private text' }, { ...shopCheckIn, moderationState: 'Rejected', text: 'Rejected text' }],
+  } }, async () => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
+    const html = await response.text();
+    assert.match(html, /Hario V60/);
+    assert.match(html, /href="\/roasters\/roast"/);
+    assert.ok(html.includes(`href="/check-ins/${checkInId}"`));
+    assert.match(html, /Пробовала тут воронку/);
+    assert.doesNotMatch(html, /Private text|Rejected text/);
+  });
+});
+
+test('a non-public check-in returned by upstream is never served as an indexable public post', async () => {
+  await withMock({ isSuccess: true, data: { ...shopCheckIn, visibility: 'Private' } }, async () => {
+    const response = await handler.fetch(checkInRequest());
+    assert.equal(response.status, 404);
+    const html = await response.text();
+    assert.match(html, /name="robots" content="noindex, follow"/);
+    assert.doesNotMatch(html, /Пробовала тут воронку/);
+  });
+});
 
 test('shop check-in shares its text, absolute JPEG photo and links before JavaScript', async () => {
   await withMock({ isSuccess: true, data: shopCheckIn }, async calls => {

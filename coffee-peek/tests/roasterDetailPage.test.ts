@@ -2,6 +2,8 @@ jest.mock('../src/components/PublicAddressPage', () => ({ usePublicResolution: (
 jest.mock('../src/hooks/queries/useCatalogs', () => ({ useRoaster: jest.fn() }));
 jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQuery: jest.fn() }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
+// Metadata is exercised with its real ESM module by publicPageFunction.test.mjs.
+jest.mock('../src/seo/coffeeMetadata.mjs', () => ({ buildCoffeeMetadata: (coffee: { name: string; description?: string }) => ({ title: coffee.name, description: coffee.description }) }));
 jest.mock('../src/hooks/useFavorites', () => ({ useFavorite: () => ({ favorite: null, pending: false, toggle: jest.fn() }) }));
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ isLoading: false }) }));

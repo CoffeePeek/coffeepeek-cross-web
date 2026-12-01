@@ -20,7 +20,7 @@ export default function CheckInPage() {
   useAttributionReady(query.isSuccess && !!item);
   const title = !item ? 'Публикация' : item.kind === 'Home'
     ? `Кофе дома — ${item.username || 'Пользователь'}` : `${item.username || 'Пользователь'} в «${item.shopName || 'кофейне'}»`;
-  usePageTitle(title, { description: item?.text, canonicalPath: checkInId ? `/check-ins/${encodeURIComponent(checkInId)}` : undefined });
+  usePageTitle(title, { description: item?.text, canonicalPath: checkInId ? `/check-ins/${encodeURIComponent(checkInId)}` : undefined, noindex: query.isError });
 
   return <main className={`min-h-screen px-4 pb-32 pt-3 sm:py-8 ${classes.bg.primary} ${classes.text.primary}`}><div className="mx-auto max-w-3xl space-y-6">
     <Link to="/feed" aria-label="Вернуться в ленту" title="Вернуться в ленту" className={`flex h-11 w-11 items-center justify-center rounded-full ${classes.text.secondary} hover:bg-black/5 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]`}><ArrowLeft size={24} /></Link>

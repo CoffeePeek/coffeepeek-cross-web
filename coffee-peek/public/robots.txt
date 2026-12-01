@@ -14,7 +14,9 @@ Disallow: /confirm-account-deletion
 Disallow: /profile
 Disallow: /settings
 Disallow: /my/
-Disallow: /check-ins
+Disallow: /check-ins$
+Disallow: /check-ins?
+Disallow: /check-ins/*/edit
 Disallow: /reviews
 Disallow: /shop-change-requests
 Disallow: /error

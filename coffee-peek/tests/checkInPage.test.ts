@@ -29,7 +29,7 @@ test('a loaded check-in remains readable with its page metadata', () => {
   expect(html).not.toContain('Открыть ленту');
   expect(html).not.toContain('Скачать приложение');
   expect(usePageTitle).toHaveBeenLastCalledWith('Анна в «Кофейня»', {
-    description: 'Текст публикации', canonicalPath: '/check-ins/post-id',
+    description: 'Текст публикации', canonicalPath: '/check-ins/post-id', noindex: false,
   });
 });
 
@@ -41,7 +41,7 @@ test('a 404 after loading removes the cached post from the page and its metadata
   expect(html).toContain('href="/feed"');
   expect(html).not.toContain('Текст публикации');
   expect(usePageTitle).toHaveBeenLastCalledWith('Публикация', {
-    description: undefined, canonicalPath: '/check-ins/post-id',
+    description: undefined, canonicalPath: '/check-ins/post-id', noindex: true,
   });
 });
 

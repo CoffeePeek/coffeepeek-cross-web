@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LEGAL } from '../constants/legal';
 import catalogPages from '../seo/catalogMetadata.json';
+import canonicalAliases from '../seo/canonicalAliases.json';
 
 interface PageMetadata {
   description?: string | null;
@@ -26,10 +27,11 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const fullTitle = catalog ? `${catalog.heading}${validPage && page > 1 ? `, страница ${page}` : ''} — CoffeePeek`
     : title ? `CoffeePeek | ${title}` : 'CoffeePeek';
   const path = canonicalPath ?? (catalog && validPage && page > 1 ? `${pathname}?page=${page}` : pathname);
-  const canonical = LEGAL.siteUrl + (path.replace(/\/$/, '') || '/');
+  const canonical = LEGAL.siteUrl + (((canonicalAliases as Record<string, string>)[path] ?? path).replace(/\/$/, '') || '/');
   const publicPath = pathname === '/' || !!catalog || pathname === '/support' || pathname === '/cities/minsk'
     || /^\/cities\/minsk\/(?:specialty|laptop-friendly)$/.test(pathname)
-    || /^\/(?:coffee-shops|roasters|coffees|users|collections)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new');
+    || /^\/(?:coffee-shops|roasters|coffees|users|collections)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new')
+    || /^\/check-ins\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname);
   const excludeFromIndex = noindex || !publicPath || filtered || !!catalog && !validPage;
   const pageDescription = description?.trim() || catalog?.description || descriptions[pathname] || `${title || 'Кофейни, кофе и обжарщики'} на CoffeePeek.`;
   const previous = document.head.querySelector('link[rel="canonical"]')?.getAttribute('href');
