@@ -1,7 +1,7 @@
 import { DataTable } from '@/src/components/ui/DataTable';
 import { Input } from '@/src/components/ui/Input';
 import type { ColumnDef } from '@tanstack/react-table';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
@@ -18,10 +18,15 @@ import { LoadError } from '../components/ui/LoadError';
 import { Pagination } from '../components/ui/Pagination';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { getErrorMessage } from '../utils/errors';
+import { ShopListFilters } from '../components/shops/ShopListFilters';
+import { ShopListSort } from '../components/shops/ShopListSort';
+import { moderationShopSortKeys, type ModerationShopSortKey, type ShopSortDirection } from '../api/shopListFilters';
+import { emptyShopListFilters } from '../types/shopListFilters';
+import { readShopListFilters, writeShopListFilters, shopListApiFilters, shopListPage, shopListSort, shopListDirection } from '../utils/shopListSearch';
 
 const PAGE_SIZE = 15;
-type SortKey = 'name' | 'address' | 'description' | 'dataCompletenessScore' | 'status';
-type SortDir = 'asc' | 'desc';
+type SortKey = ModerationShopSortKey;
+type SortDir = ShopSortDirection;
 type ModerationShop = Awaited<ReturnType<typeof getModerationShops>>['data']['items'][number];
 
 const STATUS_OPTIONS: { value: ModerationStatus | ''; label: string }[] = [
@@ -30,21 +35,6 @@ const STATUS_OPTIONS: { value: ModerationStatus | ''; label: string }[] = [
   { value: 'Approved', label: 'Одобренные' },
   { value: 'Rejected', label: 'Отклонённые' },
 ];
-
-function compareShops(a: ModerationShop, b: ModerationShop, key: SortKey): number {
-  if (key === 'dataCompletenessScore') {
-    return a.dataCompletenessScore - b.dataCompletenessScore;
-  }
-  const value = (shop: typeof a) => {
-    if (key === 'status') return statusLabels[shop.status];
-    return shop[key] ?? '';
-  };
-  const aValue = value(a);
-  const bValue = value(b);
-  if (!aValue && bValue) return 1;
-  if (aValue && !bValue) return -1;
-  return aValue.localeCompare(bValue, 'ru', { sensitivity: 'base', numeric: true });
-}
 
 const SortButton: React.FC<{
   label: string;
@@ -56,7 +46,7 @@ const SortButton: React.FC<{
   <button
     type="button"
     onClick={() => onSort(column)}
-    title="Сортировка на текущей странице"
+    aria-label={`Сортировать: ${label}`}
     className="inline-flex items-center gap-1 text-xs font-medium text-text-muted dark:text-stone-400 hover:text-text-main dark:hover:text-white font-body"
   >
     {label}
@@ -72,23 +62,29 @@ export const ShopsModerationPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const status = (searchParams.get('status') ?? '') as ModerationStatus | '';
-  const page = parseInt(searchParams.get('page') ?? '1');
+  const page = shopListPage(searchParams);
   const search = searchParams.get('search') ?? '';
-  const sortKey = (searchParams.get('sort') ?? '') as SortKey | '';
-  const sortDir = (searchParams.get('dir') === 'desc' ? 'desc' : 'asc') as SortDir;
+  const sortKey = shopListSort(searchParams, moderationShopSortKeys, 'createdAtUtc');
+  const sortDir = shopListDirection(searchParams);
+  const filters = readShopListFilters(searchParams, 'moderation');
 
   const [pendingAction, setPendingAction] = useState<{ id: string; type: 'approve' | 'reject' } | null>(null);
   const [localSearch, setLocalSearch] = useState(search);
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ['admin', 'moderation', 'shops', { status, page, search }],
-    queryFn: () =>
+  useEffect(() => { setLocalSearch(search); }, [search]);
+
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
+    queryKey: ['admin', 'moderation', 'shops', { status, page, search, sortKey, sortDir, filters }],
+    queryFn: ({ signal }) =>
       getModerationShops({
+        ...shopListApiFilters(filters, 'moderation'),
         status: status || undefined,
         page,
         pageSize: PAGE_SIZE,
         search: search || undefined,
-      }).then((r) => r.data),
+        sortBy: sortKey,
+        sortDirection: sortDir,
+      }, signal).then((r) => r.data),
   });
 
   const approveMutation = useMutation({
@@ -134,21 +130,15 @@ export const ShopsModerationPage: React.FC = () => {
     setParam('search', localSearch);
   };
 
-  const handleSort = (column: SortKey) => {
+  const setSort = (column: SortKey, direction: SortDir) => {
     const next = new URLSearchParams(searchParams);
-    const nextDirection = sortKey === column && sortDir === 'asc' ? 'desc' : 'asc';
     next.set('sort', column);
-    next.set('dir', nextDirection);
+    next.set('direction', direction);
+    next.delete('dir');
     next.delete('page');
     setSearchParams(next);
   };
-
-  const items = useMemo(() => {
-    const list = data?.items ?? [];
-    if (!sortKey) return list;
-    const direction = sortDir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => compareShops(a, b, sortKey) * direction);
-  }, [data?.items, sortDir, sortKey]);
+  const handleSort = (column: SortKey) => setSort(column, sortKey === column && sortDir === 'asc' ? 'desc' : 'asc');
 
   const columns: ColumnDef<ModerationShop>[] = [
     {
@@ -167,6 +157,7 @@ export const ShopsModerationPage: React.FC = () => {
     { id: 'description', header: () => <SortButton label="Описание" column="description" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.description || '—'}</span>, meta: { className: 'max-w-[260px]' } },
     { id: 'completeness', header: () => <SortButton label="Заполненность" column="dataCompletenessScore" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant="info">{row.original.dataCompletenessScore}%</Badge> },
     { id: 'status', header: () => <SortButton label="Статус" column="status" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant={statusToBadgeVariant(row.original.status)}>{statusLabels[row.original.status]}</Badge> },
+    { id: 'createdAtUtc', header: () => <SortButton label="Создана" column="createdAtUtc" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => row.original.createdAtUtc ? new Date(row.original.createdAtUtc).toLocaleDateString('ru') : '—' },
     {
       id: 'actions',
       header: 'Действия',
@@ -181,7 +172,6 @@ export const ShopsModerationPage: React.FC = () => {
         <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">Заявки на добавление кофеен</h2>
         <p className="text-sm text-text-muted dark:text-stone-400 font-body mt-0.5">
           {data ? `Кофейни, отправленные пользователями · Всего: ${data.totalCount}` : 'Загрузка...'}
-          {data && sortKey && ' · сортировка на странице'}
         </p>
       </div>
 
@@ -204,10 +194,11 @@ export const ShopsModerationPage: React.FC = () => {
         <form onSubmit={handleSearch} className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row">
           <Input
             type="text"
-            aria-label="Поиск кофеен по названию"
+            aria-label="Поиск кофеен по названию или адресу"
+            maxLength={100}
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Поиск по названию..."
+            placeholder="Название или адрес..."
             className="w-full sm:w-72"
           />
           <Button type="submit" variant="secondary" size="sm" className="w-full sm:w-auto min-h-[44px] sm:min-h-0">
@@ -216,9 +207,27 @@ export const ShopsModerationPage: React.FC = () => {
         </form>
       </div>
 
-      {isError && <LoadError message={data ? 'Не удалось обновить заявки. Показаны последние загруженные данные.' : 'Не удалось загрузить заявки на кофейни.'} onRetry={() => void refetch()} retrying={isFetching} />}
+      <ShopListFilters mode="moderation" value={filters}
+        onApply={value => setSearchParams(writeShopListFilters(searchParams, value, 'moderation'))}
+        onReset={() => setSearchParams(writeShopListFilters(searchParams, emptyShopListFilters, 'moderation'))} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <p role="status" className="text-sm text-text-muted dark:text-stone-400">{isFetching ? 'Загружаем заявки…' : `Найдено: ${data?.totalCount ?? 0}`}</p>
+        <ShopListSort id="moderation-shop-sort" value={sortKey} direction={sortDir}
+          options={[
+            { value: 'createdAtUtc', label: 'Дата создания' },
+            { value: 'name', label: 'Название' },
+            { value: 'address', label: 'Адрес' },
+            { value: 'description', label: 'Описание' },
+            { value: 'dataCompletenessScore', label: 'Заполненность' },
+            { value: 'status', label: 'Статус заявки' },
+            { value: 'distance', label: 'Расстояние', disabled: !filters.latitude || !filters.longitude },
+          ]}
+          onChange={key => setSort(key, key === 'createdAtUtc' ? 'desc' : 'asc')}
+          onDirectionChange={direction => setSort(sortKey, direction)} />
+      </div>
+      {isError && <LoadError message={getErrorMessage(error, data ? 'Не удалось обновить заявки. Показаны последние загруженные данные.' : 'Не удалось загрузить заявки на кофейни.')} onRetry={() => void refetch()} retrying={isFetching} />}
       {(!isError || data) && <Card>
-        <DataTable columns={columns} data={items} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />
+        <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />
       </Card>}
       {data && <Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} />}
 

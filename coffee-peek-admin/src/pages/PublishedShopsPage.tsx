@@ -1,5 +1,5 @@
 import { Input } from '@/src/components/ui/Input';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -17,10 +17,15 @@ import {
 import { FocusBadge } from '../components/import/catalogControls';
 import { getErrorMessage } from '../utils/errors';
 import { DataTable } from '../components/ui/DataTable';
+import { ShopListFilters } from '../components/shops/ShopListFilters';
+import { ShopListSort } from '../components/shops/ShopListSort';
+import { publishedShopSortKeys, type PublishedShopSortKey, type ShopSortDirection } from '../api/shopListFilters';
+import { emptyShopListFilters } from '../types/shopListFilters';
+import { readShopListFilters, writeShopListFilters, shopListApiFilters, shopListPage, shopListSort, shopListDirection } from '../utils/shopListSearch';
 
 const PAGE_SIZE = 20;
-type SortKey = 'name' | 'coffeeFocus' | 'dataCompletenessScore' | 'status' | 'createdAtUtc';
-type SortDirection = 'asc' | 'desc';
+type SortKey = PublishedShopSortKey;
+type SortDirection = ShopSortDirection;
 
 const STATUS_OPTIONS: { value: CoffeeShopStatus | ''; label: string }[] = [
   { value: '', label: 'Все' },
@@ -56,48 +61,31 @@ const SortHeader: React.FC<{
 
 export const PublishedShopsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const page = parseInt(searchParams.get('page') ?? '1');
+  const page = shopListPage(searchParams);
   const search = searchParams.get('search') ?? '';
   const status = (searchParams.get('status') ?? '') as CoffeeShopStatus | '';
-  const sortKey = (searchParams.get('sort') ?? 'createdAtUtc') as SortKey;
-  const sortDirection = (searchParams.get('direction') ?? 'desc') as SortDirection;
+  const sortKey = shopListSort(searchParams, publishedShopSortKeys, 'createdAtUtc');
+  const sortDirection = shopListDirection(searchParams);
+  const filters = readShopListFilters(searchParams, 'published');
   const [localSearch, setLocalSearch] = useState(search);
   const { showToast } = useToast();
   const qc = useQueryClient();
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ['admin', 'published-shops', { page, search, status, sortKey, sortDirection }],
-    queryFn: () =>
+  useEffect(() => { setLocalSearch(search); }, [search]);
+
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
+    queryKey: ['admin', 'published-shops', { page, search, status, sortKey, sortDirection, filters }],
+    queryFn: ({ signal }) =>
       getPublishedShops({
+        ...shopListApiFilters(filters, 'published'),
         page,
         pageSize: PAGE_SIZE,
         search: search || undefined,
         status: status || undefined,
-        // Completeness is sorted client-side because this field is not part of
-        // the documented backend sorting contract.
-        sortBy: sortKey === 'dataCompletenessScore' ? undefined : sortKey,
+        sortBy: sortKey,
         sortDirection,
-      }).then((r) => r.data),
+      }, signal).then((r) => r.data),
   });
-
-  const sortedItems = useMemo(() => {
-    const items = [...(data?.items ?? [])];
-    const direction = sortDirection === 'asc' ? 1 : -1;
-
-    return items.sort((left, right) => {
-      if (sortKey === 'createdAtUtc') {
-        return (new Date(left.createdAtUtc).getTime() - new Date(right.createdAtUtc).getTime()) * direction;
-      }
-
-      if (sortKey === 'dataCompletenessScore') {
-        return (left.dataCompletenessScore - right.dataCompletenessScore) * direction;
-      }
-
-      return String(left[sortKey] ?? '').localeCompare(String(right[sortKey] ?? ''), 'ru', {
-        sensitivity: 'base',
-      }) * direction;
-    });
-  }, [data?.items, sortDirection, sortKey]);
 
   const visibilityMutation = useMutation({
     mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) =>
@@ -118,13 +106,15 @@ export const PublishedShopsPage: React.FC = () => {
     setSearchParams(next);
   };
 
-  const toggleSort = (key: SortKey) => {
+  const setSort = (key: SortKey, direction: SortDirection) => {
     const next = new URLSearchParams(searchParams);
     next.set('sort', key);
-    next.set('direction', sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc');
+    next.set('direction', direction);
+    next.delete('dir');
     next.delete('page');
     setSearchParams(next);
   };
+  const toggleSort = (key: SortKey) => setSort(key, sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc');
 
   const sortProps = { sortKey, sortDirection, onSort: toggleSort };
   const columns: ColumnDef<PublishedShop>[] = [
@@ -151,7 +141,6 @@ export const PublishedShopsPage: React.FC = () => {
         <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">Все кофейни</h2>
         <p className="text-sm text-text-muted dark:text-stone-400 font-body mt-0.5">
           Управление созданными и опубликованными кофейнями
-          {sortKey === 'dataCompletenessScore' && ' · сортировка на странице'}
         </p>
       </div>
 
@@ -178,10 +167,11 @@ export const PublishedShopsPage: React.FC = () => {
         >
           <Input
             type="text"
-            aria-label="Поиск кофеен по названию"
+            aria-label="Поиск кофеен по названию или адресу"
+            maxLength={100}
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Название..."
+            placeholder="Название или адрес..."
             className="w-full sm:w-72"
           />
           <Button type="submit" variant="secondary" size="sm" className="w-full sm:w-auto min-h-[44px] sm:min-h-0">
@@ -190,9 +180,27 @@ export const PublishedShopsPage: React.FC = () => {
         </form>
       </div>
 
-      {isError && <LoadError message={data ? 'Не удалось обновить список кофеен. Показаны последние загруженные данные.' : 'Не удалось загрузить список кофеен.'} onRetry={() => void refetch()} retrying={isFetching} />}
+      <ShopListFilters mode="published" value={filters}
+        onApply={value => setSearchParams(writeShopListFilters(searchParams, value, 'published'))}
+        onReset={() => setSearchParams(writeShopListFilters(searchParams, emptyShopListFilters, 'published'))} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <p role="status" className="text-sm text-text-muted dark:text-stone-400">{isFetching ? 'Загружаем кофейни…' : `Найдено: ${data?.totalCount ?? 0}`}</p>
+        <ShopListSort id="published-shop-sort" value={sortKey} direction={sortDirection}
+          options={[
+            { value: 'createdAtUtc', label: 'Дата создания' },
+            { value: 'name', label: 'Название' },
+            { value: 'coffeeFocus', label: 'Тип заведения' },
+            { value: 'dataCompletenessScore', label: 'Заполненность' },
+            { value: 'status', label: 'Рабочий статус' },
+            { value: 'rating', label: 'Рейтинг' },
+            { value: 'distance', label: 'Расстояние', disabled: !filters.latitude || !filters.longitude },
+          ]}
+          onChange={key => setSort(key, key === 'name' || key === 'distance' ? 'asc' : 'desc')}
+          onDirectionChange={direction => setSort(sortKey, direction)} />
+      </div>
+      {isError && <LoadError message={getErrorMessage(error, data ? 'Не удалось обновить список кофеен. Показаны последние загруженные данные.' : 'Не удалось загрузить список кофеен.')} onRetry={() => void refetch()} retrying={isFetching} />}
       {(!isError || data) && <Card>
-        <DataTable columns={columns} data={sortedItems} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />
+        <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />
         {data && data.totalPages > 1 && <div className="border-t border-border-light px-5 py-3 dark:border-border-dark"><Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} /></div>}
       </Card>}
     </div>

@@ -9,6 +9,7 @@ import { mapShopMenu, ShopMenuDto } from './menu';
 import { apiDayOfWeekToUi, uiDayToDotNetName } from '../utils/dayOfWeek';
 import { schedulesFromUtc, schedulesToUtc } from '../utils/shopForm';
 import type { CheckInKindFields } from '../utils/checkInKind';
+import type { CommonShopListFilters, PublishedShopListFilters, PublishedShopSortKey, ModerationShopSortKey, ShopSortDirection } from './shopListFilters';
 
 // ==================== Types ====================
 
@@ -51,6 +52,7 @@ interface BackendModerationShop {
   id: string;
   name: string;
   dataCompletenessScore: number;
+  createdAtUtc?: string;
   address?: string | null;
   addressIsValidated?: boolean;
   description?: string | null;
@@ -594,7 +596,7 @@ function mapShopToAdmin(shop: BackendModerationShop): AdminCoffeeShop {
     coffeeBeanIds: shop.coffeeBeanIds ?? [],
     roasterIds: shop.roasterIds ?? [],
     brewMethodIds: shop.brewMethodIds ?? [],
-    createdAtUtc: '',
+    createdAtUtc: shop.createdAtUtc ?? '',
     menu: mapShopMenu(shop.menu),
   };
 }
@@ -683,7 +685,7 @@ function buildStatusParams(id: string, status: ModerationStatus, comment?: strin
 // ==================== Shop moderation ====================
 
 export async function getModerationShops(
-  params: ListParams = {},
+  params: ListParams & CommonShopListFilters & { sortBy?: ModerationShopSortKey; sortDirection?: ShopSortDirection } = {},
   signal?: AbortSignal,
 ): Promise<ApiResponse<PaginatedResult<AdminCoffeeShop>>> {
   const page = params.page ?? 1;
@@ -698,7 +700,7 @@ export async function getModerationShops(
     ...response,
     data: toPaginatedResult(
       (raw.moderationShops ?? []).map(mapShopToAdmin),
-      response.meta,
+      response.meta ?? { totalCount: raw.totalItems, totalPages: raw.totalPages, currentPage: raw.currentPage, pageSize: raw.pageSize },
       page,
       pageSize
     ),
@@ -1203,21 +1205,25 @@ interface GetAdminCoffeeShopsResponse {
 }
 
 export async function getPublishedShops(
-  params: {
+  params: PublishedShopListFilters & {
     page?: number;
     pageSize?: number;
     search?: string;
     status?: CoffeeShopStatus;
-    sortBy?: 'name' | 'coffeeFocus' | 'status' | 'createdAtUtc';
-    sortDirection?: 'asc' | 'desc';
-  } = {}
+    sortBy?: PublishedShopSortKey;
+    sortDirection?: ShopSortDirection;
+  } = {},
+  signal?: AbortSignal,
 ): Promise<ApiResponse<PaginatedResult<PublishedShop>>> {
   const page = params.page ?? 1;
   const pageSize = params.pageSize ?? 20;
   const response = await httpClient.get<GetAdminCoffeeShopsResponse>(
     API_ENDPOINTS.ADMIN.SHOPS,
     {
+      signal,
+      cache: 'no-store',
       params: {
+        ...params,
         page,
         pageSize,
         search: params.search,
@@ -1237,7 +1243,7 @@ export async function getPublishedShops(
     ...response,
     data: toPaginatedResult(
       list.map((item) => mapPublishedShop(item)),
-      response.meta,
+      response.meta ?? { totalCount: raw.totalItems, totalPages: raw.totalPages, currentPage: raw.currentPage, pageSize: raw.pageSize },
       page,
       pageSize
     ),
