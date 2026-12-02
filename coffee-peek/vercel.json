@@ -18,6 +18,7 @@
     },
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/support.html", "destination": "/support", "permanent": true },
+    { "source": "/business.html", "destination": "/business", "permanent": true },
     {
       "source": "/downloads/:path*",
       "destination": "https://api.coffeepeek.by/downloads/:path*",
@@ -39,6 +40,7 @@
     {"source": "/apple-app-site-association", "destination": "/.well-known/apple-app-site-association"},
     {"source": "/api/support/:path*", "destination": "https://api.coffeepeek.by/api/support/:path*"},
     {"source": "/support", "destination": "/support.html"},
+    {"source": "/business", "destination": "/business.html"},
     {"source": "/coffee-shops/new", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/roasters/new", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/coffee-shops/:shopId", "destination": "/api/public-page?page=address&kind=shops&segment=:shopId&path=/coffee-shops/:shopId"},
@@ -120,6 +122,12 @@
     },
     {
       "source": "/support",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/business",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

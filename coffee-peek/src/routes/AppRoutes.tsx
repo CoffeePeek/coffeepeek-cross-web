@@ -9,6 +9,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 
 const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
+const BusinessPage = lazyWithRetry(() => import('../pages/BusinessPage'));
 const TrackedLinkPage = lazyWithRetry(() => import('../pages/TrackedLinkPage'));
 const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
 const CoffeeShopPage = lazyWithRetry(() => import('../pages/CoffeeShopPage'));
@@ -41,6 +42,7 @@ const LoadingFallback = () => {
 export const AppRoutes: React.FC = () => (
   <ErrorBoundary><Suspense fallback={<LoadingFallback />}><Routes>
     <Route path="/" element={<LandingPage />} />
+    <Route path="/business" element={<BusinessPage />} />
     <Route path="/l/:code" element={<TrackedLinkPage />} />
     <Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
     <Route path="/shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />

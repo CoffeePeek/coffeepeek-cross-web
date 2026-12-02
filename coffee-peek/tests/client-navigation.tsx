@@ -14,6 +14,9 @@ import { TokenManager } from '../src/api/core/httpClient';
 import '../index.css';
 
 const fixtureParams = new URLSearchParams(location.search);
+if (fixtureParams.get('theme') === 'light' || fixtureParams.get('theme') === 'dark') {
+  localStorage.setItem('theme', fixtureParams.get('theme')!);
+}
 let signedIn = fixtureParams.get('auth') === '1';
 const accessToken = `e30.${btoa(JSON.stringify({ sub: 'fixture-account', name: 'preview-user', preferred_username: 'preview-user',
   email: 'preview@example.test', email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600 }))}.fixture`;
@@ -90,7 +93,19 @@ window.fetch = async (input, init) => {
   if (path === '/api/roasters/fixture-roaster' || path === '/api/roasters/by-slug/fixture-roaster') return json(roaster);
   if (path === '/api/roasters' || path.startsWith('/api/catalogs/') || path.startsWith('/api/v1/catalogs/')) return json([]);
   if (path === '/api/v1/feed') return json({ items: [], nextCursor: null });
-  if (path === '/api/v1/app-downloads') return json({ android: { googlePlay: { available: false }, apk: { available: false } }, ios: { appStore: { available: false } } });
+  if (path === '/api/v1/app-downloads') {
+    const downloads = fixtureParams.get('downloads');
+    if (downloads === 'loading') return new Promise<Response>(() => {});
+    if (downloads === 'error') return Response.json({ isSuccess: false, message: 'Временно недоступно' }, { status: 503 });
+    const available = downloads === 'all';
+    return json({
+      android: {
+        googlePlay: { available, url: available ? 'https://example.test/coffeepeek/google-play' : null },
+        apk: { available, url: available ? 'https://example.test/coffeepeek/app.apk' : null },
+      },
+      ios: { appStore: { available, url: available ? 'https://example.test/coffeepeek/app-store' : null } },
+    });
+  }
   if (path === '/api/public/stats') return json({ coffeeShopsCount: 0, usersCount: 0, checkInsCount: 0 });
   const assortmentCoffee = coffees.find(coffee => path === `/api/v1/coffees/${coffee.address.slug}`);
   if (assortmentCoffee) return json({ ...assortmentCoffee, description: 'Карточка кофе остаётся доступной.', tasteDescriptors: [], photos: [], offers: [] });
@@ -117,7 +132,7 @@ function Content() {
   </>;
 }
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[initialRoute]}>
+  <React.StrictMode><QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[initialRoute]}>
     <ThemeProvider><ToastProvider><Content /></ToastProvider></ThemeProvider>
-  </MemoryRouter></QueryClientProvider>,
+  </MemoryRouter></QueryClientProvider></React.StrictMode>,
 );

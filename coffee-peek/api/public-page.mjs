@@ -1,4 +1,5 @@
 import { buildShopMetadata, getShopTitle, renderShopOpeningHours } from '../src/seo/shopMetadata.mjs';
+import business from '../src/content/business.json' with { type: 'json' };
 
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
@@ -117,6 +118,7 @@ function renderHome() {
     `<section><h2>Кофейный город в одном приложении</h2><p>Карта кофеен, меню, фотографии, оценки и чекины помогают выбрать место для следующей чашки.</p></section>
     <nav aria-label="Информация о CoffeePeek"><ul>
       <li><a href="/download">Скачать приложение</a></li>
+      <li><a href="/business">Для бизнеса</a></li>
       <li><a href="/support">Поддержка</a></li>
       <li><a href="/privacy">Политика конфиденциальности</a></li>
       <li><a href="/terms">Условия использования</a></li>
@@ -224,6 +226,28 @@ export function renderHomePage(shell) {
   return injectContent(html, renderHome());
 }
 
+export function renderBusinessPage(shell) {
+  const request = `mailto:${business.email}?subject=${encodeURIComponent('Доступ к бизнесу в CoffeePeek')}&body=${encodeURIComponent(business.requestBody)}`;
+  const sections = [['cafes', business.cafes], ['roasters', business.roasters]].map(([id, section]) =>
+    `<section id="${id}"><h2>${escapeHtml(section.title)} — ${escapeHtml(section.heading)}</h2>
+      <p>${escapeHtml(section.intro)}</p><ul>${section.features.map(item =>
+        `<li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></li>`).join('')}</ul></section>`).join('');
+  const content = pageLayout(business.heading.join(' '), business.intro, `
+    <p><a href="#access" style="color:#EAB308">Получить доступ</a></p>
+    ${sections}
+    <section id="access"><h2>Как получить доступ</h2><ol>${business.steps.map(step =>
+      `<li><h3>${escapeHtml(step.title)}</h3><p>${escapeHtml(step.text)}</p></li>`).join('')}</ol>
+      <p><a href="${escapeHtml(request)}" style="color:#EAB308">Написать нам: ${escapeHtml(business.email)}</a></p>
+      <p>Если почта не открывается, используйте <a href="/support" style="color:#EAB308">форму поддержки</a>.</p>
+    </section>
+    <section><h2>Частые вопросы</h2>${business.questions.map(question =>
+      `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('')}</section>
+    <nav aria-label="Информация о CoffeePeek"><a href="/" style="color:#EAB308">Главная</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`);
+  return injectContent(replaceMeta(shell, {
+    title: `CoffeePeek | ${business.title}`, description: business.description, canonical: `${SITE_URL}/business`,
+  }), content);
+}
+
 function pageImage(data) {
   const photos = [...(data.photos || [])].sort((a, b) =>
     Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)) || (a.sortIndex ?? 0) - (b.sortIndex ?? 0));
@@ -300,6 +324,7 @@ export async function renderPublicPage(request) {
   }
   const shell = await loadSpaShell(request);
   if (page === 'home') return { html: renderHomePage(shell), status: 200 };
+  if (page === 'business') return { html: renderBusinessPage(shell), status: 200 };
   if (page === 'not-found') {
     const html = replaceMeta(shell, { title: 'Страница не найдена — CoffeePeek', description: 'Запрашиваемая страница не существует.', canonical: `${SITE_URL}${url.searchParams.get('path') || '/'}`, noindex: true });
     return { html: injectContent(html, renderNotFound()), status: 404 };

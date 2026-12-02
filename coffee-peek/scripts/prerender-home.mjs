@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { renderHomePage } from '../api/public-page.mjs';
+import { renderBusinessPage, renderHomePage } from '../api/public-page.mjs';
 
 const output = new URL('../dist/', import.meta.url);
 const shell = await readFile(new URL('index.html', output), 'utf8');
@@ -8,3 +8,4 @@ const shell = await readFile(new URL('index.html', output), 'utf8');
 // Other routes and the public-page function use the shell without home content.
 await writeFile(new URL('spa-shell.html', output), shell);
 await writeFile(new URL('index.html', output), renderHomePage(shell));
+await writeFile(new URL('business.html', output), renderBusinessPage(shell));

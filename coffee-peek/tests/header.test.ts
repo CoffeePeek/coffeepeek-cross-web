@@ -17,15 +17,15 @@ beforeEach(() => {
   jest.mocked(useTheme).mockReturnValue({ theme: 'dark' } as never);
 });
 
-test('desktop and mobile navigation contain only home, installation, and contact links', () => {
+test('header keeps the home wordmark and application popup without navigation tabs', () => {
   const html = render();
   expect(html).toContain('aria-label="Основные разделы"');
-  expect(html).toContain('aria-label="Основная навигация"');
-  for (const [label, href] of [['Главная', '/'], ['Приложение', '/download'], ['Контакты', '/support']]) {
-    expect(html).toContain(`href="${href}"`);
-    expect(html.match(new RegExp(`>${label}</a>`, 'g'))).toHaveLength(2);
-  }
-  for (const href of ['/search', '/map', '/feed', '/shops', '/coffees', '/roasters', '/profile', '/settings', '/login', '/register']) {
+  expect(html).toContain('href="/"');
+  expect(html).toContain('Приложение');
+  expect(html).not.toContain('Главная');
+  expect(html).not.toContain('Для бизнеса');
+  expect(html.match(/<a\b/g)).toHaveLength(1);
+  for (const href of ['/download', '/support', '/search', '/map', '/feed', '/shops', '/coffees', '/roasters', '/profile', '/settings', '/login', '/register']) {
     expect(html).not.toContain(`href="${href}`);
   }
   expect(html).not.toContain('Выбрать город');
@@ -36,20 +36,22 @@ test('desktop and mobile navigation contain only home, installation, and contact
   expect(useCities).not.toHaveBeenCalled();
 });
 
-test('mobile menu has an accessible native popover toggle', () => {
+test('the application button announces its dialog and starts closed', () => {
   const html = render();
-  const toggle = html.match(/<button\b[^>]*aria-controls="mobile-navigation"[^>]*>/)?.[0];
-  expect(toggle).toMatch(/popovertarget="mobile-navigation"/i);
+  const toggle = html.match(/<button\b[^>]*aria-controls="app-download-dialog"[^>]*>/)?.[0];
+  expect(toggle).toContain('aria-haspopup="dialog"');
   expect(toggle).toContain('aria-expanded="false"');
-  expect(html).toContain('id="mobile-navigation" popover="auto"');
-  expect(html).toContain('Открыть меню');
+  expect(html).not.toContain('mobile-navigation');
+  expect(html).not.toContain('Открыть меню');
 });
 
-test('installation is marked as current in the light theme without marking a retired discovery section', () => {
+test('the visible wordmark links home in the light theme on any route', () => {
   jest.mocked(useTheme).mockReturnValue({ theme: 'light' } as never);
-  const html = render('/download');
-  const application = html.match(/<a\b[^>]*href="\/download"[^>]*>/)?.[0];
-  expect(application).toContain('aria-current="page"');
+  const html = render('/');
+  const home = html.match(/<a\b[^>]*aria-label="CoffeePeek"[^>]*>/)?.[0];
+  expect(home).toContain('href="/"');
+  expect(html).toContain('Coffee<span class="text-primary">Peek</span>');
+  expect(html).not.toContain('hidden text-base');
   expect(html).toContain('bg-[#FAFAF9]/90');
-  expect(render('/coffee-shops/fixture-shop')).not.toContain('aria-current="page"');
+  expect(render('/coffee-shops/fixture-shop')).toContain('aria-label="CoffeePeek"');
 });

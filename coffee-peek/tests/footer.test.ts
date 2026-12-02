@@ -42,7 +42,7 @@ test('same footer renders all four sections in the app and on standalone support
 test('app links keep client navigation except server downloads and support', () => {
   render();
   const links = (Link as unknown as jest.Mock).mock.calls.map(([props]) => props);
-  for (const to of ['/', '/terms', '/privacy', '/privacy#analytics-settings', '/download']) {
+  for (const to of ['/', '/business', '/terms', '/privacy', '/privacy#analytics-settings', '/download']) {
     expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false }));
   }
   for (const to of ['/shops', '/search', '/map', '/roasters', '/feed', '/coffee-shops/new', '/coffees', '/profile', '/settings', '/login', '/register']) {

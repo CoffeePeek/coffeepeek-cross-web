@@ -33,10 +33,20 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'document');
 });
 
-test.each(['/privacy', '/terms', '/download'])('public information page %s remains indexable with its canonical URL', pathname => {
+test.each(['/business', '/privacy', '/terms', '/download'])('public information page %s remains indexable with its canonical URL', pathname => {
   updatePageMetadata('CoffeePeek', pathname);
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(`https://coffeepeek.by${pathname}`);
+});
+
+test('business metadata remains specific and indexable during route-level and page-level effects', () => {
+  for (const title of ['', 'Для бизнеса — управление страницей']) {
+    updatePageMetadata(title, '/business', { search: '?utm_source=test' });
+    expect(document.title).toBe('CoffeePeek | Для бизнеса — управление страницей');
+    expect(matching('meta[name="description"]')[0].getAttribute('content')).toContain('Управляйте страницей своей кофейни или обжарщика');
+    expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
+    expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/business');
+  }
 });
 
 test('home to catalog navigation updates canonical, description and sharing metadata', () => {

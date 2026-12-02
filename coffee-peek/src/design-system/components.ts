@@ -215,6 +215,23 @@ export const header = {
   avatarSizeLarge: 38,
 } as const;
 
+export const businessPage = {
+  maxWidth: 1280,
+  paddingHorizontal: { mobile: 20, desktop: 32 },
+  desktopBreakpoint: 1024,
+  sectionPaddingVertical: { mobile: 64, desktop: 88 },
+  heroTitleSize: { min: 40, max: 72 },
+  headingSize: { min: 28, max: 42 },
+  bodySize: 16,
+  introSize: 17,
+  labelSize: 14,
+  buttonMinHeight: 48,
+  buttonRadius: 999,
+  panelRadius: 24,
+  focusOutlineWidth: 2,
+  focusOutlineOffset: 4,
+} as const;
+
 export const badge = {
   paddingVertical: 4,
   paddingHorizontal: 12,
@@ -295,6 +312,7 @@ export const components = {
   publicProfile,
   toast,
   header,
+  businessPage,
   badge,
   loader,
   typographyStyles,

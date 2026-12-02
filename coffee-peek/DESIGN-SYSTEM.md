@@ -26,6 +26,10 @@ JSON версии 1.1.0 сохраняет темы в `themes.light` / `themes.
 
 В Tailwind определены статусы `pending #F59E0B`, `approved #10B981`, `rejected #EF4444`; success-токен `#22C55E` применяется также к статусу «Открыто». Это отдельные роли цвета.
 
+## Для бизнеса
+
+Публичная страница `/business` использует общие цвета тем и золотой акцент. Контейнер 1280 px с отступами 20 / 32 px; с 1024 px первый экран и разделы для кофеен и обжарщиков строятся в две колонки. Заголовок первого экрана 40–72 px, заголовки разделов 28–42 px, основной текст 16–17 px, подписи 14 px. Первый экран показывает иллюстрацию управляемой информации с фото чашки и маскотом с ноутбуком. Это пояснение возможностей, без интерактивных полей. Кнопки имеют минимальную высоту 48 px, панели — radius 24. Раздел получения доступа содержит три последовательных шага и email с подготовленной темой и подсказками; запасной путь — действующая поддержка. FAQ использует нативные details/summary. Ссылка «Для бизнеса» доступна гостям в общем футере, включая мобильную версию. Клавиатурный фокус — золотой outline 2 px с отступом 4 px.
+
 ## Публичный профиль
 
 Выбранная публичная подборка использует своё название в заголовке раздела.
@@ -596,6 +600,29 @@ const inputRadius = borderRadius['3xl']; // 26
 | `header.navFontWeight` | `600` |
 | `header.avatarSize` | `34` |
 | `header.avatarSizeLarge` | `38` |
+
+### businessPage
+
+| Токен / поле | Значение |
+|---|---|
+| `businessPage.maxWidth` | `1280` |
+| `businessPage.paddingHorizontal.mobile` | `20` |
+| `businessPage.paddingHorizontal.desktop` | `32` |
+| `businessPage.desktopBreakpoint` | `1024` |
+| `businessPage.sectionPaddingVertical.mobile` | `64` |
+| `businessPage.sectionPaddingVertical.desktop` | `88` |
+| `businessPage.heroTitleSize.min` | `40` |
+| `businessPage.heroTitleSize.max` | `72` |
+| `businessPage.headingSize.min` | `28` |
+| `businessPage.headingSize.max` | `42` |
+| `businessPage.bodySize` | `16` |
+| `businessPage.introSize` | `17` |
+| `businessPage.labelSize` | `14` |
+| `businessPage.buttonMinHeight` | `48` |
+| `businessPage.buttonRadius` | `999` |
+| `businessPage.panelRadius` | `24` |
+| `businessPage.focusOutlineWidth` | `2` |
+| `businessPage.focusOutlineOffset` | `4` |
 
 ### badge
 

@@ -4,7 +4,7 @@ const SITE_URL = 'https://coffeepeek.by';
 const escapeXml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 
 export async function renderSitemap() {
-  const urls = new Set(['/', '/support', '/privacy', '/terms', '/download'].map(path => SITE_URL + path));
+  const urls = new Set(['/', '/business', '/support', '/privacy', '/terms', '/download'].map(path => SITE_URL + path));
   const addItems = (items, prefix) => {
     if (!Array.isArray(items)) throw new Error('Invalid public catalog');
     for (const item of items) {

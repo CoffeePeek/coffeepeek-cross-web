@@ -9,6 +9,8 @@ import { queryClient } from './lib/queryClient';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Footer from './components/Footer';
 import { setPublicBrowsing } from './api/core/webAccessMode';
+import AppDownloadTrigger from './components/mobile-app/AppDownloadTrigger';
+import '../index.css';
 
 setPublicBrowsing(true);
 
@@ -71,6 +73,13 @@ function SupportForm() {
 
 const formRoot = document.getElementById('support-form');
 if (formRoot) createRoot(formRoot).render(<SupportForm />);
+
+const appDownloadRoot = document.getElementById('header-app-download');
+if (appDownloadRoot) createRoot(appDownloadRoot).render(
+  <QueryClientProvider client={queryClient}>
+    <ThemeProvider><AppDownloadTrigger /></ThemeProvider>
+  </QueryClientProvider>,
+);
 
 const footerRoot = document.getElementById('support-footer');
 if (footerRoot) createRoot(footerRoot).render(

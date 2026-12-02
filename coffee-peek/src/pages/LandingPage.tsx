@@ -6,6 +6,7 @@ import { brand, card, dark, getThemeColors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AppIcon } from '../components/icons';
 import { MobileAppDownload } from '../components/mobile-app';
+import AppDownloadOptions from '../components/mobile-app/AppDownloadOptions';
 import Header from '../components/Header';
 import Mascot from '../components/Mascot';
 import './LandingPage.css';
@@ -44,12 +45,7 @@ const LandingPage: React.FC = () => {
             <p className="landing-description mt-6 max-w-[520px]">
               Находи новые кофейни, запоминай любимые чашки и делись маленькими открытиями. CoffeePeek собирает твою кофейную жизнь в одном приложении.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link to="/download" className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-6 text-[15px] font-bold transition-opacity hover:opacity-90" style={{ background: brand.primary, color: dark.textOnPrimary }}>
-                Скачать приложение <AppIcon name="arrow_forward" size={18} />
-              </Link>
-              <a href="#features" className="landing-link justify-center px-3">Узнать больше</a>
-            </div>
+            <div className="mt-8"><AppDownloadOptions layout="inline" /></div>
             <p className="mt-5 text-sm leading-relaxed" style={{ color: c.textSecondary }}>Карта кофеен, чекины и любимые места — всегда под рукой.</p>
           </div>
           <div className="landing-preview" aria-hidden="true" inert>

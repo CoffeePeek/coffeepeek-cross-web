@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import handler, { renderHomePage, renderPublicPage } from '../api/public-page.mjs';
+import handler, { renderBusinessPage, renderHomePage, renderPublicPage } from '../api/public-page.mjs';
+import business from '../src/content/business.json' with { type: 'json' };
 import vercelConfig from '../vercel.json' with { type: 'json' };
 const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
 const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
@@ -29,8 +30,33 @@ test('home is an indexable informational landing without catalog links or data r
   assert.match(html, /name="robots" content="index, follow"/);
   assert.match(html, /"@type":"WebSite"/);
   assert.match(html, /Скачать приложение/);
-  for (const path of ['/download', '/support', '/privacy', '/terms']) assert.ok(html.includes(`href="${path}"`));
+  for (const path of ['/business', '/download', '/support', '/privacy', '/terms']) assert.ok(html.includes(`href="${path}"`));
   assert.doesNotMatch(html, /href="\/(?:shops|map|feed|roasters|coffees|cities|collections)(?:[/?"])/);
+});
+
+test('business ships meaningful indexable HTML, access instructions and the support contact without JavaScript', () => {
+  const html = renderBusinessPage(shell.replace('</head>', '<meta name="robots" content="noindex, follow"><link rel="canonical" href="https://coffeepeek.by/"></head>'));
+  assert.ok(html.includes(`<title>CoffeePeek | ${business.title}</title>`));
+  assert.ok(html.includes(`<meta name="description" content="${business.description}">`));
+  assert.match(html, /name="robots" content="index, follow"/);
+  assert.doesNotMatch(html, /noindex/);
+  assert.equal(html.match(/rel="canonical"/g)?.length, 1);
+  assert.match(html, /rel="canonical" href="https:\/\/coffeepeek.by\/business"/);
+  for (const text of ['Кофейням', 'Обжарщикам', 'Подтвердите связь', 'После проверки', 'info@coffeepeek.by']) assert.ok(html.includes(text));
+  assert.match(html, /href="mailto:info@coffeepeek.by\?subject=/);
+  assert.match(html, /href="\/support"/);
+  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/business')?.destination, '/business.html');
+  assert.equal(vercelConfig.redirects.find(rule => rule.source === '/business.html')?.destination, '/business');
+});
+
+test('business public-page handler returns HTTP 200 without business API requests or a noindex header', async () => {
+  await withMock(() => { throw new Error('Business page must not need business API data'); }, async calls => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=business'));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Robots-Tag'), null);
+    assert.match(await response.text(), /Ваш бизнес\. Ваша страница\./);
+    assert.equal(calls.length, 0);
+  });
 });
 
 test('all removed discovery and editing entrypoints redirect home without shell or API reads', async () => {

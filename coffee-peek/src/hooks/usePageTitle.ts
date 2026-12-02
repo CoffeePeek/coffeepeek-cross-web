@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { LEGAL } from '../constants/legal';
 import catalogPages from '../seo/catalogMetadata.json';
 import canonicalAliases from '../seo/canonicalAliases.json';
+import business from '../content/business.json';
 
 interface PageMetadata {
   description?: string | null;
@@ -24,16 +25,17 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const page = Number(params.get('page') ?? 1);
   const validPage = Number.isSafeInteger(page) && page >= 1 && page <= 100000;
   const filtered = !!catalog && ['filters', 'q', 'sort', 'citySlug', 'city', 'filter', 'roasterSlug', 'section'].some(key => params.has(key));
-  const fullTitle = catalog ? `${catalog.heading}${validPage && page > 1 ? `, страница ${page}` : ''} — CoffeePeek`
+  const fullTitle = pathname === '/business' ? `CoffeePeek | ${business.title}`
+    : catalog ? `${catalog.heading}${validPage && page > 1 ? `, страница ${page}` : ''} — CoffeePeek`
     : title ? `CoffeePeek | ${title}` : 'CoffeePeek';
   const path = canonicalPath ?? (catalog && validPage && page > 1 ? `${pathname}?page=${page}` : pathname);
   const canonical = LEGAL.siteUrl + (((canonicalAliases as Record<string, string>)[path] ?? path).replace(/\/$/, '') || '/');
-  const publicPath = ['/', '/support', '/privacy', '/terms', '/download'].includes(pathname) || !!catalog || pathname === '/cities/minsk'
+  const publicPath = ['/', '/business', '/support', '/privacy', '/terms', '/download'].includes(pathname) || !!catalog || pathname === '/cities/minsk'
     || /^\/cities\/minsk\/(?:specialty|laptop-friendly)$/.test(pathname)
     || /^\/(?:coffee-shops|roasters|coffees|users|collections)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new')
     || /^\/check-ins\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname);
   const excludeFromIndex = noindex || !publicPath || filtered || !!catalog && !validPage;
-  const pageDescription = description?.trim() || catalog?.description || descriptions[pathname] || `${title || 'Кофейни, кофе и обжарщики'} на CoffeePeek.`;
+  const pageDescription = description?.trim() || (pathname === '/business' ? business.description : undefined) || catalog?.description || descriptions[pathname] || `${title || 'Кофейни, кофе и обжарщики'} на CoffeePeek.`;
   const previous = document.head.querySelector('link[rel="canonical"]')?.getAttribute('href');
   if (noindex || previous !== canonical) document.head.querySelectorAll('script[type="application/ld+json"]').forEach(element => element.remove());
   const setTag = (selector: string, tag: 'link' | 'meta', attributes: Record<string, string>) => {
