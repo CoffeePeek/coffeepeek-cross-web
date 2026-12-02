@@ -9,11 +9,9 @@ import './Footer.css';
 
 const footerCols = [
   {
-    title: 'Открывай',
+    title: 'CoffeePeek',
     items: [
-      { label: 'Кофейни', href: '/shops' }, { label: 'Карта', href: '/map' },
-      { label: 'Кофе', href: '/coffees' }, { label: 'Обжарщики', href: '/roasters' },
-      { label: 'Лента', href: '/feed' }, { label: 'Добавить кофейню', href: '/coffee-shops/new' },
+      { label: 'Главная', href: '/' }, { label: 'Скачать приложение', href: '/download' },
     ],
   },
   {
@@ -77,7 +75,7 @@ export default function Footer() {
             <ul>{col.items.map(({ label, href }) => {
               const status = stores.get(href) === false ? downloads.isPending ? 'Загрузка…' : downloads.isError ? 'Недоступно' : 'Скоро' : '';
               return <li key={label}>
-                <FooterLink href={status ? '/settings#app-download-title' : href} className="site-footer-link">
+                <FooterLink href={status ? '/download' : href} className="site-footer-link">
                   {label}{status && <span className="site-footer-store-status">{status}</span>}
                 </FooterLink>
               </li>;

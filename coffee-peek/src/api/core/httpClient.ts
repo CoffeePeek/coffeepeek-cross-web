@@ -25,6 +25,7 @@ import { getPhotoSession } from '../../lib/photoSession';
 import type { PhotoResponse } from '../../lib/photoResponse';
 import { parseJWT } from '../../utils/jwt';
 import { reportServerFailure } from '../../lib/serverAvailability';
+import { isPublicBrowsing } from './webAccessMode';
 
 type InternalRequestOptions = RequestOptions & { _retry?: boolean; raw?: boolean; binary?: boolean; photoMetadata?: boolean; skipServerStatusCheck?: boolean };
 
@@ -116,17 +117,18 @@ class HttpClient {
     const { params, requiresAuth = true, skipAuthHeader, _retry, raw, binary, photoMetadata, skipServerStatusCheck, ...fetchOptions } = options;
     const scope = getCatalogScope();
     const photoSession = getPhotoSession();
-    const checkSession = () => { if (scope !== getCatalogScope() || fetchOptions.signal?.aborted || photoMetadata && photoSession !== getPhotoSession()) throw new DOMException('Session changed or request cancelled', 'AbortError'); };
+    const publicBrowsing = isPublicBrowsing();
+    const checkSession = () => { if (scope !== getCatalogScope() || publicBrowsing !== isPublicBrowsing() || fetchOptions.signal?.aborted || photoMetadata && photoSession !== getPhotoSession()) throw new DOMException('Session changed or request cancelled', 'AbortError'); };
 
     // Строим URL с параметрами
     const urlWithParams = buildUrlWithParams(endpoint, params);
     const fullUrl = `${this.baseURL}${urlWithParams}`;
 
-    if (!_retry && !skipAuthHeader && !isAuthTokenEndpoint(endpoint)) {
+    if (!publicBrowsing && !_retry && !skipAuthHeader && !isAuthTokenEndpoint(endpoint)) {
       await ensureFreshAccessToken(this.baseURL);
     }
     checkSession();
-    if (photoMetadata) {
+    if (photoMetadata && !publicBrowsing) {
       const token = TokenManager.getAccessToken();
       const exp = token ? parseJWT(token)?.exp : undefined;
       if (token && (typeof exp !== 'number' || !Number.isFinite(exp) || exp * 1000 <= Date.now())) throw new Error('Photo credentials expired');
@@ -147,6 +149,7 @@ class HttpClient {
       if (!skipServerStatusCheck) reportServerFailure(response.status);
 
       const canRefresh =
+        !publicBrowsing &&
         response.status === 401 &&
         !_retry &&
         !skipAuthHeader &&

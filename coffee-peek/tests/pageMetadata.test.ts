@@ -33,6 +33,12 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'document');
 });
 
+test.each(['/privacy', '/terms', '/download'])('public information page %s remains indexable with its canonical URL', pathname => {
+  updatePageMetadata('CoffeePeek', pathname);
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(`https://coffeepeek.by${pathname}`);
+});
+
 test('home to catalog navigation updates canonical, description and sharing metadata', () => {
   updatePageMetadata('Главная', '/');
   const homeDescription = matching('meta[name="description"]')[0].getAttribute('content');

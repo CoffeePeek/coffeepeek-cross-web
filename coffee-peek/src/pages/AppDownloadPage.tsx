@@ -10,7 +10,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { APP_DOWNLOAD_URL, getAutoDownloadPath } from '../utils/appDownload';
 import { attributedDownloadPath } from '../lib/attribution';
 
-const AppDownloadPage: React.FC = () => {
+const AppDownloadPage: React.FC<{ autoRedirect?: boolean }> = ({ autoRedirect = true }) => {
   usePageTitle('Скачать приложение');
   const { theme } = useTheme();
   const c = getThemeColors(theme);
@@ -18,7 +18,7 @@ const AppDownloadPage: React.FC = () => {
   const redirectStarted = useRef(false);
 
   useEffect(() => {
-    if (!data || isError || redirectStarted.current) return;
+    if (!autoRedirect || !data || isError || redirectStarted.current) return;
     const target = getAutoDownloadPath(data, navigator);
     if (!target) return;
     redirectStarted.current = true;
@@ -28,7 +28,7 @@ const AppDownloadPage: React.FC = () => {
     } else {
       void attributedDownloadPath(target === '/download/ios' ? 'app_store' : 'google_play', target).then(path => window.location.replace(path));
     }
-  }, [data, isError]);
+  }, [autoRedirect, data, isError]);
 
   return (
     <div className="min-h-screen" style={{ background: c.background, color: c.textPrimary }}>

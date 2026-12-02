@@ -28,7 +28,7 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
     : title ? `CoffeePeek | ${title}` : 'CoffeePeek';
   const path = canonicalPath ?? (catalog && validPage && page > 1 ? `${pathname}?page=${page}` : pathname);
   const canonical = LEGAL.siteUrl + (((canonicalAliases as Record<string, string>)[path] ?? path).replace(/\/$/, '') || '/');
-  const publicPath = pathname === '/' || !!catalog || pathname === '/support' || pathname === '/cities/minsk'
+  const publicPath = ['/', '/support', '/privacy', '/terms', '/download'].includes(pathname) || !!catalog || pathname === '/cities/minsk'
     || /^\/cities\/minsk\/(?:specialty|laptop-friendly)$/.test(pathname)
     || /^\/(?:coffee-shops|roasters|coffees|users|collections)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new')
     || /^\/check-ins\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname);

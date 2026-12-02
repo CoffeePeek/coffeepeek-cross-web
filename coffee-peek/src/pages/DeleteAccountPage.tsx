@@ -59,7 +59,7 @@ const DeleteAccountPage: React.FC = () => {
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8 sm:py-12" style={{ background: colors.background, color: colors.textPrimary }}>
       <div className="mx-auto max-w-[680px]">
-        <Link to="/profile" className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">Вернуться в профиль</Link>
+        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">На главную</Link>
         <h1 className="mb-6 mt-4 text-3xl font-extrabold">Удаление аккаунта CoffeePeek</h1>
         <section className="rounded-3xl border p-5 sm:p-8" style={{ background: colors.surface, borderColor: colors.border }}>
           <p className="leading-relaxed">Здесь можно запросить удаление аккаунта CoffeePeek и связанных персональных данных. Устанавливать приложение не нужно.</p>

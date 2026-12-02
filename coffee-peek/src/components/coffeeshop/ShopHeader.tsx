@@ -15,11 +15,6 @@ interface ShopHeaderProps {
   shop: DetailedCoffeeShop;
   avgRating: number;
   checkInsTotalCount: number;
-  isFavorite: boolean;
-  isCheckingFavorite: boolean;
-  onToggleFavorite: () => void;
-  onCheckIn?: () => void;
-  onReportIssue?: () => void;
   textMuted: string;
   borderColor: string;
 }
@@ -54,11 +49,6 @@ export const ShopHeader: React.FC<ShopHeaderProps> = ({
   shop,
   avgRating,
   checkInsTotalCount,
-  isFavorite,
-  isCheckingFavorite,
-  onToggleFavorite,
-  onCheckIn,
-  onReportIssue,
   textMuted,
   borderColor,
 }) => {
@@ -68,8 +58,6 @@ export const ShopHeader: React.FC<ShopHeaderProps> = ({
   const priceTiers = getPriceRangeTier(shop.priceRange);
   const iconMuted = theme === 'dark' ? '#E7E5E4' : '#44403C';
   const openNow = isShopOpenNow(shop);
-  const checkInRef = useFeatureExposure<HTMLButtonElement>('check_in', 'shop_detail');
-  const favoriteRef = useFeatureExposure<HTMLButtonElement>('favorites', 'shop_detail');
   const shareRef = useFeatureExposure<HTMLButtonElement>('share', 'shop_detail');
 
   const handleShare = async () => {
@@ -117,39 +105,6 @@ export const ShopHeader: React.FC<ShopHeaderProps> = ({
       </div>
 
       <div className="hidden gap-2 lg:flex lg:w-auto lg:gap-3">
-        {onCheckIn && (
-          <button
-            ref={checkInRef}
-            onClick={onCheckIn}
-            className={`flex-1 sm:flex-none px-4 py-2 rounded-2xl border ${borderColor} flex items-center justify-center gap-2 ${themeClasses.primary.bgLight} hover:opacity-90 transition-all ${themeClasses.primary.text} font-semibold text-sm`}
-            style={{ padding: '8px 16px' }}
-          >
-            <AppIcon name="check_circle" size={18} color="currentColor" />
-            Чекиниться
-          </button>
-        )}
-        <button
-          ref={favoriteRef}
-          type="button"
-          onClick={onToggleFavorite}
-          disabled={isCheckingFavorite}
-          aria-label={isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
-          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border ${borderColor} flex items-center justify-center transition-all shrink-0 ${
-            theme === 'dark'
-              ? 'bg-white hover:bg-white/90'
-              : isFavorite
-                ? `${themeClasses.primary.bgLight} ${themeClasses.primary.borderLight}`
-                : 'bg-black/5 hover:bg-black/10'
-          }`}
-          style={{ padding: 0 }}
-        >
-          <AppIcon
-            name="favorite"
-            filled={isFavorite}
-            size={26}
-            color={theme === 'dark' ? '#1A1412' : isFavorite ? '#EAB308' : iconMuted}
-          />
-        </button>
         <button
           ref={shareRef}
           type="button"
@@ -162,20 +117,6 @@ export const ShopHeader: React.FC<ShopHeaderProps> = ({
         >
           <AppIcon name="share" size={26} color={iconMuted} />
         </button>
-        {onReportIssue && (
-          <button
-            type="button"
-            onClick={onReportIssue}
-            aria-label="Сообщить о неточности"
-            title="Сообщить о неточности"
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border ${borderColor} flex items-center justify-center transition-all shrink-0 ${
-              theme === 'dark' ? 'bg-white/5 hover:bg-white/10' : 'bg-black/5 hover:bg-black/10'
-            }`}
-            style={{ padding: 0 }}
-          >
-            <AppIcon name="flag" size={24} color={iconMuted} />
-          </button>
-        )}
       </div>
     </div>
   );

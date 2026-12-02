@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { analyticsUrl } from './lib/analytics';
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { UserProvider, useUser } from './contexts/UserContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { AppRoutes } from './routes/AppRoutes';
@@ -10,49 +9,40 @@ import { queryClient } from './lib/queryClient';
 import CookieBanner from './components/CookieBanner';
 import Footer from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
-import SessionRealtime from './components/SessionRealtime';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
 import { getLandingRedirect } from './utils/landingRedirect';
 import ProductAnalytics from './components/ProductAnalytics';
-import NotificationActivity from './components/NotificationActivity';
 import { usePageTitle } from './hooks/usePageTitle';
-import ServerAvailabilityGate from './components/ServerAvailabilityGate';
-import UsernameSessionGate from './components/UsernameSessionGate';
+import WebSessionBoundary from './components/WebSessionBoundary';
 
 const RouteMetadata = () => {
   usePageTitle('');
   return null;
 };
 
-// Component to handle redirects based on auth state
+// Preserve existing email confirmation links without redirecting signed-in visitors away from home.
 const AuthRedirect: React.FC = () => {
-  const { user } = useUser();
   const navigate = useNavigate();
   const location = useLocation();
   
   useEffect(() => {
-    const target = getLandingRedirect(location.pathname, location.search, Boolean(user));
+    const target = getLandingRedirect(location.pathname, location.search, false);
     if (target) navigate(target, { replace: true });
-  }, [user, location.pathname, location.search, navigate]);
+  }, [location.pathname, location.search, navigate]);
   
   return null;
 };
 
 const AppContent: React.FC = () => {
-  const { pathname } = useLocation();
   return (
     <>
       <RouteMetadata />
       <ScrollToTop />
-      <SessionRealtime />
       <ProductAnalytics />
-      <UsernameSessionGate>
-        <AuthRedirect />
-        <NotificationActivity />
-        <AppRoutes />
-        {!pathname.startsWith('/collections/') && <Footer />}
-      </UsernameSessionGate>
+      <AuthRedirect />
+      <AppRoutes />
+      <Footer />
       <CookieBanner />
       <SpeedInsights beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
       <Analytics beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
@@ -65,13 +55,11 @@ const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <BrowserRouter>
-          <ServerAvailabilityGate>
-            <UserProvider>
+            <WebSessionBoundary>
               <ToastProvider>
                 <AppContent />
               </ToastProvider>
-            </UserProvider>
-          </ServerAvailabilityGate>
+            </WebSessionBoundary>
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>

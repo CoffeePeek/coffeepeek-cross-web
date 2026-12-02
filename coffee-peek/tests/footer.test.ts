@@ -26,12 +26,12 @@ beforeEach(() => {
 
 test('same footer renders all four sections in the app and on standalone support', () => {
   const html = render();
-  for (const title of ['Открывай', 'Приложение', 'Контакты', 'Документы']) expect(html).toContain(`aria-label="${title}"`);
+  for (const title of ['CoffeePeek', 'Приложение', 'Контакты', 'Документы']) expect(html).toContain(`aria-label="${title}"`);
   expect(html).toContain('href="/privacy#analytics-settings"');
   expect(html).not.toContain('mailto:');
   expect(html).not.toContain('Написать нам');
   expect(html.indexOf('Твой кофейный гид.')).toBeLessThan(html.indexOf('© 2026'));
-  expect(html.indexOf('© 2026')).toBeLessThan(html.indexOf('Открывай'));
+  expect(html.indexOf('© 2026')).toBeLessThan(html.indexOf('aria-label="CoffeePeek"'));
   (Link as unknown as jest.Mock).mockClear();
   const supportHtml = renderToStaticMarkup(React.createElement(Footer));
   expect(supportHtml.replace(/<[^>]+>/g, '')).toBe(html.replace(/<[^>]+>/g, ''));
@@ -42,8 +42,11 @@ test('same footer renders all four sections in the app and on standalone support
 test('app links keep client navigation except server downloads and support', () => {
   render();
   const links = (Link as unknown as jest.Mock).mock.calls.map(([props]) => props);
-  for (const to of ['/shops', '/map', '/coffees', '/roasters', '/feed', '/coffee-shops/new', '/terms', '/privacy', '/privacy#analytics-settings']) {
+  for (const to of ['/', '/terms', '/privacy', '/privacy#analytics-settings', '/download']) {
     expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false }));
+  }
+  for (const to of ['/shops', '/search', '/map', '/roasters', '/feed', '/coffee-shops/new', '/coffees', '/profile', '/settings', '/login', '/register']) {
+    expect(links).not.toContainEqual(expect.objectContaining({ to }));
   }
   for (const to of ['/download/android', '/support']) {
     expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: true }));
@@ -54,7 +57,9 @@ test('app links keep client navigation except server downloads and support', () 
 test('unavailable stores lead to installation options and preserve loading and error labels', () => {
   expect(render()).toContain('App Store<span class="site-footer-store-status">Скоро</span>');
   expect(render()).not.toContain('href="/download/ios"');
-  expect(render()).toContain('href="/settings#app-download-title"');
+  expect(render()).toContain('href="/download"');
+  expect(render()).not.toContain('href="/settings');
+  expect(render()).not.toContain('href="/profile');
   downloads.mockReturnValue({ isPending: true });
   expect(render().match(/Загрузка…/g)).toHaveLength(2);
   downloads.mockReturnValue({ isError: true });

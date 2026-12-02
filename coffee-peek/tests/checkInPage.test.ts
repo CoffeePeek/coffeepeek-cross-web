@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const mockQuery = {
-  data: { id: 'post-id', username: 'Анна', shopName: 'Кофейня', text: 'Текст публикации' },
+  data: { id: 'post-id', username: 'Анна', shopName: 'Кофейня', text: 'Текст публикации', visibility: 'Public', moderationState: 'Approved' },
   isLoading: false, isError: false, error: null as { status: number } | null,
 };
 jest.mock('../src/hooks/queries/useCheckIns', () => ({ useCheckIn: () => mockQuery }));
@@ -25,7 +25,7 @@ beforeEach(() => { Object.assign(mockQuery, initial); jest.clearAllMocks(); });
 test('a loaded check-in remains readable with its page metadata', () => {
   const html = render();
   expect(html).toContain('Текст публикации');
-  expect(html).toContain('aria-label="Вернуться в ленту"');
+  expect(html).toContain('aria-label="На главную"');
   expect(html).not.toContain('Открыть ленту');
   expect(html).not.toContain('Скачать приложение');
   expect(usePageTitle).toHaveBeenLastCalledWith('Анна в «Кофейня»', {
@@ -38,7 +38,7 @@ test('a 404 after loading removes the cached post from the page and its metadata
   Object.assign(mockQuery, { isError: true, error: { status: 404 } });
   const html = render();
   expect(html).toContain('Публикация недоступна');
-  expect(html).toContain('href="/feed"');
+  expect(html).toContain('href="/"');
   expect(html).not.toContain('Текст публикации');
   expect(usePageTitle).toHaveBeenLastCalledWith('Публикация', {
     description: undefined, canonicalPath: '/check-ins/post-id', noindex: true,
@@ -51,4 +51,19 @@ test('a temporary server error keeps the cached post readable and offers retry',
   expect(html).toContain('Публикация временно недоступна');
   expect(html).toContain('Повторить');
   expect(html).toContain('Текст публикации');
+});
+
+test.each([
+  { visibility: 'Private', moderationState: 'Approved' },
+  { visibility: 'Public', moderationState: 'Pending' },
+  { visibility: 'Public', moderationState: 'Rejected' },
+  { visibility: undefined, moderationState: undefined },
+])('non-public or unapproved data never renders or becomes indexable: %j', flags => {
+  mockQuery.data = { ...initial.data, ...flags } as typeof mockQuery.data;
+  const html = render();
+  expect(html).toContain('Публикация недоступна');
+  expect(html).not.toContain('Текст публикации');
+  expect(usePageTitle).toHaveBeenLastCalledWith('Публикация', {
+    description: undefined, canonicalPath: '/check-ins/post-id', noindex: true,
+  });
 });

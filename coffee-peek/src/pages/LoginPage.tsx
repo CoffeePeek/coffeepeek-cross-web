@@ -95,7 +95,7 @@ const LoginPage: React.FC = () => {
   const location = useLocation();
   const { updateUserFromToken } = useUser();
   const returnLocation = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
-  const from = (returnLocation?.pathname || '/shops') + (returnLocation?.search || '') + (returnLocation?.hash || '');
+  const from = (returnLocation?.pathname || '/') + (returnLocation?.search || '') + (returnLocation?.hash || '');
   const passedEmail = (location.state as { email?: string } | null)?.email || '';
   const sessionReason = new URLSearchParams(location.search).get('reason');
   const sessionMessage = sessionReason ? forceLogoutMessage(sessionReason) : null;
@@ -237,7 +237,7 @@ const LoginPage: React.FC = () => {
                     : resendState === 'sent'
                       ? <>Новое письмо отправлено на <span style={{ fontWeight: 600 }}>{email}</span>. Проверьте почту.</>
                       : resendState === 'error'
-                        ? <>Не удалось отправить письмо. Попробуйте ещё раз или зайдите в <span style={{ fontWeight: 600 }}>Настройки → Безопасность</span>.</>
+                        ? <>Не удалось отправить письмо. Попробуйте позже или <a href="/support" className="font-semibold underline">обратитесь в поддержку</a>.</>
                         : <>Найдите письмо от <span style={{ fontWeight: 600 }}>info@coffeepeek.by</span> и перейдите по ссылке.</>
                   }
                 </p>
@@ -392,15 +392,10 @@ const LoginPage: React.FC = () => {
           </form>
 
           <div className="mt-[18px] flex items-center justify-between gap-2">
-            <button type="button" onClick={() => navigate(passedEmail ? '/register' : '/')}
+            <button type="button" onClick={() => navigate('/')}
               className="whitespace-nowrap text-[11px] min-[360px]:text-xs sm:text-[13px]"
               style={{ padding: 0, background: 'none', border: 'none', color: textMuted, fontFamily: '"Manrope"', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <CaretLeft size={14} /> Назад
-            </button>
-            <button type="button" onClick={() => navigate('/register')}
-              className="whitespace-nowrap text-[11px] min-[360px]:text-xs sm:text-[13px]"
-              style={{ padding: 0, background: 'none', border: 'none', color: gold, fontFamily: '"Manrope"', fontWeight: 600, cursor: 'pointer' }}>
-              Создать аккаунт
             </button>
           </div>
         </div>

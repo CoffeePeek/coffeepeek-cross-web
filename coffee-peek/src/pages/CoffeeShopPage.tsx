@@ -1,11 +1,7 @@
-import CheckInCard from '../components/CheckInCard';
-import PublicEntityLink from '../components/PublicEntityLink';
-import { usePublicNavigate } from '../hooks/usePublicNavigate';
 import { usePublicResolution } from '../components/PublicAddressPage';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { CheckInDto, DetailedCoffeeShop } from '../api/coffeeshop';
-import GuestAuthCard from '../components/GuestAuthCard';
+import type { DetailedCoffeeShop } from '../api/coffeeshop';
 import { ContactButtons } from '../components/coffeeshop/ContactButtons';
 import { PhotoGallery } from '../components/coffeeshop/PhotoGallery';
 import { CheckInsSection } from '../components/coffeeshop/CheckInsSection';
@@ -13,29 +9,25 @@ import { ShopHeader } from '../components/coffeeshop/ShopHeader';
 import { ShopMenuSection } from '../components/coffeeshop/ShopMenuSection';
 import { AppIcon, BeanPriceMarks } from '../components/icons';
 import Mascot from '../components/Mascot';
-import ReportShopIssueModal from '../components/ReportShopIssueModal';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { ShopDetailSkeleton } from '../components/skeletons';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
-import { useFavorite } from '../hooks/useFavorites';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { useRequireAuth } from '../hooks/useRequireAuth';
 import { useShopData } from '../hooks/useShopData';
 import { useEntityDetailAnalytics } from '../hooks/useEntityDetailAnalytics';
 import { useFeatureExposure } from '../hooks/useFeatureExposure';
 import { captureAnalyticsEvent } from '../lib/analytics';
 import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
-import { createCheckInFlow } from '../lib/checkInAnalytics';
 import { distanceKm, formatDistance } from '../utils/distance';
 import { getDeviceLocation, getLocationLifetime } from '../utils/geolocation';
 import { getPriceRangeTier } from '../utils/priceRange';
-import { buildShopMetadata, getShopCollectionLinks, getShopLocalWeekday, getShopOpeningHours, getShopUtcOffsetMinutes } from '../seo/shopMetadata.mjs';
+import { buildShopMetadata, getShopLocalWeekday, getShopOpeningHours, getShopUtcOffsetMinutes } from '../seo/shopMetadata.mjs';
 import { formatDayOfWeekShort, getCurrentStatus, isShopOpenNow, toLocalSchedules, utcTimeToLocal } from '../utils/shopUtils';
 import { getThemeClasses } from '../utils/theme';
 import {
-  ArrowLeft, CaretDown, Check, Clock, Heart, MapPin,
-  NavigationArrow, NotePencil, ShareNetwork, Star,
+  ArrowLeft, CaretDown, Clock, MapPin,
+  NavigationArrow, ShareNetwork, Star,
 } from '@/components/Icon';
 
 const EMPTY_CHECK_INS: NonNullable<DetailedCoffeeShop['checkIns']> = [];
@@ -54,24 +46,18 @@ const CoffeeShopPage: React.FC = () => {
   const resolution = usePublicResolution();
   const shopId = resolution?.id ?? routeId;
   const navigate = useNavigate();
-  const openPublic = usePublicNavigate();
   const { theme } = useTheme();
-  const { user, requireAuth } = useRequireAuth();
   const { showToast } = useToast();
   const legacyShop = useShopData(resolution ? null : shopId ?? '');
   const { shop, isLoading, error } = resolution ? { shop: resolution.data as DetailedCoffeeShop, isLoading: false, error: null } : legacyShop;
   const checkIns = shop?.checkIns ?? EMPTY_CHECK_INS;
-  const { favorite, pending: favoritePending, toggle: toggleFavorite } = useFavorite('coffee_shop', shop?.publicAddress, shop?.isFavorite);
-  const [showReportModal, setShowReportModal] = useState(false);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
 
   const metadata = shop ? buildShopMetadata(shop) : undefined;
   usePageTitle(metadata?.title || 'Кофейня', { description: metadata?.description, canonicalPath: shop?.publicAddress?.canonicalPath });
   useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
   const directionsRef = useFeatureExposure<HTMLAnchorElement>('directions', 'shop_detail');
-  const checkInRef = useFeatureExposure<HTMLButtonElement>('check_in', 'shop_detail');
   const roastersRef = useFeatureExposure<HTMLElement>('shop_roasters', 'shop_detail');
-  const favoriteRef = useFeatureExposure<HTMLButtonElement>('favorites', 'shop_detail');
   const shareRef = useFeatureExposure<HTMLButtonElement>('share', 'shop_detail');
 
   useEffect(() => {
@@ -88,7 +74,7 @@ const CoffeeShopPage: React.FC = () => {
   }, []);
 
   if (!shopId) {
-    navigate('/shops', { replace: true });
+    navigate('/', { replace: true });
     return null;
   }
 
@@ -115,14 +101,13 @@ const CoffeeShopPage: React.FC = () => {
         <div className="text-center">
           <Mascot pose="astonishment" size={148} />
           <p className={`mb-4 text-xl ${textMain}`}>{error || 'Кофейня не найдена'}</p>
-          <button type="button" onClick={() => navigate('/shops')} className="rounded-full bg-[#EAB308] px-6 py-3 font-bold text-[#1A1412]">Вернуться назад</button>
+          <button type="button" onClick={() => navigate('/')} className="rounded-full bg-[#EAB308] px-6 py-3 font-bold text-[#1A1412]">Вернуться назад</button>
         </div>
       </div>
     );
   }
 
   const checkInsTotalCount = shop.checkInCount ?? checkIns.length;
-  const shopIsFavorite = favorite === true;
   const openNow = isShopOpenNow(shop);
   const status = getCurrentStatus(shop);
   const shopOffset = getShopUtcOffsetMinutes(shop);
@@ -130,7 +115,6 @@ const CoffeeShopPage: React.FC = () => {
   const localSchedules = shopOffset !== undefined
     ? getShopOpeningHours(shop).map(({ day, opens, closes }) => ({ dayOfWeek: day, openTime: opens, closeTime: closes }))
     : toLocalSchedules(shop.schedules);
-  const collectionLinks = getShopCollectionLinks(shop);
   const todaySchedule = localSchedules.find(schedule => schedule.dayOfWeek === currentDay);
   const statusTime = openNow === undefined ? undefined : status?.isOpen && status.closeTime
     ? utcTimeToLocal(0, status.closeTime, shopOffset === undefined ? undefined : -shopOffset).time
@@ -145,22 +129,6 @@ const CoffeeShopPage: React.FC = () => {
     ? `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.location?.address || shop.name)}`;
 
-  const handleToggleFavorite = () => {
-    toggleFavorite();
-  };
-
-  const handleCheckIn = () => {
-    captureAnalyticsEvent('check_in_start_attempted', { source: 'shop_detail' });
-    if (!requireAuth('check_in')) return;
-    void openPublic('shops', shop.publicAddress ?? shopId, '/check-ins/new', { state: { checkInFlow: createCheckInFlow('shop_detail') } });
-  };
-
-  const handleEditShop = () => {
-    captureAnalyticsEvent('shop_action_clicked', { action: 'edit', entry_point: 'shop_detail' });
-    if (!requireAuth('edit_shop')) return;
-    openPublic('shops', shopId!, '/edit');
-  };
-
   const handleShare = async () => {
     captureAnalyticsEvent('shop_action_clicked', { action: 'share', entry_point: 'mobile_actions' });
     try {
@@ -174,6 +142,10 @@ const CoffeeShopPage: React.FC = () => {
       if ((cause as DOMException).name !== 'AbortError') showToast('Не удалось поделиться ссылкой', 'error');
     }
   };
+  const handleBack = () => {
+    if (typeof window.history.state?.idx === 'number' && window.history.state.idx > 0) navigate(-1);
+    else navigate('/');
+  };
 
   return (
     <div className="min-h-screen overflow-x-hidden pb-28 font-body" style={{ background: colors.bg }}>
@@ -185,10 +157,8 @@ const CoffeeShopPage: React.FC = () => {
         ) : <ShopPhotoPlaceholder fontSize={24} />}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/65" />
         <div className="absolute inset-x-5 top-5 flex items-center justify-between gap-3 lg:hidden">
-          <CircleButton label="Назад" onClick={() => navigate(-1)}><ArrowLeft /></CircleButton>
+          <CircleButton label="Назад" onClick={handleBack}><ArrowLeft /></CircleButton>
           <div className="flex gap-2">
-            <CircleButton label="Предложить изменение" onClick={handleEditShop}><NotePencil /></CircleButton>
-            <CircleButton exposureRef={favoriteRef} label={shopIsFavorite ? 'Убрать из избранного' : 'Добавить в избранное'} onClick={handleToggleFavorite} disabled={favoritePending} pressed={shopIsFavorite}><Heart weight={shopIsFavorite ? 'fill' : 'regular'} color={shopIsFavorite ? colors.gold : 'currentColor'} /></CircleButton>
             <CircleButton exposureRef={shareRef} label="Поделиться" onClick={() => { void handleShare(); }}><ShareNetwork /></CircleButton>
           </div>
         </div>
@@ -204,7 +174,7 @@ const CoffeeShopPage: React.FC = () => {
 
       <main className="mx-auto max-w-[920px] space-y-7 px-4 py-6 sm:px-6 sm:py-8">
         <section>
-          <ShopHeader shop={shop} avgRating={shop.rating || 0} checkInsTotalCount={checkInsTotalCount} isFavorite={shopIsFavorite} isCheckingFavorite={favoritePending} onToggleFavorite={handleToggleFavorite} onCheckIn={handleCheckIn} onReportIssue={() => { captureAnalyticsEvent('shop_action_clicked', { action: 'report_issue', entry_point: 'shop_header' }); setShowReportModal(true); }} textMuted={textMuted} borderColor={borderColor} />
+          <ShopHeader shop={shop} avgRating={shop.rating || 0} checkInsTotalCount={checkInsTotalCount} textMuted={textMuted} borderColor={borderColor} />
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-[22px] p-4" style={{ background: isDark ? '#382F1E' : '#FFF9E8', color: colors.text }}><div className="flex items-center gap-2"><Star size={23} weight="fill" color={colors.gold} /><strong className="text-lg sm:text-xl">{(shop.rating || 0).toFixed(1)}</strong></div><p className="mt-1 text-xs" style={{ color: colors.muted }}>{checkInsTotalCount} чекинов</p></div>
             <div className="rounded-[22px] p-4" style={{ background: openNow === undefined ? colors.surface : openNow ? (isDark ? '#183B2A' : '#DCF7E7') : (isDark ? '#442727' : '#FEE2E2'), color: openNow === undefined ? colors.muted : openNow ? '#22C55E' : '#EF4444' }}><strong className="block text-sm sm:text-xl">● {openNow === undefined ? 'Часы неизвестны' : openNow ? 'Открыта' : 'Закрыта'}</strong>{statusTime && <p className="mt-1 text-xs opacity-75">{openNow ? 'до' : 'с'} {statusTime}</p>}</div>
@@ -217,32 +187,21 @@ const CoffeeShopPage: React.FC = () => {
         <ShopMenuSection menu={shop.menu ?? null} textMain={textMain} textMuted={textMuted} cardBg={cardBg} borderColor={borderColor} />
         {!!localSchedules.length && <HoursCard shop={shop} schedules={localSchedules} currentDay={currentDay} colors={colors} />}
 
-        {!!collectionLinks.length && <nav aria-label="Подборки кофеен" className="flex flex-wrap gap-x-5 gap-y-1">
-          {collectionLinks.map(({ path, heading }) => (
-            <a key={path} href={path} className={`${textMain} inline-flex min-h-11 items-center rounded-lg font-semibold underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
-              {heading}
-            </a>
-          ))}
-        </nav>}
-
-        {!!shop.roasters?.length && <section ref={roastersRef}><SectionTitle colors={colors}>Обжарщики</SectionTitle><div className="overflow-hidden rounded-[24px] border" style={{ background: colors.surface, borderColor: colors.border }}>{shop.roasters.map((roaster, index) => <PublicEntityLink onClickCapture={() => captureAnalyticsEvent('shop_content_interacted', { section: 'roasters', action: 'select' })} key={roaster.id} kind="roasters" entityId={roaster.id} address={roaster.publicAddress} className="flex min-h-[72px] w-full items-center gap-4 px-5 py-3 text-left" style={{ borderTop: index ? `1px solid ${colors.border}` : undefined, color: colors.text }}>{roaster.photoUrl ? <img src={roaster.photoUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 font-bold text-stone-700">{roaster.name[0]}</span>}<span className="flex-1 font-semibold">{roaster.name}</span><AppIcon name="chevron_right" size={20} color={colors.muted} /></PublicEntityLink>)}</div></section>}
+        {!!shop.roasters?.length && <section ref={roastersRef}><SectionTitle colors={colors}>Обжарщики</SectionTitle><div className="overflow-hidden rounded-[24px] border" style={{ background: colors.surface, borderColor: colors.border }}>{shop.roasters.map((roaster, index) => <div key={roaster.id} className="flex min-h-[72px] w-full items-center gap-4 px-5 py-3" style={{ borderTop: index ? `1px solid ${colors.border}` : undefined, color: colors.text }}>{roaster.photoUrl ? <img src={roaster.photoUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 font-bold text-stone-700">{roaster.name[0]}</span>}<span className="flex-1 font-semibold">{roaster.name}</span></div>)}</div></section>}
 
         {!!shop.brewMethods?.length && <section><SectionTitle colors={colors}>Методы заваривания</SectionTitle><div className="flex flex-wrap gap-2 rounded-[24px] border p-5" style={{ background: colors.surface, borderColor: colors.border }}>{shop.brewMethods.map(method => <span key={method.id} className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold" style={{ background: isDark ? '#3A321F' : '#FBF4DF', color: '#B38B32' }}><AppIcon name={`brew:${method.name}`} size={24} />{method.name}</span>)}</div></section>}
 
         {(shop.equipments?.length || shop.beans?.length) ? <section><SectionTitle colors={colors}>Кофе и оборудование</SectionTitle><div className="grid gap-4 rounded-[24px] border p-5 sm:grid-cols-2" style={{ background: colors.surface, borderColor: colors.border }}>{!!shop.equipments?.length && <div><h3 className="mb-2 font-bold" style={{ color: colors.text }}>Оборудование</h3><p className="text-sm leading-relaxed" style={{ color: colors.muted }}>{shop.equipments.map(item => item.name).join(', ')}</p></div>}{!!shop.beans?.length && <div><h3 className="mb-2 font-bold" style={{ color: colors.text }}>Зёрна</h3><p className="text-sm leading-relaxed" style={{ color: colors.muted }}>{shop.beans.map(item => item.name).join(', ')}</p></div>}</div></section> : null}
 
         <ContactButtons shop={shop} cardBg={cardBg} borderColor={borderColor} textMain={textMain} textMuted={textMuted} />
-        {user && <CheckInsList checkIns={shop.userCheckIns ?? []} colors={colors}  />}
-        <CheckInsSection checkIns={checkIns} isLoading={false} onCreateCheckIn={handleCheckIn} coffeeShopName={shop.name} averageRating={shop.rating || 0} totalCount={checkInsTotalCount} />
-        {!user && <GuestAuthCard {...colors} />}
+        <CheckInsSection checkIns={checkIns} isLoading={false} coffeeShopName={shop.name} averageRating={shop.rating || 0} totalCount={checkInsTotalCount} />
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-[1150] flex items-center gap-2 border-t px-4 py-3 backdrop-blur-xl lg:hidden" style={{ background: isDark ? 'rgba(23,18,16,.9)' : 'rgba(248,247,245,.9)', borderColor: colors.border, paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
         <a ref={directionsRef} href={directionsUrl} onClick={() => captureAnalyticsEvent('shop_action_clicked', { action: 'directions', entry_point: 'mobile_actions' })} target="_blank" rel="noopener noreferrer" aria-label="Построить маршрут" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg" style={{ background: colors.gold, color: '#1A1412' }}><NavigationArrow size={22} weight="fill" /></a>
-        <button ref={checkInRef} type="button" onClick={handleCheckIn} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border text-sm font-bold shadow-lg" style={{ background: colors.surface, borderColor: colors.border, color: colors.text }}><Check size={20} />Чекин</button>
+        <button type="button" onClick={() => void handleShare()} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border text-sm font-bold shadow-lg" style={{ background: colors.surface, borderColor: colors.border, color: colors.text }}><ShareNetwork size={20} />Поделиться</button>
       </div>
 
-      <ReportShopIssueModal isOpen={showReportModal} onClose={() => setShowReportModal(false)} shopId={shopId} shopName={shop.name} />
     </div>
   );
 };
@@ -276,11 +235,6 @@ const HoursCard: React.FC<{
       {open && <div className="grid grid-cols-[40px_1fr] gap-y-2 border-t py-4 pl-[84px] pr-5 text-sm" style={{ borderColor: colors.border }}>{schedules.map(schedule => <React.Fragment key={`${schedule.dayOfWeek}-${schedule.openTime}-${schedule.closeTime}`}><span style={{ color: schedule.dayOfWeek === currentDay ? colors.gold : colors.muted }}>{formatDayOfWeekShort(schedule.dayOfWeek)}</span><span className="tabular-nums" style={{ color: colors.text }}>{formatRange(schedule)}</span></React.Fragment>)}</div>}
     </section>
   );
-};
-
-const CheckInsList: React.FC<{ checkIns: CheckInDto[]; colors: DetailColors }> = ({ checkIns, colors }) => {
-  if (!checkIns.length) return null;
-  return <section><SectionTitle colors={colors}>Мои чекины</SectionTitle><div className="space-y-4">{checkIns.map(item => <CheckInCard key={item.id} item={item} own showShop={false} />)}</div></section>;
 };
 
 export default CoffeeShopPage;

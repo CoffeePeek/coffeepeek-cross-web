@@ -8,6 +8,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Footer from './components/Footer';
+import { setPublicBrowsing } from './api/core/webAccessMode';
+
+setPublicBrowsing(true);
 
 const supportSchema = z.object({
   email: z.string().trim().email('Введите корректный email.').max(254, 'Email не должен превышать 254 символа.'),

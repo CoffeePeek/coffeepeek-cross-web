@@ -32,6 +32,16 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+const guestContext: UserContextType = {
+  user: null, isLoading: false, usernameSession: { status: 'guest' },
+  selectUsername: async () => {}, retrySession: () => {}, updateUserFromToken: () => {},
+  updateUserProfile: () => {}, logout: async () => {}, clearSession: () => {},
+};
+
+export const GuestUserProvider = ({ children }: { children: ReactNode }) => (
+  <UserContext.Provider value={guestContext}>{children}</UserContext.Provider>
+);
+
 export const useUser = () => {
   const context = useContext(UserContext);
   if (!context) throw new Error('useUser must be used within UserProvider');

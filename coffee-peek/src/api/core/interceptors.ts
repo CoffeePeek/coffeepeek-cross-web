@@ -12,6 +12,7 @@ import { normalizeCheckInDto } from './checkInNormalize';
 import { invalidateProtectedPhotos } from '../../lib/photoSession';
 import { normalizeDayOfWeek } from '../../utils/shopUtils';
 import { reportServerFailure } from '../../lib/serverAvailability';
+import { isPublicBrowsing } from './webAccessMode';
 
 /**
  * Token Manager для работы с токенами аутентификации
@@ -133,6 +134,7 @@ async function performRefresh(baseURL: string): Promise<RefreshResult> {
 }
 
 export function tryRefreshAccessToken(baseURL: string): Promise<RefreshResult> {
+  if (isPublicBrowsing()) return Promise.resolve('rejected');
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = performRefresh(baseURL).finally(() => {
     refreshInFlight = null;
@@ -141,6 +143,7 @@ export function tryRefreshAccessToken(baseURL: string): Promise<RefreshResult> {
 }
 
 export async function ensureFreshAccessToken(baseURL: string): Promise<boolean> {
+  if (isPublicBrowsing()) return false;
   const access = TokenManager.getAccessToken();
   if (access && !isTokenExpired(access)) return true;
   // Нет токена в памяти и сессии заведомо нет (явный выход или refresh уже отвергнут) — не восстанавливаем её молча.
@@ -154,6 +157,8 @@ export function requestInterceptor(
   _requiresAuth: boolean = true
 ): RequestInit {
   const headers = new Headers(options.headers);
+  const anonymous = isPublicBrowsing();
+  if (anonymous) headers.delete('Authorization');
 
   if (
     options.body &&
@@ -172,7 +177,7 @@ export function requestInterceptor(
   // Добавляем Authorization заголовок если токен доступен
   // Даже для публичных эндпоинтов токен нужен для персонализации (isVisited и т.д.)
   const token = TokenManager.getAccessToken();
-  if (token && !options.skipAuthHeader) {
+  if (token && !options.skipAuthHeader && !anonymous) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
@@ -184,7 +189,7 @@ export function requestInterceptor(
   const { skipAuthHeader: _skipAuthHeader, ...fetchOptions } = options;
   return {
     ...fetchOptions,
-    credentials: fetchOptions.credentials ?? 'include',
+    credentials: anonymous ? 'omit' : fetchOptions.credentials ?? 'include',
     headers,
   };
 }

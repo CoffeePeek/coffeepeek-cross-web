@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler, { renderHomePage, renderPublicPage } from '../api/public-page.mjs';
-import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
+import vercelConfig from '../vercel.json' with { type: 'json' };
 const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
 const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
 const shop = { address, name: '1801 кофе', description: 'Спешелти кофейня', rating: 4.9, checkInCount: 20,
@@ -23,176 +23,37 @@ async function withMock(body, run, status = 200) {
   };
   try { await run(calls); } finally { globalThis.fetch = original; }
 }
-test('home HTML contains useful metadata and crawlable navigation without JavaScript or the API', () => {
+test('home is an indexable informational landing without catalog links or data requests', () => {
   const html = renderHomePage(shell);
-  const head = html.split('</head>')[0];
-  assert.match(head, /<title>CoffeePeek — кофейни Минска, карта и отзывы<\/title>/);
-  assert.match(head, /name="description" content="Кофейни Минска на карте: адреса, часы работы/);
-  assert.match(head, /property="og:image" content="https:\/\/coffeepeek.by\/favicon\/android-chrome-512x512.png"/);
-  assert.match(head, /name="twitter:card" content="summary_large_image"/);
-  assert.match(head, /"@type":"WebSite"/);
-  assert.match(html, /<div id="root"><div id="server-rendered-content"/);
-  for (const path of ['/shops', '/map', '/coffees', '/roasters', '/feed', '/cities/minsk']) assert.ok(html.includes(`href="${path}"`));
-  assert.doesNotMatch(html, /\.remove\(\)/);
-});
-test('catalog uses inline addresses for links and SEO, in one request', async () => {
-  const card = { address, name: shop.name, addressLine: shop.location.address, rating: shop.rating, checkInCount: shop.checkInCount,
-    coverPhoto: { fullUrl: '/original.jpg', urls: { card: '/card.jpg' } } };
-  await withMock({ isSuccess: true, data: { items: [card], totalPages: 1 } }, async calls => {
-    const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shops'));
-    assert.equal(result.status, 200);
-    assert.match(result.html, /href="\/coffee-shops\/1801"/);
-    assert.match(result.html, /1801 кофе/);
-    assert.match(result.html, /ItemList/);
-    assert.match(result.html, /пр\. Независимости 95/);
-    assert.match(result.html, /src="\/card\.jpg"/);
-    assert.equal(calls.length, 1);
-    assert.equal(new URL(calls[0].url).pathname, '/api/v1/coffee-shops/search');
-    assert.equal(calls[0].init.method, 'POST');
-    assert.deepEqual(JSON.parse(calls[0].init.body), { filters: { city: 'minsk' }, page: 1, pageSize: 20 });
-  });
+  assert.match(html, /<title>CoffeePeek — твой кофейный гид<\/title>/);
+  assert.match(html, /name="robots" content="index, follow"/);
+  assert.match(html, /"@type":"WebSite"/);
+  assert.match(html, /Скачать приложение/);
+  for (const path of ['/download', '/support', '/privacy', '/terms']) assert.ok(html.includes(`href="${path}"`));
+  assert.doesNotMatch(html, /href="\/(?:shops|map|feed|roasters|coffees|cities|collections)(?:[/?"])/);
 });
 
-for (const [kind, section] of [['shops', 'coffee-shops'], ['coffees', 'coffees']]) {
-  test(`${kind}: later catalog pages expose canonical links and crawlable pagination`, async () => {
-    await withMock({ isSuccess: true, data: { items: [{
-      address: { canonicalPath: `/${section}/sample` }, name: 'Кофе <Sample>',
-      roaster: { name: 'Обжарщик' },
-    }], totalPages: 3 } }, async calls => {
-      const request = new Request(`https://coffeepeek.by/api/public-page?view=catalog&kind=${kind}&page=2`);
-      const response = await handler.fetch(request);
-      const html = await response.text();
-      assert.equal(response.status, 200);
-      assert.match(html, new RegExp(`rel="canonical" href="https://coffeepeek.by/${kind}\\?page=2"`));
-      assert.match(html, new RegExp(`href="/${kind}\\?page=3"`));
-      assert.match(html, new RegExp(`href="/${kind}"[^>]*>Назад`));
-      assert.match(html, new RegExp(`href="/${section}/sample"`));
-      assert.match(html, /Кофе &lt;Sample&gt;/);
-      assert.match(html, /name="robots" content="index, follow"/);
-      assert.equal(JSON.parse(calls[0].init.body).page, 2);
-
-      const filtered = await handler.fetch(new Request(`https://coffeepeek.by/api/public-page?view=catalog&kind=${kind}&q=coffee`));
-      assert.match(await filtered.text(), /name="robots" content="noindex, follow"/);
-      for (const page of ['0', '-1', 'NaN', '4']) {
-        const missing = await handler.fetch(new Request(`https://coffeepeek.by/api/public-page?view=catalog&kind=${kind}&page=${page}`));
-        assert.equal(missing.status, 404);
-      }
-    });
-  });
-}
-
-test('roasters catalog links every public profile without linking entries that have no public address', async () => {
-  await withMock({ isSuccess: true, data: [
-    { name: 'Roast', address: { canonicalPath: '/roasters/roast' } },
-    { name: 'Private', address: { canonicalPath: null } },
-  ] }, async calls => {
-    const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?view=catalog&kind=roasters'));
-    assert.equal(result.status, 200);
-    assert.match(result.html, /href="\/roasters\/roast"/);
-    assert.match(result.html, /rel="canonical" href="https:\/\/coffeepeek.by\/roasters"/);
-    assert.doesNotMatch(result.html, /Private/);
-    assert.equal(calls.length, 1);
-    assert.match(calls[0].url, /\/api\/Roasters$/);
-  });
-});
-
-test('catalog outages stay 503 with a retry hint and do not become empty successful pages', async () => {
-  await withMock(null, async () => {
-    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?view=catalog&kind=coffees'));
-    assert.equal(response.status, 503);
-    assert.equal(response.headers.get('Retry-After'), '60');
-    assert.equal(response.headers.get('Cache-Control'), 'no-store');
-    assert.match(await response.text(), /Страница временно недоступна/);
-  }, 500);
-});
-test('Minsk serves city-filtered HTML, crawlable pagination and a safe client snapshot', async () => {
-  const name = 'Кофе </script>';
-  await withMock({ isSuccess: true, data: { items: [{ ...shop, name }], totalPages: 2 } }, async calls => {
-    const base = 'https://coffeepeek.by/api/public-page?page=minsk';
-    const first = await renderPublicPage(new Request(base));
-    assert.equal(first.status, 200);
-    assert.match(first.html, /<h1[^>]*>Кофейни Минска<\/h1>/);
-    assert.match(first.html, /rel="canonical" href="https:\/\/coffeepeek.by\/cities\/minsk"/);
-    assert.match(first.html, /href="\/cities\/minsk\?p=2"/);
-    assert.match(first.html, /href="\/cities\/minsk\/specialty"/);
-    assert.match(first.html, /href="\/cities\/minsk\/laptop-friendly"/);
-    assert.match(first.html, /href="\/coffee-shops\/1801"/);
-    assert.match(first.html, /пр\. Независимости 95/);
-    assert.doesNotMatch(first.html, /server-rendered-content'\)\?\.remove/);
-    const snapshot = first.html.match(/id="minsk-catalog-data" type="application\/json">(.*?)<\/script>/)?.[1];
-    assert.equal(JSON.parse(snapshot).shops[0].name, name);
-
-    const second = await renderPublicPage(new Request(base + '&p=2'));
-    assert.equal(second.status, 200);
-    assert.match(second.html, /rel="canonical" href="https:\/\/coffeepeek.by\/cities\/minsk\?p=2"/);
-    assert.match(second.html, /href="\/cities\/minsk"[^>]*>Назад/);
-    assert.equal((await renderPublicPage(new Request(base + '&p=3'))).status, 404);
-    assert.equal((await renderPublicPage(new Request(base + '&p=0'))).status, 404);
-    assert.deepEqual(calls.map(call => JSON.parse(call.init.body)), [
-      { filters: { city: 'minsk' }, sort: 'name_asc', page: 1, pageSize: 24 },
-      { filters: { city: 'minsk' }, sort: 'name_asc', page: 2, pageSize: 24 },
-      { filters: { city: 'minsk' }, sort: 'name_asc', page: 3, pageSize: 24 },
-    ]);
-  });
-});
-test('specialty collection uses the public search and renders verified shop details', async () => {
-  const slug = '26-ulyanovskaya-ulitsa-30';
-  const address = { slug, canonicalPath: `/coffee-shops/${slug}` };
-  const specialty = { ...shop, address, name: '26', city: { slug: 'minsk' },
-    brewMethods: [{ name: 'Hario V60' }], roasters: [{ name: 'River Roasters' }],
-  };
-  await withMock((url, options) => {
-    if (url.pathname.endsWith(`/by-slug/${slug}`)) {
-      return Response.json({ isSuccess: true, data: specialty });
+test('all removed discovery and editing entrypoints redirect home without shell or API reads', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = () => { throw new Error('Removed web pages must not fetch'); };
+  try {
+    for (const query of ['view=removed-web-page', 'view=coffee-catalog-redirect', 'view=catalog&kind=shops',
+      'view=catalog&kind=coffees', 'view=catalog&kind=roasters', 'page=shops', 'page=minsk', 'page=minsk-topic&topic=specialty',
+      'page=city-redirect&slug=minsk', 'page=collection&id=123', 'page=address&kind=coffees&segment=bean', 'page=address&kind=roasters&segment=roast']) {
+      const response = await handler.fetch(new Request(`https://coffeepeek.by/api/public-page?${query}&q=old&page=2`));
+      assert.equal(response.status, 301, query);
+      assert.equal(response.headers.get('Location'), '/');
+      assert.equal(await response.text(), '');
     }
-    assert.equal(url.pathname, '/api/v1/coffee-shops/search');
-    assert.equal(options.method, 'POST');
-    assert.deepEqual(JSON.parse(options.body).filters, { city: 'minsk', type: 'specialty' });
-    return Response.json({ isSuccess: true, data: { items: [{ ...specialty, addressLine: 'Ульяновская улица, 30' }], totalPages: 2 } });
-  }, async calls => {
-    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=minsk-topic&topic=specialty&p=2'));
-    const html = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(html, /rel="canonical" href="https:\/\/coffeepeek.by\/cities\/minsk\/specialty\?p=2"/);
-    assert.match(html, /Спешелти-кофейни Минска/);
-    assert.match(html, /Ульяновская улица, 30/);
-    assert.match(html, /Способы заваривания: Hario V60/);
-    assert.match(html, /Обжарщики: River Roasters/);
-    assert.match(html, /Капучино — 7 BYN/);
-    assert.match(html, /href="\/cities\/minsk\/specialty"[^>]*>Назад/);
-    assert.equal(calls.length, 2);
-  });
+  } finally { globalThis.fetch = original; }
+  for (const source of ['/shops', '/coffees', '/roasters', '/profile', '/settings', '/collections/:id']) {
+    assert.equal(vercelConfig.rewrites.find(rule => rule.source === source)?.destination, '/api/public-page?view=removed-web-page');
+  }
+  assert.ok(vercelConfig.rewrites.find(rule => rule.source === '/users/:userId')?.destination.includes('kind=users'));
+  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/profile/delete')?.destination, '/spa-shell.html');
+  assert.ok(vercelConfig.rewrites.some(rule => rule.source.includes('confirm-account-deletion') && rule.destination === '/spa-shell.html'));
 });
-test('laptop collection limits notes to sourced branch details', async () => {
-  const slug = 'prostranstvo-ul-belgradskaya-4';
-  await withMock((url, options) => {
-    assert.equal(url.pathname, '/api/v1/coffee-shops/search');
-    assert.deepEqual(JSON.parse(options.body).filters, { city: 'minsk', tags: ['laptop-friendly'] });
-    return Response.json({ isSuccess: true, data: { items: [
-      { ...shop, address: { slug, canonicalPath: `/coffee-shops/${slug}` }, name: 'Пространство' },
-      shop,
-    ], totalPages: 1 } });
-  }, async calls => {
-    const base = 'https://coffeepeek.by/api/public-page?page=minsk-topic&topic=';
-    const response = await handler.fetch(new Request(base + 'laptop-friendly'));
-    const html = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(html, /href="https:\/\/yandex.by\/maps\/org\/prostranstvo\/164667538425\//);
-    const snapshot = JSON.parse(html.match(/id="minsk-catalog-data" type="application\/json">(.*?)<\/script>/)[1]);
-    assert.match(snapshot.shops[0].details.join(' '), /Wi[‑-]Fi/i);
-    assert.equal(snapshot.shops[1].details, undefined);
-    assert.equal((await handler.fetch(new Request(base + 'unknown'))).status, 404);
-    assert.equal(calls.length, 1);
-  });
-});
-test('other city addresses continue redirecting to the existing catalog filter', async () => {
-  await withMock(null, async calls => {
-    const result = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=city-redirect&slug=brest'));
-    assert.equal(result.status, 308);
-    assert.equal(result.headers.get('Location'), '/shops?citySlug=brest');
-    assert.equal(calls.length, 0);
-  });
-});
+
 test('shop details are directly in data; menu, photos and structured metadata render', async () => {
   const detail = { ...shop, description: '', city: { slug: 'minsk' }, type: 'Specialty',
     tags: [{ slug: 'laptop-friendly' }],
@@ -213,8 +74,7 @@ test('shop details are directly in data; menu, photos and structured metadata re
     assert.match(result.html, /meta name="description" content="[^"]*Оценка посетителей: 4,9 из 5/);
     assert.match(result.html, /<h2>Часы работы<\/h2>/);
     assert.match(result.html, /<time datetime="08:00">08:00<\/time>–<time datetime="23:00">23:00<\/time>/);
-    assert.match(result.html, /href="\/cities\/minsk\/specialty"/);
-    assert.match(result.html, /href="\/cities\/minsk\/laptop-friendly"/);
+    assert.doesNotMatch(result.html, /href="\/cities\//);
     const schema = JSON.parse(result.html.match(/type="application\/ld\+json">(.*?)<\/script>/)[1]);
     assert.equal(schema.address.addressLocality, 'Минск');
     assert.equal(schema.address.addressCountry, 'BY');
@@ -271,34 +131,23 @@ test('shell defaults are replaced rather than competing with shop metadata', asy
     assert.doesNotMatch(html, /example.com\/default|content="Default"/);
   } finally { globalThis.fetch = original; }
 });
-for (const kind of ['shops', 'roasters', 'users']) {
-  test(`${kind}: response shape supplies canonical path and alias redirect`, async () => {
-    const metadata = { ...address, isAlias: true };
-    const entity = { name: 'Coffee', userName: 'Petr', address: metadata };
-    const body = kind === 'users' ? { data: { userName: 'Petr' }, address: metadata }
-      : { isSuccess: true, data: entity };
+for (const kind of ['shops', 'users']) {
+  test(`${kind}: public canonical aliases redirect to the allowed detail page`, async () => {
+    const metadata = { slug: 'public', canonicalPath: `/${kind === 'users' ? 'users' : 'coffee-shops'}/public`, isAlias: true };
+    const body = kind === 'users' ? { data: { userName: 'Author' }, address: metadata }
+      : { isSuccess: true, data: { ...shop, address: metadata } };
     await withMock(body, async calls => {
       const response = await handler.fetch(new Request(`https://coffeepeek.by/api/public-page?page=address&kind=${kind}&segment=old&path=/old`));
       assert.equal(response.status, 301);
-      assert.equal(response.headers.get('Location'), address.canonicalPath);
-      assert.equal(response.headers.get('Cache-Control'), 'no-store');
+      assert.equal(response.headers.get('Location'), metadata.canonicalPath);
       assert.equal(calls.length, 1);
-    });
-  });
-}
-for (const kind of ['cities', 'zones']) {
-  test(`${kind}: removed public page does not fetch a catalog entity`, async () => {
-    await withMock(null, async calls => {
-      const result = await renderPublicPage(new Request(`https://coffeepeek.by/api/public-page?page=address&kind=${kind}&segment=old`));
-      assert.equal(result.status, 400);
-      assert.equal(calls.length, 0);
     });
   });
 }
 for (const status of [400, 404, 429, 503]) {
   test(`HTTP ${status} is preserved without fallback`, async () => {
     await withMock(null, async calls => {
-      const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=address&kind=users&segment=petr&path=/users/petr'));
+      const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=address&kind=shops&segment=petr&path=/coffee-shops/petr'));
       assert.equal(result.status, status);
       assert.equal(result.retryAfter, '30');
       assert.equal(calls.length, 1);
@@ -306,15 +155,6 @@ for (const status of [400, 404, 429, 503]) {
     }, status);
   });
 }
-test('canonical user renders the user envelope without internal IDs', async () => {
-  const userAddress = { ...address, canonicalPath: '/users/petr', slug: 'petr' };
-  await withMock({ data: { userName: 'Petr', checkInCount: 12 }, address: userAddress }, async () => {
-    const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=address&kind=users&segment=petr&path=/users/petr'));
-    assert.equal(result.status, 200);
-    assert.match(result.html, /Petr/);
-    assert.match(result.html, /Чекинов: 12/);
-  });
-});
 test('replacement patterns in names remain literal', async () => {
   await withMock({ isSuccess: true, data: { ...shop, name: "Кофе $` $' $&" } }, async () => {
     const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
@@ -334,87 +174,45 @@ test('unknown routes return readable 404 HTML and noindex without querying the A
   });
 });
 
+test('public profile is indexable and reads only its own public posts, never private settings or shelves', async () => {
+  const userAddress = { slug: 'maria', canonicalPath: '/users/maria' };
+  await withMock(url => {
+    if (url.pathname === '/api/Users/by-slug/maria') return Response.json({ data: {
+      userName: 'Maria', about: 'Люблю кофе', avatarUrl: 'https://media.example/avatar.jpg', checkInCount: 2,
+    }, address: userAddress });
+    assert.equal(url.pathname, '/api/v1/feed');
+    assert.equal(url.searchParams.get('authorSlug'), 'maria');
+    return Response.json({ isSuccess: true, data: { items: [
+      { checkIn: shopCheckIn },
+      { checkIn: { ...shopCheckIn, text: 'Private text', visibility: 'Private' } },
+      { checkIn: { ...shopCheckIn, text: 'Other author', author: { canonicalPath: '/users/other' } } },
+    ], nextCursor: null } });
+  }, async calls => {
+    const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=address&kind=users&segment=maria&path=/users/maria'));
+    assert.equal(result.status, 200);
+    assert.match(result.html, /name="robots" content="index, follow"/);
+    assert.match(result.html, /rel="canonical" href="https:\/\/coffeepeek.by\/users\/maria"/);
+    assert.match(result.html, /Люблю кофе/);
+    assert.match(result.html, /src="https:\/\/media.example\/avatar.jpg"/);
+    assert.match(result.html, /href="\/check-ins\//);
+    assert.doesNotMatch(result.html, /Private text|Other author|href="\/(?:coffees|roasters|collections|feed|profile|settings)(?:[/?"])/);
+    assert.equal(calls.length, 2);
+  });
+});
+
+test('blocked public profiles never request posts or other profile data', async () => {
+  await withMock({ data: { userName: 'Hidden', isBlockedByViewer: true }, address: { slug: 'hidden', canonicalPath: '/users/hidden' } }, async calls => {
+    const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=address&kind=users&segment=hidden&path=/users/hidden'));
+    assert.equal(result.status, 200);
+    assert.equal(calls.length, 1);
+  });
+});
+
 test('legacy shop URLs redirect to their canonical coffee-shop URLs', async () => {
   await withMock({ isSuccess: true, data: shop }, async () => {
     const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801&path=/shops/1801'));
     assert.equal(response.status, 301);
     assert.equal(response.headers.get('Location'), '/coffee-shops/1801');
-  });
-});
-
-test('coffee pages resolve the public API and include metadata before JavaScript', async () => {
-  const coffee = { name: 'Blend', description: 'Шоколад и орехи', address: { ...address, canonicalPath: '/coffees/blend' }, roaster: { name: 'Roast' } };
-  await withMock({ isSuccess: true, data: coffee }, async calls => {
-    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=coffees&segment=blend&path=/coffees/blend'));
-    assert.equal(response.status, 200);
-    assert.match(await response.text(), /<link rel="canonical" href="https:\/\/coffeepeek.by\/coffees\/blend">/);
-    assert.match(calls[0].url, /\/api\/v1\/coffees\/blend$/);
-  });
-});
-
-test('missing coffee pages preserve HTTP 404', async () => {
-  await withMock(null, async () => {
-    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=coffees&segment=missing&path=/coffees/missing'));
-    assert.equal(response.status, 404);
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
-  }, 404);
-});
-
-test('coffee HTML includes actual product facts and offers without waiting for JavaScript', async () => {
-  const coffee = { name: 'Эфиопия', address: { canonicalPath: '/coffees/ethiopia' },
-    description: 'Цветочный кофе', productKind: 'roasted_beans', productForm: 'whole_beans',
-    countries: [{ nameRu: 'Эфиопия' }], tasteDescriptors: ['Жасмин'],
-    roaster: { name: 'Roast', address: { canonicalPath: '/roasters/roast' } },
-    offers: [
-      { sellerName: 'Продавец', weightGrams: 250, price: 25.5, currency: 'BYN', availability: 'InStock', sourceUrl: 'https://seller.example/coffee' },
-      { sellerName: '<script>', price: 10, currency: 'BYN', sourceUrl: 'javascript:alert(1)' },
-    ],
-  };
-  await withMock({ isSuccess: true, data: coffee }, async () => {
-    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=coffees&segment=ethiopia&path=/coffees/ethiopia'));
-    const html = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(html, /<title>CoffeePeek \| Эфиопия — Roast<\/title>/);
-    assert.match(html, /Происхождение: Эфиопия/);
-    assert.match(html, /Жасмин/);
-    assert.match(html, /250 г/);
-    assert.match(html, /25\.5 BYN/);
-    assert.match(html, /В наличии/);
-    assert.match(html, /href="https:\/\/seller.example\/coffee"/);
-    assert.match(html, /href="\/roasters\/roast"/);
-    assert.doesNotMatch(html, /href="javascript:|<script>/);
-  });
-});
-
-test('reviewed duplicate redirects to the current product before any API or shell request', async () => {
-  await withMock(null, async calls => {
-    for (const [from, to] of Object.entries(canonicalAliases)) {
-      const request = new Request('https://coffeepeek.by/api/public-page?' + new URLSearchParams({ page: 'address', kind: 'coffees', path: from, segment: from.split('/').pop() }));
-      const response = await handler.fetch(request);
-      assert.equal(response.status, 301);
-      assert.equal(response.headers.get('Location'), to);
-      assert.equal(await response.text(), '');
-    }
-    assert.equal(calls.length, 0);
-  });
-});
-
-test('roaster HTML links the complete public assortment across pages', async () => {
-  await withMock((url, init) => {
-    if (url.pathname === '/api/Roasters/by-slug/roast') return Response.json({ isSuccess: true, data: {
-      name: 'Roast', about: 'Обжарщик', address: { slug: 'roast', canonicalPath: '/roasters/roast' }, shops: [shop],
-    } });
-    assert.equal(url.pathname, '/api/v1/coffees/search');
-    const body = JSON.parse(init.body);
-    assert.deepEqual(body.filters, { roasters: ['roast'], availableOnly: true });
-    return Response.json({ isSuccess: true, data: { totalPages: 2, items: [{ name: `Кофе ${body.page}`, address: { canonicalPath: `/coffees/coffee-${body.page}` } }] } });
-  }, async () => {
-    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=roasters&segment=roast&path=/roasters/roast'));
-    const html = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(html, /href="\/coffees\/coffee-1"/);
-    assert.match(html, /href="\/coffees\/coffee-2"/);
-    assert.match(html, /href="\/coffee-shops\/1801"/);
   });
 });
 
@@ -442,7 +240,8 @@ test('shop HTML exposes public check-ins and features without leaking private or
     const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
     const html = await response.text();
     assert.match(html, /Hario V60/);
-    assert.match(html, /href="\/roasters\/roast"/);
+    assert.match(html, /Roast/);
+    assert.doesNotMatch(html, /href="\/(?:roasters|coffees|collections|cities)\//);
     assert.ok(html.includes(`href="/check-ins/${checkInId}"`));
     assert.match(html, /Пробовала тут воронку/);
     assert.doesNotMatch(html, /Private text|Rejected text/);
@@ -475,7 +274,7 @@ test('shop check-in shares its text, absolute JPEG photo and links before JavaSc
     assert.match(result.html, /href="\/coffee-shops\/memories"/);
     assert.match(result.html, /href="\/users\/maria"/);
     assert.doesNotMatch(result.html, /href="\/download\//);
-    assert.match(result.html, /href="\/feed" aria-label="Вернуться в ленту"/);
+    assert.match(result.html, /href="\/" aria-label="На главную"/);
   });
 });
 

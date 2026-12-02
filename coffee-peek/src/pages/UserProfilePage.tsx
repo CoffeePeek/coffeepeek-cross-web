@@ -1,14 +1,12 @@
 import { useState, type CSSProperties } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CaretLeft, ShareNetwork, PencilSimple } from '@phosphor-icons/react';
+import { CaretLeft, ShareNetwork } from '@phosphor-icons/react';
 import { usePublicResolution } from '../components/PublicAddressPage';
 import { getUserPublicProfile, type PublicUserProfile } from '../api/user';
-import { publicProfileKey, useProfileFollow } from '../hooks/queries/usePublicProfile';
+import { publicProfileKey } from '../hooks/queries/usePublicProfile';
 import PhotoLightbox from '../components/PhotoLightbox';
 import PublicProfileActivity from '../components/profile/PublicProfileActivity';
-import PublicProfileCollection from '../components/profile/PublicProfileCollection';
-import PublicProfileShelf from '../components/profile/PublicProfileShelf';
 import PublicProfileCheckIns from '../components/profile/PublicProfileCheckIns';
 import ProfileConnections from '../components/profile/ProfileConnections';
 import { ProfileAvatar, ProfileDialog, ProfileError, ProfileLoading } from '../components/profile/ProfileUI';
@@ -53,7 +51,7 @@ export default function UserProfilePage() {
   } as CSSProperties}>
     <div className="profile-shell mx-auto w-full px-4 pb-10 pt-3 sm:px-8 sm:pt-6">
       {!profile ? <>
-        <div className="mb-4 flex items-center gap-3"><BackButton onBack={() => navigate(-1)} /><h1 className="text-xl font-bold">Профиль</h1></div>
+        <div className="mb-4 flex items-center gap-3"><BackButton onBack={() => navigate('/')} /><h1 className="text-xl font-bold">Профиль</h1></div>
         {slug && query.isPending ? <ProfileLoading label="Загрузка профиля…" /> : <ProfileError message="Не удалось загрузить профиль пользователя" onRetry={() => void query.refetch()} />}
       </> : <PublicProfileContent key={`${getCatalogScope()}:${slug}`} profile={profile} />}
     </div>
@@ -66,22 +64,16 @@ function BackButton({ onBack }: { onBack: () => void }) {
 
 function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { user } = useUser();
   const { showToast } = useToast();
   const [showAvatar, setShowAvatar] = useState(false);
   const [showConnections, setShowConnections] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
-  const follow = useProfileFollow(profile.id);
   const blocked = !!profile.isBlockedByViewer;
   const nickname = (profile.nickname || profile.userName || profile.id).replace(/^@+/, '');
-  const isOwn = user?.address?.slug === profile.id || (!!user?.address?.canonicalPath && user.address.canonicalPath === profile.canonicalPath);
-  // The mutation response is authoritative even if the background profile refresh fails.
-  const isFollowing = follow.data?.isFollowing ?? profile.isFollowing ?? false;
-  const followersCount = follow.data?.followersCount ?? profile.followersCount ?? 0;
+  const followersCount = profile.followersCount ?? 0;
   const onBack = () => {
     if (typeof window.history.state?.idx === 'number' && window.history.state.idx > 0) navigate(-1);
-    else navigate('/feed', { replace: true });
+    else navigate('/', { replace: true });
   };
   const share = async () => {
     const url = await prepareShareUrl(profile.canonicalPath || `/users/${encodeURIComponent(profile.id)}`, 'profile');
@@ -121,18 +113,8 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
             </div>
           </div>
           {profile.about?.trim() && <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed profile-muted">{profile.about}</p>}
-          <div className="mt-3">
-            {isOwn ? <Link to="/profile" className="profile-pill inline-flex items-center gap-2"><PencilSimple size={16} />Редактировать профиль</Link>
-              : <button type="button" className={`profile-pill ${isFollowing ? 'is-selected' : ''}`} aria-pressed={isFollowing} aria-label={`${isFollowing ? 'Отписаться от' : 'Подписаться на'} @${nickname}`} disabled={follow.isPending} onClick={() => {
-                if (!user) navigate('/login', { state: { from: location } });
-                else follow.mutate(!isFollowing);
-              }}>{follow.isPending ? 'Сохраняем…' : isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>}
-          </div>
-          {follow.isError && <div className="mt-3"><ProfileError message="Не удалось изменить подписку" onRetry={() => follow.mutate(!isFollowing)} /></div>}
         </section>
         <PublicProfileActivity slug={profile.id} />
-        <PublicProfileCollection slug={profile.id} />
-        <PublicProfileShelf slug={profile.id} />
       </div>
       <PublicProfileCheckIns slug={profile.id} />
     </div>}
