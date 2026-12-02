@@ -67,9 +67,27 @@ export const AppLayout: React.FC = () => {
 
   useEffect(() => {
     if (!mobileOpen || isDesktop) return;
-    document.querySelector<HTMLElement>('#admin-sidebar nav a')?.focus();
+    const sidebar = document.getElementById('admin-sidebar');
+    sidebar?.querySelector<HTMLElement>('[aria-label="Закрыть меню"]')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeMobileMenu();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMobileMenu();
+      }
+      if (event.key !== 'Tab' || !sidebar) return;
+      const controls = Array.from(sidebar.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter(element => element.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -88,7 +106,8 @@ export const AppLayout: React.FC = () => {
     if (isDesktop) {
       setCollapsed((c) => !c);
     } else {
-      setMobileOpen((o) => !o);
+      if (mobileOpen) closeMobileMenu();
+      else setMobileOpen(true);
     }
   };
 

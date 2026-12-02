@@ -1,9 +1,10 @@
 import { Input } from '@/src/components/ui/Input';
 import React, { useEffect, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useSearchParams, Link } from 'react-router-dom';
-import { getPublishedShops, setPublishedShopVisibility, CoffeeShopStatus, type PublishedShop } from '../api/admin';
+import { getPublishedShops, setPublishedShopVisibility, type PublishedShop } from '../api/admin';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -27,12 +28,12 @@ const PAGE_SIZE = 20;
 type SortKey = PublishedShopSortKey;
 type SortDirection = ShopSortDirection;
 
-const STATUS_OPTIONS: { value: CoffeeShopStatus | ''; label: string }[] = [
+const TYPE_OPTIONS = [
   { value: '', label: 'Все' },
-  { value: 'Active', label: 'Открыта' },
-  { value: 'TemporarilyClosed', label: 'Временно закрыта' },
-  { value: 'PermanentlyClosed', label: 'Закрыта навсегда' },
-];
+  { value: 'Specialty', label: 'Specialty' },
+  { value: 'CoffeeBar', label: 'Кофейня' },
+  { value: 'Cafe', label: 'Кафе' },
+] as const;
 
 const SortHeader: React.FC<{
   sort: SortKey;
@@ -52,7 +53,7 @@ const SortHeader: React.FC<{
       onClick={() => onSort(sort)}
     >
       {children}
-      <span aria-hidden className={active ? 'text-text-main dark:text-white' : 'text-stone-300 dark:text-stone-600'}>
+      <span aria-hidden className={active ? 'text-text-main dark:text-white' : 'text-text-muted dark:text-stone-400'}>
         {active ? (sortDirection === 'asc' ? '↑' : '↓') : '↕'}
       </span>
     </Button>
@@ -63,10 +64,10 @@ export const PublishedShopsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = shopListPage(searchParams);
   const search = searchParams.get('search') ?? '';
-  const status = (searchParams.get('status') ?? '') as CoffeeShopStatus | '';
   const sortKey = shopListSort(searchParams, publishedShopSortKeys, 'createdAtUtc');
   const sortDirection = shopListDirection(searchParams);
   const filters = readShopListFilters(searchParams, 'published');
+  const type = filters.type;
   const [localSearch, setLocalSearch] = useState(search);
   const { showToast } = useToast();
   const qc = useQueryClient();
@@ -74,14 +75,13 @@ export const PublishedShopsPage: React.FC = () => {
   useEffect(() => { setLocalSearch(search); }, [search]);
 
   const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
-    queryKey: ['admin', 'published-shops', { page, search, status, sortKey, sortDirection, filters }],
+    queryKey: ['admin', 'published-shops', { page, search, sortKey, sortDirection, filters }],
     queryFn: ({ signal }) =>
       getPublishedShops({
         ...shopListApiFilters(filters, 'published'),
         page,
         pageSize: PAGE_SIZE,
         search: search || undefined,
-        status: status || undefined,
         sortBy: sortKey,
         sortDirection,
       }, signal).then((r) => r.data),
@@ -130,13 +130,14 @@ export const PublishedShopsPage: React.FC = () => {
     { accessorKey: 'createdAtUtc', header: () => <SortHeader sort="createdAtUtc" {...sortProps}>Создана</SortHeader>, cell: ({ row }) => <span className="text-xs text-text-muted dark:text-stone-400">{new Date(row.original.createdAtUtc).toLocaleDateString('ru')}</span> },
     {
       id: 'actions',
+      header: 'Действия',
       cell: ({ row }) => <div className="flex justify-end gap-1"><Button variant="ghost" size="sm" loading={visibilityMutation.isPending && visibilityMutation.variables?.id === row.original.id} onClick={() => visibilityMutation.mutate({ id: row.original.id, hidden: !row.original.isHidden })}>{row.original.isHidden ? 'Показать' : 'Скрыть'}</Button><Button asChild variant="ghost" size="sm"><Link to={`/published-shops/${row.original.id}`}>Редактировать</Link></Button></div>,
-      meta: { className: 'text-right' },
+      meta: { headerClassName: 'text-right pr-5', className: 'text-right pr-5' },
     },
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-4">
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">Все кофейни</h2>
         <p className="text-sm text-text-muted dark:text-stone-400 font-body mt-0.5">
@@ -144,60 +145,72 @@ export const PublishedShopsPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border-light bg-white p-3 shadow-sm dark:border-border-dark dark:bg-surface-dark sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          {STATUS_OPTIONS.map((opt) => (
-            <Button
-              type="button"
-              size="sm"
-              key={opt.value || 'all'}
-              onClick={() => setParam('status', opt.value)}
-              variant={status === opt.value ? 'primary' : 'secondary'}
-            >
-              {opt.label}
-            </Button>
-          ))}
+      <section aria-label="Поиск и фильтры кофеен" className="rounded-xl border border-border-light bg-white shadow-sm dark:border-border-dark dark:bg-surface-dark">
+        <div className="flex flex-wrap items-center gap-3 p-3">
+          <div role="group" aria-label="Тип заведения" className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
+            {TYPE_OPTIONS.map(option => (
+              <Button
+                key={option.value || 'all'}
+                type="button"
+                size="sm"
+                variant={type === option.value ? 'primary' : 'secondary'}
+                aria-pressed={type === option.value}
+                className="min-h-11 whitespace-normal px-2 leading-snug sm:min-h-9 sm:whitespace-nowrap sm:px-3"
+                onClick={() => setParam('type', option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 xl:basis-auto">
+            <form role="search" aria-label="Поиск кофеен" onSubmit={event => {
+              event.preventDefault();
+              setParam('search', localSearch);
+            }} className="flex min-w-[min(100%,16rem)] flex-1 items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Input
+                  type="search"
+                  aria-label="Поиск кофеен по названию или адресу"
+                  maxLength={100}
+                  value={localSearch}
+                  onChange={event => setLocalSearch(event.target.value)}
+                  placeholder="Название или адрес…"
+                  className="h-11 w-full pr-10 sm:h-9 [&::-webkit-search-cancel-button]:appearance-none"
+                />
+                {(localSearch || search) && <Button type="button" variant="ghost" size="icon"
+                  aria-label="Очистить поиск" className="absolute right-0.5 top-1/2 h-8 w-8 -translate-y-1/2"
+                  onClick={event => {
+                    const input = event.currentTarget.parentElement?.querySelector('input');
+                    setLocalSearch('');
+                    setParam('search', '');
+                    input?.focus();
+                  }}><X className="h-4 w-4" aria-hidden /></Button>}
+              </div>
+              <Button type="submit" variant="secondary" size="sm" className="min-h-11 sm:min-h-9">
+                <Search className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">Найти</span><span className="sr-only sm:hidden">Найти</span>
+              </Button>
+            </form>
+            <ShopListFilters mode="published" value={filters}
+              onApply={value => setSearchParams(writeShopListFilters(searchParams, value, 'published'))}
+              onReset={() => setSearchParams(writeShopListFilters(searchParams, { ...emptyShopListFilters, type }, 'published'))} />
+          </div>
         </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setParam('search', localSearch);
-          }}
-          className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row"
-        >
-          <Input
-            type="text"
-            aria-label="Поиск кофеен по названию или адресу"
-            maxLength={100}
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Название или адрес..."
-            className="w-full sm:w-72"
-          />
-          <Button type="submit" variant="secondary" size="sm" className="w-full sm:w-auto min-h-[44px] sm:min-h-0">
-            Найти
-          </Button>
-        </form>
-      </div>
-
-      <ShopListFilters mode="published" value={filters}
-        onApply={value => setSearchParams(writeShopListFilters(searchParams, value, 'published'))}
-        onReset={() => setSearchParams(writeShopListFilters(searchParams, emptyShopListFilters, 'published'))} />
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <p role="status" className="text-sm text-text-muted dark:text-stone-400">{isFetching ? 'Загружаем кофейни…' : `Найдено: ${data?.totalCount ?? 0}`}</p>
-        <ShopListSort id="published-shop-sort" value={sortKey} direction={sortDirection}
-          options={[
-            { value: 'createdAtUtc', label: 'Дата создания' },
-            { value: 'name', label: 'Название' },
-            { value: 'coffeeFocus', label: 'Тип заведения' },
-            { value: 'dataCompletenessScore', label: 'Заполненность' },
-            { value: 'status', label: 'Рабочий статус' },
-            { value: 'rating', label: 'Рейтинг' },
-            { value: 'distance', label: 'Расстояние', disabled: !filters.latitude || !filters.longitude },
-          ]}
-          onChange={key => setSort(key, key === 'name' || key === 'distance' ? 'asc' : 'desc')}
-          onDirectionChange={direction => setSort(sortKey, direction)} />
-      </div>
+        <div className="flex flex-col gap-2 border-t border-border-light px-3 py-2 dark:border-border-dark sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <p role="status" className="text-sm text-text-muted dark:text-stone-400">{isFetching ? 'Загружаем кофейни…' : `Найдено: ${data?.totalCount ?? 0}`}</p>
+          <ShopListSort id="published-shop-sort" value={sortKey} direction={sortDirection}
+            options={[
+              { value: 'createdAtUtc', label: 'Дата создания' },
+              { value: 'name', label: 'Название' },
+              { value: 'coffeeFocus', label: 'Тип заведения' },
+              { value: 'dataCompletenessScore', label: 'Заполненность' },
+              { value: 'status', label: 'Рабочий статус' },
+              { value: 'rating', label: 'Рейтинг' },
+              { value: 'distance', label: 'Расстояние', disabled: !filters.latitude || !filters.longitude },
+            ]}
+            onChange={key => setSort(key, key === 'name' || key === 'distance' ? 'asc' : 'desc')}
+            onDirectionChange={direction => setSort(sortKey, direction)} />
+        </div>
+      </section>
       {isError && <LoadError message={getErrorMessage(error, data ? 'Не удалось обновить список кофеен. Показаны последние загруженные данные.' : 'Не удалось загрузить список кофеен.')} onRetry={() => void refetch()} retrying={isFetching} />}
       {(!isError || data) && <Card>
         <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />

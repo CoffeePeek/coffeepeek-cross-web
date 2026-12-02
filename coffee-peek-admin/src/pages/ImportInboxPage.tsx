@@ -431,7 +431,7 @@ export const ImportInboxPage: React.FC<{
               </Link>
               <SourceBadge source={String(candidate.source)} importedFromFile={candidate.importedFromFile} />
             </div>
-            {candidate.address && <p className="max-w-xs truncate text-xs text-text-muted dark:text-stone-500">{candidate.address}</p>}
+            {candidate.address && <p className="max-w-xs truncate text-xs text-text-muted">{candidate.address}</p>}
           </div>
         );
       },
@@ -498,7 +498,7 @@ export const ImportInboxPage: React.FC<{
             className="px-5 py-3 border-t border-border-light dark:border-border-dark"
           >
             {isFetchingNextPage && (
-              <p className="text-center text-xs text-text-muted dark:text-stone-500">Загрузка…</p>
+              <p className="text-center text-xs text-text-muted">Загрузка…</p>
             )}
             {isFetchNextPageError && !isFetchingNextPage && (
               <div className="flex items-center justify-center gap-3">
@@ -509,7 +509,7 @@ export const ImportInboxPage: React.FC<{
               </div>
             )}
             {!hasNextPage && items.length > 0 && (
-              <p className="text-center text-xs text-text-muted dark:text-stone-500">
+              <p className="text-center text-xs text-text-muted">
                 {items.length}
                 {totalInFilter != null && totalInFilter !== items.length
                   ? ` из ${totalInFilter}`

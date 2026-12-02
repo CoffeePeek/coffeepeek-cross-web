@@ -7,6 +7,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        focus: 'var(--admin-focus)',
         primary: {
           DEFAULT: '#EAB308',
           hover: '#FACC15',
@@ -27,8 +28,8 @@ export default {
           dark: '#2D241F',
         },
         text: {
-          main: '#1C1917',
-          muted: '#78716C',
+          main: 'var(--admin-text-main)',
+          muted: 'var(--admin-text-muted)',
         },
         border: {
           light: '#E7E5E4',

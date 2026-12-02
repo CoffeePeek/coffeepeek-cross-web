@@ -5,7 +5,7 @@ import { LoaderCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -13,7 +13,7 @@ const buttonVariants = cva(
         secondary: 'border border-border-light bg-white text-text-main shadow-sm hover:bg-stone-100 dark:border-border-dark dark:bg-surface-dark dark:text-white dark:hover:bg-white/10',
         danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
         ghost: 'text-text-muted hover:bg-stone-100 hover:text-text-main dark:text-stone-400 dark:hover:bg-white/10 dark:hover:text-white',
-        success: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
+        success: 'bg-emerald-700 text-white shadow-sm hover:bg-emerald-800',
       },
       size: {
         sm: 'h-8 px-3 text-xs',

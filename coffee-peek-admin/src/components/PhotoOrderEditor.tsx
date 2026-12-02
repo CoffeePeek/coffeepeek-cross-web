@@ -201,7 +201,7 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
               </div>
               <span
                 aria-hidden="true"
-                className="shrink-0 select-none text-xl leading-none text-text-muted dark:text-stone-500"
+                className="shrink-0 select-none text-xl leading-none text-text-muted"
                 title="Перетащить"
               >
                 ⠿

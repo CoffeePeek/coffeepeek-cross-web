@@ -38,7 +38,7 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({ photos }) => {
         />
       </a>
       {active.fileName && (
-        <p className="text-xs text-text-muted dark:text-stone-500 font-body truncate">{active.fileName}</p>
+        <p className="text-xs text-text-muted font-body truncate">{active.fileName}</p>
       )}
       {photos.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">

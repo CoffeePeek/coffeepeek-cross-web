@@ -91,7 +91,7 @@ export const BrowseShopPage: React.FC = () => {
 
           {(shop.address || shop.location?.address) && (
             <div>
-              <h3 className="text-xs font-medium text-text-muted dark:text-stone-500 uppercase tracking-wide mb-1">
+              <h3 className="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">
                 Адрес
               </h3>
               <p className="text-sm text-text-main dark:text-white">{shop.address ?? shop.location?.address}</p>
@@ -100,7 +100,7 @@ export const BrowseShopPage: React.FC = () => {
 
           {shop.description && (
             <div>
-              <h3 className="text-xs font-medium text-text-muted dark:text-stone-500 uppercase tracking-wide mb-1">
+              <h3 className="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">
                 Описание
               </h3>
               <p className="text-sm text-text-main dark:text-stone-300 leading-relaxed">{shop.description}</p>
@@ -109,7 +109,7 @@ export const BrowseShopPage: React.FC = () => {
 
           {shop.schedules && shop.schedules.length > 0 && (
             <div>
-              <h3 className="text-xs font-medium text-text-muted dark:text-stone-500 uppercase tracking-wide mb-2">
+              <h3 className="text-xs font-medium text-text-muted uppercase tracking-wide mb-2">
                 Расписание
               </h3>
               <DataTable columns={scheduleColumns} data={shop.schedules} getRowId={(schedule) => String(schedule.dayOfWeek)} />
@@ -118,7 +118,7 @@ export const BrowseShopPage: React.FC = () => {
 
           {shop.shopContact && (
             <div>
-              <h3 className="text-xs font-medium text-text-muted dark:text-stone-500 uppercase tracking-wide mb-2">
+              <h3 className="text-xs font-medium text-text-muted uppercase tracking-wide mb-2">
                 Контакты
               </h3>
               <ul className="space-y-1 text-sm text-text-main dark:text-stone-300">

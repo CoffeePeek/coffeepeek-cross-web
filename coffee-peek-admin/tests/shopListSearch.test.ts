@@ -7,7 +7,7 @@ test('filter URLs preserve repeated catalog IDs, false choices and zero-valued c
   const filters = readShopListFilters(input, 'published');
   expect(filters.equipmentIds).toEqual(['a', 'b']);
   expect(shopListApiFilters(filters, 'published')).toMatchObject({
-    equipmentIds: ['a', 'b'], isOpen: false, minRating: 0, latitude: 0, longitude: 0, radiusKm: 3, favoritesOnly: true,
+    status: 'Active', equipmentIds: ['a', 'b'], isOpen: false, minRating: 0, latitude: 0, longitude: 0, radiusKm: 3, favoritesOnly: true,
   });
   const output = writeShopListFilters(input, filters, 'published');
   expect(output.getAll('equipmentIds')).toEqual(['a', 'b']);
@@ -33,6 +33,22 @@ test('reset preserves search and status but clears every additional filter and i
   const params = new URLSearchParams('search=street&status=Pending&page=3&cityId=city&isNew=true&latitude=53.9&longitude=27.56&sort=distance&dir=asc');
   const reset = writeShopListFilters(params, emptyShopListFilters, 'moderation');
   expect(Object.fromEntries(reset)).toEqual({ search: 'street', status: 'Pending', sort: 'createdAtUtc', direction: 'desc' });
+});
+
+test('published advanced reset preserves the quick type and search while clearing working status', () => {
+  const params = new URLSearchParams('search=street&type=CoffeeBar&status=PermanentlyClosed&page=3&cityId=city&sort=name&direction=asc');
+  const reset = writeShopListFilters(params, { ...emptyShopListFilters, type: 'CoffeeBar' }, 'published');
+  expect(Object.fromEntries(reset)).toEqual({ search: 'street', type: 'CoffeeBar', sort: 'name', direction: 'asc' });
+});
+
+test('working statuses belong only to published advanced filters and do not replace moderation tabs', () => {
+  const params = new URLSearchParams('status=Pending&type=Cafe');
+  const filters = readShopListFilters(params, 'moderation');
+  expect(filters.status).toBe('');
+  expect(shopListApiFilters(filters, 'moderation')).not.toHaveProperty('status');
+  expect(writeShopListFilters(params, { ...filters, status: 'Active' }, 'moderation').get('status')).toBe('Pending');
+  expect(readShopListFilters(new URLSearchParams('status=PermanentlyClosed'), 'published').status).toBe('PermanentlyClosed');
+  expect(readShopListFilters(new URLSearchParams('status=Pending'), 'published').status).toBe('');
 });
 
 test.each([

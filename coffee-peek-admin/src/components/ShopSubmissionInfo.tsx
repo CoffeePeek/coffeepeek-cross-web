@@ -115,7 +115,7 @@ const MetaItem: React.FC<{ label: string; value: string; mono?: boolean }> = ({
   mono,
 }) => (
   <div>
-    <dt className="text-xs text-text-muted dark:text-stone-500">{label}</dt>
+    <dt className="text-xs text-text-muted">{label}</dt>
     <dd className={`text-text-main dark:text-white mt-0.5 break-all ${mono ? 'font-mono text-xs' : ''}`}>
       {value}
     </dd>

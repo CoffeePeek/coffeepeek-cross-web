@@ -50,7 +50,7 @@ export const CatalogMultiSelect: React.FC<CatalogMultiSelectProps> = ({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-text-muted dark:text-stone-400 font-body">{label}</p>
-        <span className="text-xs text-text-muted dark:text-stone-500 font-body">
+        <span className="text-xs text-text-muted font-body">
           {selectedIds.length} выбрано
         </span>
       </div>
@@ -70,7 +70,7 @@ export const CatalogMultiSelect: React.FC<CatalogMultiSelectProps> = ({
           ))}
         </div>
       ) : (
-        <p className="text-xs text-text-muted dark:text-stone-500 font-body">{emptyLabel}</p>
+        <p className="text-xs text-text-muted font-body">{emptyLabel}</p>
       )}
 
       <Input
@@ -83,7 +83,7 @@ export const CatalogMultiSelect: React.FC<CatalogMultiSelectProps> = ({
 
       <div className="max-h-44 overflow-y-auto rounded-lg border border-border-light dark:border-border-dark divide-y divide-border-light dark:divide-border-dark">
         {filteredItems.length === 0 ? (
-          <p className="p-3 text-xs text-text-muted dark:text-stone-500 font-body">Ничего не найдено</p>
+          <p className="p-3 text-xs text-text-muted font-body">Ничего не найдено</p>
         ) : (
           filteredItems.map((item) => {
             const checked = selectedIds.includes(item.id);
@@ -103,7 +103,7 @@ export const CatalogMultiSelect: React.FC<CatalogMultiSelectProps> = ({
                 <span className="min-w-0">
                   <span className="block text-sm text-text-main dark:text-white font-body">{item.name}</span>
                   {item.subtitle && (
-                    <span className="block text-xs text-text-muted dark:text-stone-500 font-body truncate">
+                    <span className="block text-xs text-text-muted font-body truncate">
                       {item.subtitle}
                     </span>
                   )}

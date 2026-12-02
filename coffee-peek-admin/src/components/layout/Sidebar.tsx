@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppWindow, BookOpen, ChevronDown, ChevronLeft, CircleGauge, Coffee,
-  Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Trophy, Upload, UserRound, Users,
+  Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Trophy, Upload, UserRound, Users, X,
 } from 'lucide-react';
 import { getImportStats } from '../../api/import';
 import { useUser } from '../../contexts/UserContext';
@@ -153,8 +153,9 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
         to={item.path}
         onClick={onNavigate}
         title={count > 0 ? `${item.label} (${count})` : item.label}
+        aria-label={!showLabels ? (count > 0 ? `${item.label}, ожидают проверки: ${count}` : item.label) : undefined}
         className={({ isActive }) => cn(
-          'group relative flex h-9 items-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+          'group relative flex h-9 items-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
           showLabels ? 'gap-3 px-3' : 'mx-auto w-9 justify-center',
           isActive || pathActive(pathname, item.path)
             ? 'bg-primary text-stone-950 shadow-sm'
@@ -171,8 +172,11 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
   };
 
   return (
-    <aside id="admin-sidebar" inert={!isDesktop && !mobileOpen} className={cn(
-      'fixed inset-y-0 left-0 z-50 flex w-[min(272px,88vw)] flex-col border-r border-white/10 bg-stone-950 text-white shadow-xl transition-transform duration-200 motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 lg:transition-[width]',
+    <aside id="admin-sidebar" inert={!isDesktop && !mobileOpen}
+      role={!isDesktop && mobileOpen ? 'dialog' : undefined}
+      aria-modal={!isDesktop && mobileOpen ? true : undefined}
+      aria-label="Меню админки" className={cn(
+      'fixed inset-y-0 left-0 z-50 flex w-[min(272px,88vw)] shrink-0 flex-col border-r border-white/10 bg-stone-950 text-white shadow-xl transition-transform duration-200 motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 lg:transition-[width]',
       mobileOpen ? 'translate-x-0' : '-translate-x-full',
       collapsed ? 'lg:w-16' : 'lg:w-64',
     )}>
@@ -180,6 +184,7 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
         <LogoMark size={34} variant="dark" className="rounded-full ring-1 ring-white/10" />
         {showLabels && <div className="min-w-0 flex-1"><p className="truncate font-display text-sm font-semibold">CoffeePeek</p><p className="text-xs text-stone-400">Admin Console</p></div>}
         {showLabels && <Button variant="ghost" size="icon" className="hidden text-stone-400 hover:bg-white/10 hover:text-white lg:inline-flex" onClick={onToggle} aria-label="Свернуть меню"><ChevronLeft className="h-4 w-4" /></Button>}
+        {!isDesktop && <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-stone-300 hover:bg-white/10 hover:text-white" onClick={onToggle} aria-label="Закрыть меню"><X className="h-5 w-5" aria-hidden /></Button>}
       </div>
 
       <nav className={cn('flex-1 space-y-4 overflow-y-auto py-4', showLabels ? 'px-3' : 'px-2')} aria-label="Основная навигация">

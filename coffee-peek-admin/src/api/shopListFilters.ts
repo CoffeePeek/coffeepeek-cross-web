@@ -16,6 +16,7 @@ export interface CommonShopListFilters {
 }
 
 export interface PublishedShopListFilters extends CommonShopListFilters {
+  status?: 'Active' | 'TemporarilyClosed' | 'PermanentlyClosed';
   tagIds?: string[];
   minRating?: number;
   favoritesOnly?: boolean;

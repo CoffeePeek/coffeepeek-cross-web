@@ -40,7 +40,7 @@ const SideCard: React.FC<{ side: DuplicateCandidateSide; label: string }> = ({ s
   return (
     <div className="rounded-xl border border-border-light dark:border-border-dark p-3 sm:p-4 min-w-0">
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="text-[11px] uppercase tracking-wide text-text-muted dark:text-stone-500">
+        <span className="text-[11px] uppercase tracking-wide text-text-muted">
           {label}
         </span>
         <SourceBadge source={String(side.source)} importedFromFile={side.importedFromFile} />
@@ -57,7 +57,7 @@ const SideCard: React.FC<{ side: DuplicateCandidateSide; label: string }> = ({ s
       {side.address && (
         <p className="text-xs text-text-muted dark:text-stone-400 mt-1 break-words">{side.address}</p>
       )}
-      <p className="text-[11px] text-text-muted dark:text-stone-500 mt-1 font-mono">
+      <p className="text-[11px] text-text-muted mt-1 font-mono">
         {side.latitude != null && side.longitude != null
           ? `${side.latitude.toFixed(5)}, ${side.longitude.toFixed(5)}`
           : 'нет координат'}

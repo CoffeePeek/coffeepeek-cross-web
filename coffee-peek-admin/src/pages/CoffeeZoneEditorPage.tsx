@@ -169,10 +169,10 @@ export function CoffeeZoneEditorPage() {
   const memberColumns: ColumnDef<CoffeeZoneMember>[] = [
     {
       header: 'Кофейня',
-      cell: ({ row }) => <><p className="font-medium text-text-main dark:text-white">{row.original.name}</p><p className="mt-0.5 text-xs text-text-muted dark:text-stone-500">{row.original.isAutomatic ? 'Внутри контура' : 'Вне контура'}{row.original.isPrimary ? ' · основная' : ''}</p></>,
+      cell: ({ row }) => <><p className="font-medium text-text-main dark:text-white">{row.original.name}</p><p className="mt-0.5 text-xs text-text-muted">{row.original.isAutomatic ? 'Внутри контура' : 'Вне контура'}{row.original.isPrimary ? ' · основная' : ''}</p></>,
     },
     { header: 'До центра', cell: ({ row }) => `${Math.round(row.original.distanceMeters)} м`, meta: { className: 'whitespace-nowrap text-xs text-text-muted' } },
-    { header: 'Правило', cell: ({ row }) => row.original.overrideKind ? <Badge variant={row.original.overrideKind === 'Exclude' ? 'rejected' : row.original.overrideKind === 'Primary' ? 'pending' : 'info'}>{overrideLabels[row.original.overrideKind]}</Badge> : <span className="text-xs text-text-muted dark:text-stone-500">Автоматически</span> },
+    { header: 'Правило', cell: ({ row }) => row.original.overrideKind ? <Badge variant={row.original.overrideKind === 'Exclude' ? 'rejected' : row.original.overrideKind === 'Primary' ? 'pending' : 'info'}>{overrideLabels[row.original.overrideKind]}</Badge> : <span className="text-xs text-text-muted">Автоматически</span> },
     {
       id: 'actions',
       cell: ({ row }) => <div className="flex min-w-max gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId, kind: 'Include' })}>Включить</Button><Button type="button" variant="ghost" size="sm" className="text-red-400" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId, kind: 'Exclude' })}>Исключить</Button><Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId, kind: 'Primary' })}>Основная</Button>{row.original.overrideKind && <Button type="button" variant="ghost" size="sm" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId })}>Сбросить</Button>}</div>,

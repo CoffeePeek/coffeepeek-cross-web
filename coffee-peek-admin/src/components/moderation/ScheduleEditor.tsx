@@ -83,7 +83,7 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange 
                   disabled={schedule.isClosed}
                   onChange={(openTime) => updateDay(schedule.dayOfWeek, { openTime, isClosed: false })}
                 />
-                <span className="text-text-muted dark:text-stone-500" aria-hidden="true">—</span>
+                <span className="text-text-muted" aria-hidden="true">—</span>
                 <TimeInput
                   label={`Закрытие, ${DAY_NAMES[schedule.dayOfWeek]}`}
                   value={schedule.closeTime}
@@ -93,7 +93,7 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange 
               </div>
               <div className="text-xs font-body">
                 {schedule.isClosed ? (
-                  <span className="text-text-muted dark:text-stone-500">UTC: выходной</span>
+                  <span className="text-text-muted">UTC: выходной</span>
                 ) : openUtc && closeUtc ? (
                   <span className="text-text-main dark:text-stone-200">
                     UTC в базе: {DAY_NAMES[openUtc.dayOfWeek]}, {openUtc.time} — {closeUtc.time}

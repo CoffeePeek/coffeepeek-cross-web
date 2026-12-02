@@ -11,6 +11,7 @@ const ids = z.array(z.string()).max(30, 'Выберите не более 30 в�
 export const shopListFilterSchema = z.object({
   cityId: z.string(),
   type: z.enum(['', 'Specialty', 'CoffeeBar', 'Cafe']),
+  status: z.enum(['', 'Active', 'TemporarilyClosed', 'PermanentlyClosed']),
   priceRange: z.enum(['', 'Cheap', 'Moderate', 'Expensive']),
   equipmentIds: ids,
   beanIds: ids,
@@ -41,19 +42,19 @@ export type ShopListFilterValues = z.infer<typeof shopListFilterSchema>;
 export type ShopListFilterMode = 'published' | 'moderation';
 
 export const emptyShopListFilters: ShopListFilterValues = {
-  cityId: '', type: '', priceRange: '', equipmentIds: [], beanIds: [], roasterIds: [], brewMethodIds: [], tagIds: [],
+  cityId: '', type: '', status: '', priceRange: '', equipmentIds: [], beanIds: [], roasterIds: [], brewMethodIds: [], tagIds: [],
   isOpen: '', isNew: '', hasPhotos: '', isHidden: '', importedFromFile: '', minCompleteness: '', minRating: '',
   latitude: '', longitude: '', radiusKm: '', favoritesOnly: false, visitedOnly: false,
 };
 
 export function filtersForMode(value: ShopListFilterValues, mode: ShopListFilterMode): ShopListFilterValues {
   return mode === 'published' ? value : {
-    ...value, tagIds: [], minRating: '', isHidden: '', importedFromFile: '', favoritesOnly: false, visitedOnly: false,
+    ...value, status: '', tagIds: [], minRating: '', isHidden: '', importedFromFile: '', favoritesOnly: false, visitedOnly: false,
   };
 }
 
 export function countShopListFilters(value: ShopListFilterValues, mode: ShopListFilterMode): number {
-  const { latitude, longitude, radiusKm, ...other } = filtersForMode(value, mode);
+  const { latitude, longitude, radiusKm, type, ...other } = filtersForMode(value, mode);
   const selectedGroups = Object.values(other).filter(item => Array.isArray(item) ? item.length > 0 : !!item).length;
-  return selectedGroups + (latitude || longitude || radiusKm ? 1 : 0);
+  return selectedGroups + (mode === 'moderation' && type ? 1 : 0) + (latitude || longitude || radiusKm ? 1 : 0);
 }

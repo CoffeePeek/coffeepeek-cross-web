@@ -97,7 +97,7 @@ export const ImportStatsPage: React.FC<{ embedded?: boolean }> = ({ embedded }) 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               {(Object.keys(BUCKET_LABELS) as Array<keyof typeof BUCKET_LABELS>).map((key) => (
                 <div key={key} className="rounded-lg border border-border-light dark:border-border-dark p-3">
-                  <p className="text-xs text-text-muted dark:text-stone-500">{BUCKET_LABELS[key]}</p>
+                  <p className="text-xs text-text-muted">{BUCKET_LABELS[key]}</p>
                   <p className="text-lg font-display text-text-main dark:text-white mt-1">{data.byBucket[key]}</p>
                 </div>
               ))}

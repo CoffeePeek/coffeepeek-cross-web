@@ -26,9 +26,14 @@ beforeEach(() => {
 });
 
 async function mount(route: string, kind: 'published' | 'moderation') {
-  const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' });
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost', pretendToBeVisual: true });
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
-    HTMLInputElement: dom.window.HTMLInputElement, IS_REACT_ACT_ENVIRONMENT: true });
+    HTMLInputElement: dom.window.HTMLInputElement, HTMLButtonElement: dom.window.HTMLButtonElement,
+    Node: dom.window.Node, NodeFilter: dom.window.NodeFilter, Element: dom.window.Element,
+    DocumentFragment: dom.window.DocumentFragment, CustomEvent: dom.window.CustomEvent,
+    MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window), IS_REACT_ACT_ENVIRONMENT: true });
   const { createRoot } = require('react-dom/client');
   const { MemoryRouter, useLocation } = require('react-router-dom');
   const Page = kind === 'published' ? require('../src/pages/PublishedShopsPage').PublishedShopsPage : require('../src/pages/ShopsModerationPage').ShopsModerationPage;
@@ -53,8 +58,9 @@ async function mount(route: string, kind: 'published' | 'moderation') {
       });
     },
     async openFilters() {
-      const details = document.querySelector('details')!;
-      await act(async () => { details.open = true; details.dispatchEvent(new dom.window.Event('toggle')); await settle(); });
+      const trigger = document.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+      await act(async () => { trigger.click(); await settle(); });
+      await act(settle);
     },
     async apply() { await act(async () => { document.querySelector('form[aria-label="Фильтры кофеен"]')!.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })); }); await act(settle); },
   };
@@ -85,6 +91,8 @@ test.each([
     await view.change(field, 'true');
     await view.apply();
     expect(request(kind)).toMatchObject({ page: 1, isNew: true });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector('button[aria-haspopup="dialog"]'));
   } finally { await view.close(); }
 });
 
@@ -102,8 +110,8 @@ test('sorting and paging preserve restrictions while sort changes reset the page
   } finally { await view.close(); }
 });
 
-test('applying and resetting form filters updates the server criteria and resets pagination', async () => {
-  const view = await mount('/published-shops?page=2&status=Active&search=кофе&cityId=city-one&sort=name&direction=asc', 'published');
+test('applying and resetting form filters updates server criteria, preserves quick type and resets pagination', async () => {
+  const view = await mount('/published-shops?page=2&type=Specialty&status=Active&search=кофе&cityId=city-one&sort=name&direction=asc', 'published');
   try {
     await view.openFilters();
     await view.change(document.querySelector<HTMLSelectElement>('select[name="cityId"]')!, 'city-two');
@@ -112,8 +120,10 @@ test('applying and resetting form filters updates the server criteria and resets
     expect(request('published')).toMatchObject({ page: 1, cityId: 'city-two', minCompleteness: 50, status: 'Active', search: 'кофе', sortBy: 'name', sortDirection: 'asc' });
     await view.click(document.querySelector<HTMLButtonElement>('[aria-label="Следующая страница"]')!);
     expect(request('published')).toMatchObject({ page: 2, cityId: 'city-two', minCompleteness: 50 });
+    await view.openFilters();
     await view.click([...document.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Сбросить фильтры')!);
-    expect(request('published')).toMatchObject({ page: 1, status: 'Active', search: 'кофе', sortBy: 'name', sortDirection: 'asc' });
+    expect(request('published')).toMatchObject({ page: 1, type: 'Specialty', search: 'кофе', sortBy: 'name', sortDirection: 'asc' });
+    expect(request('published')?.status).toBeUndefined();
     expect(request('published')?.cityId).toBeUndefined();
     expect(request('published')?.minCompleteness).toBeUndefined();
   } finally { await view.close(); }
@@ -128,9 +138,66 @@ test('incomplete location restrictions show a form error without issuing a new s
     await view.apply();
     expect(jest.mocked(getModerationShops)).toHaveBeenCalledTimes(calls);
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('широту и долготу');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     await view.change(document.querySelector<HTMLInputElement>('input[name="latitude"]')!, '53.9');
     await view.change(document.querySelector<HTMLInputElement>('input[name="longitude"]')!, '27.56');
     await view.apply();
     expect(request('moderation')).toMatchObject({ page: 1, latitude: 53.9, longitude: 27.56, radiusKm: 3 });
+  } finally { await view.close(); }
+});
+
+
+test.each(['published', 'moderation'] as const)('%s clearing search preserves quick selection and advanced filters', async kind => {
+  const status = kind === 'published' ? 'Active' : 'Pending';
+  const view = await mount(`/${kind === 'published' ? 'published-shops' : 'shops'}?page=2&type=Cafe&status=${status}&search=кофе&cityId=city-one&sort=name&direction=asc`, kind);
+  try {
+    await view.click(document.querySelector<HTMLButtonElement>('[aria-label="Очистить поиск"]')!);
+    expect(document.querySelector<HTMLInputElement>('[aria-label="Поиск кофеен по названию или адресу"]')?.value).toBe('');
+    expect(request(kind)).toMatchObject({ page: 1, type: 'Cafe', status, cityId: 'city-one', sortBy: 'name', sortDirection: 'asc' });
+    expect(request(kind)?.search).toBeUndefined();
+    expect(document.activeElement).toBe(document.querySelector('[aria-label="Поиск кофеен по названию или адресу"]'));
+    expect(document.querySelector('[role="group"] button[aria-pressed="true"]')?.textContent).toMatch(kind === 'published' ? /Кафе/ : /На модерации/);
+  } finally { await view.close(); }
+});
+
+test('published quick types use the server type field while retaining working status and other restrictions', async () => {
+  const view = await mount('/published-shops?page=2&type=Cafe&status=TemporarilyClosed&search=кофе&cityId=city-one&sort=name&direction=asc', 'published');
+  try {
+    const group = document.querySelector('[role="group"][aria-label="Тип заведения"]')!;
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
+    expect(buttons.map(button => button.textContent)).toEqual(['Все', 'Specialty', 'Кофейня', 'Кафе']);
+    expect(group.querySelector('[aria-pressed="true"]')?.textContent).toBe('Кафе');
+    await view.click(buttons[1]);
+    expect(request('published')).toMatchObject({ page: 1, type: 'Specialty', status: 'TemporarilyClosed', search: 'кофе', cityId: 'city-one', sortBy: 'name', sortDirection: 'asc' });
+    await view.click(buttons[0]);
+    expect(request('published')?.type).toBeUndefined();
+    expect(request('published')?.status).toBe('TemporarilyClosed');
+  } finally { await view.close(); }
+});
+
+test('published working status stays a draft until Apply and advanced reset retains the quick type', async () => {
+  const view = await mount('/published-shops?type=CoffeeBar&cityId=city-one&search=кофе&sort=name&direction=asc', 'published');
+  try {
+    const calls = jest.mocked(getPublishedShops).mock.calls.length;
+    await view.openFilters();
+    expect(document.querySelector('select[name="type"]')).toBeNull();
+    const field = document.querySelector<HTMLSelectElement>('select[name="status"]')!;
+    expect(field.labels?.[0]?.textContent).toContain('Рабочий статус');
+    await view.change(field, 'PermanentlyClosed');
+    expect(jest.mocked(getPublishedShops)).toHaveBeenCalledTimes(calls);
+    await view.click([...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(button => button.textContent === 'Отмена')!);
+    expect(jest.mocked(getPublishedShops)).toHaveBeenCalledTimes(calls);
+    await view.openFilters();
+    expect(document.querySelector<HTMLSelectElement>('select[name="status"]')!.value).toBe('');
+    await view.change(document.querySelector<HTMLSelectElement>('select[name="status"]')!, 'PermanentlyClosed');
+    await view.apply();
+    expect(request('published')).toMatchObject({ type: 'CoffeeBar', status: 'PermanentlyClosed', search: 'кофе', sortBy: 'name', sortDirection: 'asc' });
+    expect(document.querySelector('[aria-label="Применено фильтров: 2"]')).not.toBeNull();
+    await view.openFilters();
+    await view.click([...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(button => button.textContent === 'Сбросить фильтры')!);
+    expect(request('published')).toMatchObject({ type: 'CoffeeBar', search: 'кофе', sortBy: 'name', sortDirection: 'asc' });
+    expect(request('published')?.status).toBeUndefined();
+    expect(document.querySelector('[aria-label^="Применено фильтров:"]')).toBeNull();
+    expect(document.querySelector('[role="group"] button[aria-pressed="true"]')?.textContent).toBe('Кофейня');
   } finally { await view.close(); }
 });

@@ -70,7 +70,7 @@ export const PriceRangePicker: React.FC<PriceRangePickerProps> = ({
           type="button"
           disabled={disabled}
           onClick={() => onChange(undefined)}
-          className="mt-2 text-xs text-text-muted dark:text-stone-500 hover:text-primary transition-colors font-body"
+          className="mt-2 text-xs text-text-muted hover:text-primary transition-colors font-body"
         >
           Сбросить выбор
         </button>

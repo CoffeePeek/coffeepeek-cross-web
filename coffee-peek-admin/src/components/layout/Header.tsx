@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={count > 0 ? `${label}, ожидают проверки: ${count}` : label}
             title={count > 0 ? `${label} (${count})` : label}
             className={({ isActive }) => cn(
-              'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50',
+              'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
               isActive ? 'bg-primary text-stone-950 shadow-sm' : 'text-text-muted hover:bg-stone-100 hover:text-text-main dark:text-stone-400 dark:hover:bg-white/10 dark:hover:text-white',
             )}>
             <Icon className="h-4 w-4 shrink-0" aria-hidden />

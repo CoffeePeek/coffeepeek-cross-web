@@ -14,6 +14,8 @@ export function readShopListFilters(params: URLSearchParams, mode: Mode): ShopLi
   result.cityId = params.get('cityId') ?? '';
   const type = params.get('type');
   result.type = type === 'Specialty' || type === 'CoffeeBar' || type === 'Cafe' ? type : '';
+  const status = params.get('status');
+  if (mode === 'published') result.status = status === 'Active' || status === 'TemporarilyClosed' || status === 'PermanentlyClosed' ? status : '';
   const price = params.get('priceRange');
   result.priceRange = price === 'Cheap' || price === 'Moderate' || price === 'Expensive' ? price : '';
   for (const key of catalogKeys) result[key] = [...new Set(params.getAll(key).filter(Boolean))].sort();
@@ -42,6 +44,11 @@ export function writeShopListFilters(params: URLSearchParams, value: ShopListFil
     const current = value[key];
     if (Array.isArray(current)) [...new Set(current)].sort().forEach(item => next.append(key, item));
     else if (current !== '' && current !== false) next.set(key, String(current));
+  }
+  // Moderation owns its status tabs separately; only published status belongs to this form.
+  if (mode === 'published') {
+    next.delete('status');
+    if (value.status) next.set('status', value.status);
   }
   next.delete('page');
   if (next.get('sort') === 'distance' && (!value.latitude || !value.longitude)) {
@@ -86,6 +93,7 @@ export function shopListApiFilters(value: ShopListFilterValues, mode: Mode): Pub
     if (value[key].length) result[key] = value[key];
   }
   if (mode === 'published') {
+    result.status = value.status || undefined;
     result.minRating = numberFilter(value.minRating, 'Рейтинг', 0, 5);
     result.favoritesOnly = value.favoritesOnly || undefined;
     result.visitedOnly = value.visitedOnly || undefined;

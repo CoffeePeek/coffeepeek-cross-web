@@ -2,8 +2,9 @@ import { useEffect, useId, useState } from 'react';
 import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Filter, LocateFixed } from 'lucide-react';
+import { Filter, LocateFixed } from 'lucide-react';
 import { getShopTags } from '../../api/catalogs';
+import { COFFEE_SHOP_STATUS_OPTIONS } from '../../constants/coffeeShopStatus';
 import { useCatalogs } from '../../hooks/useCatalogs';
 import {
   countShopListFilters, emptyShopListFilters, filtersForMode, shopListFilterSchema,
@@ -12,6 +13,7 @@ import {
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { NativeSelect } from '../ui/NativeSelect';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../ui/Dialog';
 
 interface ShopListFiltersProps {
   mode: ShopListFilterMode;
@@ -23,7 +25,7 @@ interface ShopListFiltersProps {
 
 type Form = UseFormReturn<ShopListFilterValues>;
 type NumericFieldName = 'minCompleteness' | 'minRating' | 'latitude' | 'longitude' | 'radiusKm';
-type ChoiceFieldName = 'cityId' | 'type' | 'priceRange' | 'isOpen' | 'isNew' | 'hasPhotos' | 'isHidden' | 'importedFromFile';
+type ChoiceFieldName = 'cityId' | 'type' | 'status' | 'priceRange' | 'isOpen' | 'isNew' | 'hasPhotos' | 'isHidden' | 'importedFromFile';
 type CatalogFieldName = 'equipmentIds' | 'beanIds' | 'roasterIds' | 'brewMethodIds' | 'tagIds';
 type Option = { id: string; name: string };
 
@@ -116,7 +118,9 @@ function FilterFields({ mode, form }: { mode: ShopListFilterMode; form: Form }) 
       <legend className="mb-3 text-sm font-semibold text-text-main dark:text-white">Кофейня</legend>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <ChoiceField form={form} name="cityId" label="Город" options={cityOptions} />
-        <ChoiceField form={form} name="type" label="Тип заведения" options={[{ value: '', label: 'Любой тип' }, { value: 'Specialty', label: 'Specialty' }, { value: 'CoffeeBar', label: 'Кофейня' }, { value: 'Cafe', label: 'Кафе' }]} />
+        {mode === 'published'
+          ? <ChoiceField form={form} name="status" label="Рабочий статус" options={[{ value: '', label: 'Любой статус' }, ...COFFEE_SHOP_STATUS_OPTIONS]} />
+          : <ChoiceField form={form} name="type" label="Тип заведения" options={[{ value: '', label: 'Любой тип' }, { value: 'Specialty', label: 'Specialty' }, { value: 'CoffeeBar', label: 'Кофейня' }, { value: 'Cafe', label: 'Кафе' }]} />}
         <ChoiceField form={form} name="priceRange" label="Ценовая категория" options={[{ value: '', label: 'Любая цена' }, { value: 'Cheap', label: 'Недорого' }, { value: 'Moderate', label: 'Средняя' }, { value: 'Expensive', label: 'Дорого' }]} />
         <ChoiceField form={form} name="isOpen" label="Открыто сейчас" options={booleanOptions} />
         <ChoiceField form={form} name="isNew" label={mode === 'published' ? 'Пометка «Новая»' : 'Новые за 30 дней'} options={booleanOptions} />
@@ -160,25 +164,44 @@ export function ShopListFilters({ mode, value, onApply, onReset, disabled = fals
   const { reset } = form;
   useEffect(() => { reset(JSON.parse(canonicalValue) as ShopListFilterValues); }, [canonicalValue, reset]);
   const count = countShopListFilters(value, mode);
-  return <details className="group rounded-xl border border-border-light bg-white shadow-sm dark:border-border-dark dark:bg-surface-dark" open={open}
-    onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-      <Filter className="h-4 w-4 text-text-muted dark:text-stone-400" aria-hidden />
-      <span>Фильтры</span>
-      {count > 0 && <span aria-label={`Применено фильтров: ${count}`} className="rounded-full bg-primary/15 px-2 py-0.5 text-xs tabular-nums">{count}</span>}
-      <ChevronDown className="ml-auto h-4 w-4 text-text-muted transition-transform group-open:rotate-180 dark:text-stone-400" aria-hidden />
-    </summary>
-    {open && <form noValidate aria-label="Фильтры кофеен" className="border-t border-border-light p-4 dark:border-border-dark sm:p-5"
-      onSubmit={form.handleSubmit(values => onApply(filtersForMode(values, mode)))}>
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b border-border-light bg-white px-4 py-3 dark:border-border-dark dark:bg-surface-dark sm:-mx-5 sm:-mt-5 sm:flex-row sm:px-5">
-        <Button type="submit" disabled={disabled} className="min-h-11">Применить фильтры</Button>
-        <Button type="button" disabled={disabled} variant="secondary" className="min-h-11" onClick={() => { reset({ ...emptyShopListFilters }); onReset(); }}>Сбросить фильтры</Button>
-      </div>
-      <fieldset disabled={disabled} className="min-w-0 space-y-6 pt-5">
-        <FilterFields mode={mode} form={form} />
-      </fieldset>
-    </form>}
-  </details>;
+  return <Dialog open={open} onOpenChange={next => {
+    if (next) reset(JSON.parse(canonicalValue) as ShopListFilterValues);
+    setOpen(next);
+  }}>
+    <DialogTrigger asChild>
+      <Button type="button" variant="secondary" className="min-h-11 shrink-0 sm:min-h-9" disabled={disabled}>
+        <Filter className="h-4 w-4" aria-hidden />
+        Фильтры
+        {count > 0 && <span aria-label={`Применено фильтров: ${count}`} className="rounded-full bg-primary/20 px-2 py-0.5 text-xs tabular-nums">{count}</span>}
+      </Button>
+    </DialogTrigger>
+    <DialogContent className="flex max-h-[90dvh] max-w-5xl flex-col gap-0 overflow-hidden p-0">
+      <DialogHeader className="shrink-0 border-b border-border-light px-4 py-4 pr-16 text-left dark:border-border-dark sm:px-6 sm:pr-16">
+        <DialogTitle>Фильтры кофеен</DialogTitle>
+        <DialogDescription>Укажите условия поиска. {mode === 'published' ? 'Тип заведения' : 'Статус'} и текст поиска сохранятся.</DialogDescription>
+      </DialogHeader>
+      <form noValidate aria-label="Фильтры кофеен" className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onSubmit={form.handleSubmit(values => {
+          onApply(filtersForMode(values, mode));
+          setOpen(false);
+        })}>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <fieldset disabled={disabled} className="min-w-0 space-y-6 px-4 py-5 sm:px-6">
+            <FilterFields mode={mode} form={form} />
+          </fieldset>
+        </div>
+        <div className="relative z-10 flex shrink-0 flex-col gap-2 border-t border-border-light bg-white px-4 py-3 dark:border-border-dark dark:bg-surface-dark sm:flex-row sm:items-center sm:px-6">
+          <Button type="button" disabled={disabled} variant="ghost" className="min-h-11 sm:mr-auto" onClick={() => {
+            reset({ ...emptyShopListFilters });
+            onReset();
+            setOpen(false);
+          }}>Сбросить фильтры</Button>
+          <DialogClose asChild><Button type="button" variant="secondary" className="min-h-11">Отмена</Button></DialogClose>
+          <Button type="submit" disabled={disabled} className="order-first min-h-11 sm:order-none">Применить фильтры</Button>
+        </div>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
 
 export default ShopListFilters;
