@@ -3,6 +3,8 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useUser } from '../../contexts/UserContext';
+import { useModerationBadges } from '../../hooks/useModerationBadges';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/acquisition': 'Источники и ссылки',
@@ -40,6 +42,8 @@ export const AppLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const { pathname } = useLocation();
+  const { isAdmin, isModerator } = useUser();
+  const moderationBadges = useModerationBadges(isAdmin, isModerator);
 
   const closeMobileMenu = useCallback(() => {
     setMobileOpen(false);
@@ -106,6 +110,7 @@ export const AppLayout: React.FC = () => {
         isDesktop={isDesktop}
         onNavigate={() => { if (!isDesktop) closeMobileMenu(); }}
         onToggle={handleMenuClick}
+        moderationBadges={moderationBadges}
       />
 
       <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full" inert={mobileOpen && !isDesktop}>
@@ -114,6 +119,7 @@ export const AppLayout: React.FC = () => {
           onToggleSidebar={handleMenuClick}
           sidebarExpanded={isDesktop ? !collapsed : mobileOpen}
           hideBorder={isImportWorkspace}
+          moderationBadges={moderationBadges}
         />
         <main
           className={

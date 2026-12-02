@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { getImportStats } from '../../api/import';
 import { useUser } from '../../contexts/UserContext';
-import { useModerationBadges } from '../../hooks/useModerationBadges';
 import { cn } from '../../lib/utils';
 import LogoMark from '../LogoMark';
 import { Button } from '../ui/Button';
@@ -79,8 +78,7 @@ const NAV_SECTIONS: NavSection[] = [
 
 const pathActive = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
-function useNavBadges(isAdmin: boolean, isModerator: boolean): Record<string, number> {
-  const moderation = useModerationBadges(isAdmin, isModerator);
+function useNavBadges(isModerator: boolean, moderation: Record<string, number>): Record<string, number> {
   const importStats = useQuery({
     queryKey: ['admin', 'import', 'stats'],
     queryFn: () => getImportStats().then((r) => r.data),
@@ -118,9 +116,10 @@ interface SidebarProps {
   isDesktop: boolean;
   onNavigate: () => void;
   onToggle: () => void;
+  moderationBadges: Record<string, number>;
 }
 
-export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle }: SidebarProps) => {
+export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle, moderationBadges }: SidebarProps) => {
   const { user, isAdmin, isModerator, isOwner, logout } = useUser();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -128,7 +127,7 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
   const [openSection, setOpenSection] = useState<string | null>('moderation');
   const showLabels = !collapsed || mobileOpen;
   const roles = useMemo(() => ({ isAdmin, isModerator, isOwner }), [isAdmin, isModerator, isOwner]);
-  const badges = useNavBadges(isAdmin, isModerator);
+  const badges = useNavBadges(isModerator, moderationBadges);
   const visibleSections = useMemo(
     () => NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => canSee(item, roles)) }))
       .filter((section) => section.items.length),
