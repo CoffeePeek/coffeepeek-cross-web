@@ -1,11 +1,12 @@
 import { UsernameSession, tokenUsername, usernameSelectionError, type UsernameSessionState } from '../src/lib/usernameSession';
+import { getUserId } from '../src/utils/jwt';
 
-interface Profile { userCredentialId: string; userName: string; usernameSelectionRequired?: boolean }
+interface Profile { userName: string; usernameSelectionRequired?: boolean }
 const profile = (name = 'coffee', required?: boolean): Profile => ({
-  userCredentialId: 'account-a', userName: name, usernameSelectionRequired: required,
+  userName: name, usernameSelectionRequired: required,
 });
 function token(name: string, id = 'account-a', claim = 'name') {
-  const payload = { nameid: id, [claim]: name, exp: Math.floor(Date.now() / 1000) + 3600 };
+  const payload = { sub: id, [claim]: name, exp: Math.floor(Date.now() / 1000) + 3600 };
   return `header.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.signature`;
 }
 function deferred<T>() {
@@ -24,7 +25,7 @@ function harness(initial = profile('generated', true)) {
     profile: jest.fn(async () => currentProfile),
     select: jest.fn(async (_username: string): Promise<unknown> => undefined),
     refresh: jest.fn(async (): Promise<'ok' | 'rejected' | 'error'> => {
-      currentToken = token(currentProfile.userName, currentProfile.userCredentialId);
+      currentToken = token(currentProfile.userName, getUserId(currentToken) || 'account-a');
       return 'ok';
     }),
     beginAccount: jest.fn(),
@@ -55,11 +56,17 @@ test('restore enforces a server requirement independently of the login page', as
   expect(h.state().status).toBe('required');
 });
 
-test('missing requirement flag is backward compatible for an existing user', async () => {
+test('the real profile contract without an ID or requirement flag completes password sign-in', async () => {
   const h = harness(profile());
-  await h.session.restore(false);
-  expect(h.state().status).toBe('ready');
+  await h.session.signIn(h.token());
+  expect(h.state()).toMatchObject({ status: 'ready', accountId: 'account-a', profile: { userName: 'coffee' } });
   expect(h.ports.refresh).not.toHaveBeenCalled();
+});
+
+test('restoration binds an ID-free profile to the token subject, never a public slug', async () => {
+  const h = harness({ ...profile(), id: 'public-slug', address: { slug: 'public-slug' } } as Profile);
+  await h.session.restore(false);
+  expect(h.state()).toMatchObject({ status: 'ready', accountId: 'account-a' });
 });
 
 test('restore repairs a stale JWT after a previously committed nickname change', async () => {
@@ -187,19 +194,49 @@ test('late selection cannot refresh or resume work for a different account', asy
   const pending = deferred<void>();
   h.ports.select.mockImplementation(() => pending.promise);
   const select = h.session.select('selected');
-  const next = { ...profile('second_account', false), userCredentialId: 'account-b' };
+  const next = profile('second_account', false);
   h.setProfile(next);
-  h.setToken(token(next.userName, next.userCredentialId));
+  h.setToken(token(next.userName, 'account-b'));
   await h.session.signIn(h.token());
   pending.resolve();
   await select;
-  expect(h.state()).toMatchObject({ status: 'ready', profile: { userCredentialId: 'account-b' } });
+  expect(h.state()).toMatchObject({ status: 'ready', accountId: 'account-b', profile: { userName: 'second_account' } });
   expect(h.ports.refresh).not.toHaveBeenCalled();
 });
 
-test('a profile for a different credential never releases Ready', async () => {
-  const h = harness({ ...profile(), userCredentialId: 'other' });
+test('a token subject change during the profile read never releases Ready', async () => {
+  const h = harness(profile());
+  const pending = deferred<Profile>();
+  h.ports.profile.mockReturnValueOnce(pending.promise);
+  const restore = h.session.restore(false);
+  h.setToken(token('other', 'account-b'));
+  pending.resolve(profile());
+  await restore;
+  expect(h.state()).toMatchObject({ status: 'error', error: { kind: 'session' } });
+});
+
+test('a required username cannot be submitted for a silently replaced account', async () => {
+  const h = harness();
   await h.session.restore(false);
+  h.setToken(token('other', 'account-b'));
+  await h.session.select('selected');
+  expect(h.ports.select).not.toHaveBeenCalled();
+  expect(h.state()).toMatchObject({ status: 'error', error: { kind: 'session' } });
+});
+
+test.each([true, false])('selection completion cannot reconcile a replaced account (committed=%s)', async committed => {
+  const h = harness();
+  await h.session.restore(false);
+  const pending = deferred<void>();
+  h.ports.select.mockImplementation(() => pending.promise);
+  const select = h.session.select('selected');
+  h.setToken(token('other', 'account-b'));
+  h.setProfile(profile('other', false));
+  if (committed) pending.resolve();
+  else pending.reject(new TypeError('timeout'));
+  await select;
+  expect(h.ports.profile).toHaveBeenCalledTimes(1);
+  expect(h.ports.refresh).not.toHaveBeenCalled();
   expect(h.state()).toMatchObject({ status: 'error', error: { kind: 'session' } });
 });
 

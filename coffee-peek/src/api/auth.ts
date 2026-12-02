@@ -50,7 +50,6 @@ export interface UserProfile {
   usernameSelectionRequired?: boolean;
   address: PublicAddress | null;
   id?: string;
-  userCredentialId: string;
   userName: string;
   email: string;
   about?: string;

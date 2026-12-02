@@ -25,7 +25,7 @@ interface UserContextType {
   selectUsername: (username: string) => Promise<void>;
   retrySession: () => void;
   updateUserFromToken: (token: string) => void;
-  updateUserProfile: (profile: UserProfile) => void;
+  updateUserProfile: () => void;
   logout: () => Promise<void>;
   clearSession: () => void;
 }
@@ -60,7 +60,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (usernameSession.status !== 'ready') return null;
     const { token, profile } = usernameSession;
     return {
-      id: getUserId(token), email: profile.email || getUserEmail(token),
+      id: usernameSession.accountId, email: profile.email || getUserEmail(token),
       roles: getUserRoles(token), emailConfirmed: isEmailVerified(token),
       userName: profile.userName, address: profile.address, avatarUrl: profile.avatarUrl,
     };
@@ -76,8 +76,8 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     void session.signIn(token);
   }, [session]);
 
-  const updateUserProfile = useCallback((profile: UserProfile) => {
-    if (profile.userCredentialId !== getUserId(TokenManager.getAccessToken())) return;
+  const updateUserProfile = useCallback(() => {
+    // Re-read the current authenticated profile instead of adopting caller-provided identity.
     const token = TokenManager.getAccessToken();
     if (token) void session.signIn(token);
   }, [session]);

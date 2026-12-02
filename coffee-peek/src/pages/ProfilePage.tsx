@@ -133,7 +133,7 @@ const ProfilePage: React.FC = () => {
       await Promise.all(updates);
       const next = (await getProfile()).data;
       setProfile(next);
-      updateUserProfile(next);
+      updateUserProfile();
       setIsEditing(false);
       setAvatar(null);
       setError('');

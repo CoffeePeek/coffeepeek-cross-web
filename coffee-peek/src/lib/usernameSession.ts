@@ -2,7 +2,6 @@ import { getUserId, isTokenExpired, parseJWT } from '../utils/jwt';
 import { validateRegistrationUserName } from '../utils/registrationValidation';
 
 export interface SessionProfile {
-  userCredentialId: string;
   userName: string;
   usernameSelectionRequired?: boolean;
 }
@@ -13,8 +12,8 @@ export type UsernameSessionState<P extends SessionProfile> =
   | { status: 'checking' }
   | { status: 'guest' }
   | { status: 'error'; error: UsernameError }
-  | { status: 'required'; profile: P; submitting: boolean; error?: UsernameError }
-  | { status: 'ready'; profile: P; token: string };
+  | { status: 'required'; accountId: string; profile: P; submitting: boolean; error?: UsernameError }
+  | { status: 'ready'; accountId: string; profile: P; token: string };
 
 interface SessionPorts<P> {
   token: () => string | null;
@@ -114,9 +113,11 @@ export class UsernameSession<P extends SessionProfile> {
     this.ports.beginAccount(id);
     const profile = await this.ports.profile();
     if (generation !== this.generation) return;
-    if (profile.userCredentialId !== id || getUserId(this.ports.token()) !== id) throw { status: 401 };
+    // /users/me is bound to the authenticated request; its DTO has no private account ID.
+    // Check that the account is still current, rather than comparing its public slug to the JWT.
+    if (getUserId(this.ports.token()) !== id) throw { status: 401 };
     if (profile.usernameSelectionRequired === true) {
-      this.emit(generation, { status: 'required', profile, submitting: false });
+      this.emit(generation, { status: 'required', accountId: id, profile, submitting: false });
       return;
     }
     if (forceRefresh || tokenUsername(token) !== profile.userName) {
@@ -127,28 +128,35 @@ export class UsernameSession<P extends SessionProfile> {
     if (!token || isTokenExpired(token) || getUserId(token) !== id || tokenUsername(token) !== profile.userName) {
       throw new Error('Profile and credentials do not match');
     }
-    this.emit(generation, { status: 'ready', profile, token });
+    this.emit(generation, { status: 'ready', accountId: id, profile, token });
   }
 
   async select(value: string) {
     if (this.state.status !== 'required' || this.state.submitting) return;
     const generation = this.generation;
     const profile = this.state.profile;
+    const accountId = this.state.accountId;
     const username = value.trim();
     const validation = validateRegistrationUserName(username);
     if (validation) {
-      this.emit(generation, { status: 'required', profile, submitting: false, error: { kind: 'invalid', message: validation } });
+      this.emit(generation, { status: 'required', accountId, profile, submitting: false, error: { kind: 'invalid', message: validation } });
       return;
     }
-    this.emit(generation, { status: 'required', profile, submitting: true });
+    this.emit(generation, { status: 'required', accountId, profile, submitting: true });
     let committed = false;
     try {
+      if (getUserId(this.ports.token()) !== accountId) throw { status: 401 };
       await this.ports.select(username);
       committed = true;
       if (generation !== this.generation) return;
+      if (getUserId(this.ports.token()) !== accountId) throw { status: 401 };
       await this.load(generation, this.ports.token(), true);
     } catch (error) {
       if (generation !== this.generation) return;
+      if (getUserId(this.ports.token()) !== accountId) {
+        this.emit(generation, { status: 'error', error: usernameSelectionError({ status: 401 }) });
+        return;
+      }
       const failure = usernameSelectionError(error);
       // A timeout/conflict can follow a committed write. Re-read before allowing another PUT.
       if (failure.kind === 'network' || failure.kind === 'conflict') {
@@ -165,7 +173,7 @@ export class UsernameSession<P extends SessionProfile> {
         this.emit(generation, { status: 'error', error: failure });
         return;
       }
-      this.emit(generation, { status: 'required', profile, submitting: false, error: failure });
+      this.emit(generation, { status: 'required', accountId, profile, submitting: false, error: failure });
     }
   }
 }
