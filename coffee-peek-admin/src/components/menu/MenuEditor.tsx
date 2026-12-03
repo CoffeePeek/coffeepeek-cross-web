@@ -107,6 +107,7 @@ interface MenuEditorProps {
   onSave: (body: UpdateShopMenuRequest) => Promise<void>;
   onDeletePhoto?: (photoId: string) => Promise<void>;
   compact?: boolean;
+  active?: boolean;
 }
 
 function cloneItems(items: ShopMenuItemDto[]): ShopMenuItemDto[] {
@@ -121,6 +122,7 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
   onSave,
   onDeletePhoto,
   compact,
+  active = true,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<ShopMenuItemDto[]>(() => cloneItems(menu?.items ?? []));
@@ -134,8 +136,14 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [pasteHint, setPasteHint] = useState(false);
   const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
+  const syncedItems = useRef<string | null>(null);
 
   useEffect(() => {
+    // Updating menu photos also returns items. Identical server values must
+    // not replace prices that are still being edited in another tab.
+    const signature = JSON.stringify(menu?.items ?? []);
+    if (syncedItems.current === signature) return;
+    syncedItems.current = signature;
     const next = cloneItems(menu?.items ?? []);
     setItems(next);
     setPriceDrafts(draftsFromItems(next));
@@ -184,6 +192,7 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
   );
 
   useEffect(() => {
+    if (!active) return;
     const onPaste = (event: ClipboardEvent) => {
       if (uploading || parsingNow || photoToDelete) return;
       if (isTypingTarget(event.target)) return;
@@ -196,7 +205,7 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [handleFiles, uploading, parsingNow, photoToDelete]);
+  }, [active, handleFiles, uploading, parsingNow, photoToDelete]);
 
   const handleParse = async () => {
     setError(null);

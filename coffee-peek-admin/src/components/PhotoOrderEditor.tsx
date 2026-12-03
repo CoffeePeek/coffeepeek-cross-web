@@ -45,8 +45,16 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
   };
 
   useEffect(() => {
+    // A card/owner refresh can return fresh photo objects without saving the
+    // order being edited here. Reconcile records while keeping that draft.
+    setOrderedPhotos(current => {
+      if (sameOrder(current, loadedPhotos)) return photos;
+      const incoming = new Map(photos.map(photo => [photo.id, photo]));
+      const kept = current.flatMap(photo => incoming.has(photo.id) ? [incoming.get(photo.id)!] : []);
+      const keptIds = new Set(kept.map(photo => photo.id));
+      return [...kept, ...photos.filter(photo => !keptIds.has(photo.id))];
+    });
     setLoadedPhotos(photos);
-    setOrderedPhotos(photos);
     setSelectedIds((current) => current.filter((id) => photos.some((photo) => photo.id === id)));
   }, [photos]);
 

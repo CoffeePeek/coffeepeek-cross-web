@@ -159,6 +159,7 @@ try {
   await page.getByRole('heading', { name: 'Решение администратора' }).waitFor();
   await page.getByText('Не удалось подтвердить полномочия', { exact: true }).waitFor();
   await page.goto(origin + `/published-shops/${shopId}`);
+  await page.getByRole('tab', { name: 'Управление', exact: true }).click();
   await page.getByRole('heading', { name: 'Владелец бизнеса' }).waitFor();
   await page.getByRole('textbox', { name: 'ID нового владельца' }).fill(applicant);
   await page.getByRole('textbox', { name: 'Причина изменения доступа' }).fill('Назначен представитель кофейни');

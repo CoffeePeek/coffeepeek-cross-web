@@ -7,8 +7,9 @@ import { Badge, statusLabels, statusToBadgeVariant } from './ui/Badge';
 import { Card } from './ui/Card';
 import { getPriceRangeLabel } from '../constants/priceRange';
 
-export function ShopSubmissionInfo({ shop }: { shop: AdminCoffeeShop }) {
+export function ShopSubmissionInfo({ shop, showAuthorProfile = false }: { shop: AdminCoffeeShop; showAuthorProfile?: boolean }) {
   const [profileExpanded, setProfileExpanded] = useState(false);
+  const profileVisible = showAuthorProfile || profileExpanded;
   const { data: catalogs } = useCatalogs();
   const cityName = catalogs?.cities.find(city => city.id === shop.cityId)?.name ?? shop.cityName;
   const {
@@ -18,7 +19,7 @@ export function ShopSubmissionInfo({ shop }: { shop: AdminCoffeeShop }) {
   } = useQuery({
     queryKey: ['public-user-profile', shop?.userId],
     queryFn: () => getUserPublicProfile(shop!.userId!).then((response) => response.data),
-    enabled: profileExpanded && !!shop?.userId,
+    enabled: profileVisible && !!shop?.userId,
   });
 
   return (
@@ -32,7 +33,7 @@ export function ShopSubmissionInfo({ shop }: { shop: AdminCoffeeShop }) {
         <MetaItem label="ID заявки" value={shop.id} mono />
         <div>
           <MetaItem label="ID автора" value={shop.userId ?? '—'} mono />
-          {shop.userId && (
+          {shop.userId && !showAuthorProfile && (
             <button
               type="button"
               aria-expanded={profileExpanded}
@@ -54,7 +55,7 @@ export function ShopSubmissionInfo({ shop }: { shop: AdminCoffeeShop }) {
         />
         <MetaItem label="Фото" value={String(shop.photos?.length ?? 0)} />
       </dl>
-      {profileExpanded && shop.userId && (
+      {profileVisible && shop.userId && (
         <div className="mt-4 rounded-lg border border-border-light dark:border-border-dark bg-gray-50 dark:bg-white/5 p-3">
           {authorProfileLoading ? (
             <p className="text-sm text-text-muted dark:text-stone-400 font-body">

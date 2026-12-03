@@ -2,9 +2,10 @@ import { Input } from '@/src/components/ui/Input';
 import { NativeSelect } from '@/src/components/ui/NativeSelect';
 import { Textarea } from '@/src/components/ui/Textarea';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -33,14 +34,13 @@ import { PriceRangePicker } from '../components/PriceRangePicker';
 import { ScheduleEditor, getDefaultSchedules } from '../components/moderation/ScheduleEditor';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
 import {
-  COFFEE_SHOP_STATUS_HINTS,
   COFFEE_SHOP_STATUS_LABELS,
   COFFEE_SHOP_STATUS_OPTIONS,
   coffeeShopStatusBadgeVariant,
 } from '../constants/coffeeShopStatus';
 import { parsePriceRange } from '../constants/priceRange';
 import { CATALOG_TAG_OPTIONS, catalogTagLabel, CoffeeFocus } from '../constants/catalogIngest';
-import { CatalogTagChips, CoffeeFocusPicker } from '../components/import/catalogControls';
+import { CatalogTagChips, CoffeeFocusPicker, FocusBadge } from '../components/import/catalogControls';
 import { MenuEditor } from '../components/menu/MenuEditor';
 import { ShopSubmissionInfo } from '../components/ShopSubmissionInfo';
 import { PhotoGallery } from '../components/moderation/PhotoGallery';
@@ -76,11 +76,33 @@ const schema = z.object({
 });
 
 type FormData = z.infer<typeof schema>;
+type EditorTab = 'card' | 'photos' | 'menu' | 'management';
+const EDITOR_TABS: { key: EditorTab; label: string }[] = [
+  { key: 'card', label: 'Карточка' }, { key: 'photos', label: 'Фото' },
+  { key: 'menu', label: 'Меню' }, { key: 'management', label: 'Управление' },
+];
+
+function EditorSection({ title, children }: {
+  title: string; children: React.ReactNode;
+}) {
+  return <section aria-label={title} className="border-t border-border-light py-4 dark:border-border-dark">
+    <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+    {children}
+  </section>;
+}
 
 export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string }> = ({ id, submissionId }) => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const qc = useQueryClient();
+  const [activeTab, setActiveTab] = useState<EditorTab>('card');
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const formId = `published-shop-form-${id}`;
+  const fieldId = (name: keyof FormData) => `${formId}-${name}`;
+  const tabId = (tab: EditorTab) => `shop-editor-${id}-tab-${tab}`;
+  const panelId = (tab: EditorTab) => `shop-editor-${id}-panel-${tab}`;
+  useEffect(() => { setActiveTab('card'); setScheduleError(null); }, [id]);
   const [focus, setFocus] = useState<CoffeeFocus | undefined>();
   const [tagSelection, setTagSelection] = useState<{ shopId: string; slugs: string[] } | null>(null);
   const [schedules, setSchedules] = useState<AdminShopSchedule[]>(getDefaultSchedules());
@@ -103,10 +125,10 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
   const submission = useQuery({
     queryKey: ['admin', 'shop', moderationId],
     queryFn: () => getModerationShopById(moderationId!).then(response => response.data),
-    enabled: Boolean(moderationId),
+    enabled: Boolean(moderationId) && activeTab === 'management',
   });
 
-  const { data: shopMenu } = useQuery({
+  const { data: shopMenu, isError: menuError, refetch: refetchMenu, isFetching: menuFetching } = useQuery({
     queryKey: ['admin', 'published-shop-menu', id],
     queryFn: () => getPublishedShopMenu(id!).then((r) => r.data),
     enabled: !!id,
@@ -148,10 +170,12 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     reset,
     watch,
     setValue,
+    setFocus: focusField,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { priceRange: 2, status: 'Active', isNew: false },
+    shouldFocusError: false,
   });
 
   // Initialize once per shop: photo/owner/menu refetches must not wipe unsaved form edits.
@@ -338,385 +362,232 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       .map((tag) => ({ slug: tag.slug, label: catalogTagLabel(tag.slug, tag.name) }));
     return fromApi.length > 0 ? fromApi : CATALOG_TAG_OPTIONS;
   }, [catalogTags]);
+  const revealFormErrors = (fields: FieldErrors<FormData>) => {
+    const names = Object.keys(fields) as (keyof FormData)[];
+    setActiveTab('card');
+    if (names[0]) window.requestAnimationFrame(() => focusField(names[0]));
+  };
+  const submitCard = handleSubmit(async data => {
+    const error = sendSchedules ? validateSchedules(schedules) : null;
+    setScheduleError(error);
+    if (error) {
+      setActiveTab('card');
+      window.requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLElement>('[data-shop-schedule] input[pattern]:invalid:not(:disabled)')
+          ?? document.querySelector<HTMLElement>('[data-shop-schedule] input[pattern]:not(:disabled)');
+        field?.focus();
+      });
+      return;
+    }
+    await saveMutation.mutateAsync(data).catch(() => undefined);
+  }, revealFormErrors);
+  const activateTabFromKeyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const current = EDITOR_TABS.findIndex(tab => tab.key === activeTab);
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? EDITOR_TABS.length - 1
+      : (current + (event.key === 'ArrowRight' ? 1 : -1) + EDITOR_TABS.length) % EDITOR_TABS.length;
+    const tab = EDITOR_TABS[index].key;
+    setActiveTab(tab);
+    const button = document.getElementById(tabId(tab));
+    button?.focus({ preventScroll: true });
+    const bounds = tabsRef.current?.getBoundingClientRect();
+    const item = button?.getBoundingClientRect();
+    if (bounds && item) {
+      if (item.left < bounds.left) tabsRef.current?.scrollBy({ left: item.left - bounds.left });
+      else if (item.right > bounds.right) tabsRef.current?.scrollBy({ left: item.right - bounds.right });
+    }
+  };
+  const fieldLabel = 'mb-1.5 block text-xs font-medium text-text-muted';
+  const fieldError = (name: keyof FormData) => errors[name]
+    ? <p id={`${fieldId(name)}-error`} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{errors[name]?.message}</p>
+    : null;
+  const fieldAccessibility = (name: keyof FormData) => ({
+    id: fieldId(name), 'aria-invalid': Boolean(errors[name]),
+    'aria-describedby': errors[name] ? `${fieldId(name)}-error` : undefined,
+  });
+
   if (isError && !shop) return <LoadError message="Не удалось загрузить кофейню." onRetry={() => void refetch()} retrying={isFetching} />;
-  if (isLoading || !shop) {
-    return (
-      <div className="mx-auto w-full max-w-[1600px] space-y-6">
-        <div className="h-8 w-48 bg-gray-100 dark:bg-white/5 rounded animate-pulse" />
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          <div className="h-64 bg-gray-100 dark:bg-white/5 rounded-xl animate-pulse" />
-          <div className="h-64 bg-gray-100 dark:bg-white/5 rounded-xl animate-pulse" />
-        </div>
-      </div>
-    );
-  }
+  if (isLoading || !shop) return <div className="mx-auto w-full max-w-[1400px] space-y-4" role="status" aria-label="Загрузка кофейни">
+    <div className="h-12 w-full animate-pulse rounded-lg bg-stone-100 dark:bg-white/5" />
+    <div className="h-80 animate-pulse rounded-xl bg-stone-100 dark:bg-white/5" />
+  </div>;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
-      <div className="flex items-start gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate('/published-shops')}
-          className="shrink-0 self-start min-h-[44px] sm:min-h-0"
-        >
-          ← Назад
-        </Button>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white text-xl sm:text-2xl">{shop.name}</h2>
-            <Badge variant={coffeeShopStatusBadgeVariant(shop.status)}>
-              {COFFEE_SHOP_STATUS_LABELS[shop.status]}
-            </Badge>
-            <Badge variant="info">Заполнено: {shop.dataCompletenessScore}%</Badge>
-            {shop.isHidden && <Badge variant="rejected">Скрыта</Badge>}
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 pb-4">
+      <div data-shop-editor-toolbar className="sticky -top-4 z-20 -mx-4 -mt-4 shrink-0 border-b border-border-light bg-background-light px-4 pt-3 dark:border-border-dark dark:bg-background-dark sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6">
+        <div className="flex items-center gap-2 pb-3 sm:gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/published-shops')} className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" aria-label="Назад к кофейням">
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate font-display text-lg font-bold tracking-tight sm:text-xl" title={shop.name}>{shop.name}</h2>
+              <span className="hidden shrink-0 sm:inline"><FocusBadge focus={shop.coffeeFocus} /></span>
+              {shop.isHidden && <Badge variant="rejected">Скрыта</Badge>}
+              {shop.status !== 'Active' && <span className="hidden sm:inline"><Badge variant={coffeeShopStatusBadgeVariant(shop.status)}>{COFFEE_SHOP_STATUS_LABELS[shop.status]}</Badge></span>}
+            </div>
+            <p className="mt-0.5 truncate text-xs text-text-muted">{shop.location?.address || 'Адрес не указан'}</p>
           </div>
-          <p className="text-xs text-text-muted dark:text-stone-400 font-body mt-1">
-            {shop.location?.address || 'Адрес не указан'}
-          </p>
-          <p className="text-xs text-text-muted dark:text-stone-400 font-body mt-1">
-            {shop.isHidden
-              ? 'Не показывается в поиске и на карте. Статус работы при этом не меняется.'
-              : COFFEE_SHOP_STATUS_HINTS[shop.status]}
-          </p>
+          {activeTab === 'card' && <Button type="submit" form={formId} loading={isSubmitting || saveMutation.isPending} className="min-h-11 shrink-0 sm:min-h-9" aria-label="Сохранить карточку">
+            <span className="sm:hidden">Сохранить</span><span className="hidden sm:inline">Сохранить карточку</span>
+          </Button>}
+        </div>
+        <div ref={tabsRef} role="tablist" aria-label="Разделы кофейни" onKeyDown={activateTabFromKeyboard} className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin]">
+          {EDITOR_TABS.map(tab => <button key={tab.key} id={tabId(tab.key)} type="button" role="tab" aria-label={tab.label} aria-selected={activeTab === tab.key}
+            aria-controls={panelId(tab.key)} tabIndex={activeTab === tab.key ? 0 : -1} onClick={() => setActiveTab(tab.key)}
+            className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-9 ${activeTab === tab.key ? 'bg-primary text-stone-950' : 'text-text-muted hover:bg-stone-100 dark:hover:bg-white/5'}`}>
+            {tab.label}{tab.key === 'photos' && shop.photos.length > 0 && <span aria-hidden className="ml-1.5 text-xs tabular-nums">{shop.photos.length}</span>}
+          </button>)}
         </div>
       </div>
 
-      {moderationId && (
-        <details className="rounded-xl border border-border-light p-5 dark:border-border-dark">
-          <summary className="cursor-pointer font-medium">Исходная заявка и автор</summary>
-          <div className="mt-4 space-y-4">
-            {submission.isError ? <LoadError message="Не удалось загрузить заявку." onRetry={() => void submission.refetch()} retrying={submission.isFetching} /> : submission.data ? <>
-              <ShopSubmissionInfo shop={submission.data} />
-              <PhotoGallery photos={submission.data.photos ?? []} />
-            </> : <p role="status">Загрузка заявки…</p>}
-          </div>
-        </details>
-      )}
-
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 items-start">
-        <div className="space-y-5 min-w-0">
-          <Card className="p-6">
-            <form
-              onSubmit={handleSubmit(async (data) => {
-                const scheduleError = sendSchedules ? validateSchedules(schedules) : null;
-                if (scheduleError) {
-                  showToast(scheduleError, 'error');
-                  return;
-                }
-                await saveMutation.mutateAsync(data);
-              })}
-              className="space-y-5"
-            >
-              <h3 className="text-sm font-semibold text-text-main dark:text-white font-display">Карточка</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                    Название
-                  </label>
-                  <Input {...register('name')} />
-                  {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name.message}</p>}
+      <section id={panelId('card')} role="tabpanel" aria-labelledby={tabId('card')} hidden={activeTab !== 'card'}>
+        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <Card className="min-w-0 p-4 sm:p-5">
+            <form id={formId} noValidate onSubmit={submitCard} className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <div className="sm:col-span-2">
+                  <label htmlFor={fieldId('name')} className={fieldLabel}>Название</label>
+                  <Input {...register('name')} {...fieldAccessibility('name')} />{fieldError('name')}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                    Статус
-                  </label>
-                  <NativeSelect {...register('status')}>
-                    {COFFEE_SHOP_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
+                  <label htmlFor={fieldId('cityId')} className={fieldLabel}>Город</label>
+                  <NativeSelect key={catalogs ? 'ready' : 'loading'} {...register('cityId')} {...fieldAccessibility('cityId')}>
+                    <option value="">Выберите город</option>
+                    {(catalogs?.cities ?? []).map(city => <option key={city.id} value={city.id}>{city.name}</option>)}
                   </NativeSelect>
                 </div>
+                <div>
+                  <label htmlFor={fieldId('address')} className={fieldLabel}>Адрес</label>
+                  <Input {...register('address')} {...fieldAccessibility('address')} placeholder="Улица и дом" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor={fieldId('description')} className={fieldLabel}>Описание</label>
+                  <Textarea {...register('description')} {...fieldAccessibility('description')} rows={3} className="min-h-20 resize-y" />
+                </div>
+                <fieldset className="min-w-0 sm:col-span-2">
+                  <legend className={fieldLabel}>Капучино, BYN</legend>
+                  <PriceRangePicker compact value={watch('priceRange')} onChange={value => setValue('priceRange', value ?? 2, { shouldValidate: true, shouldDirty: true })} error={errors.priceRange?.message} />
+                </fieldset>
               </div>
-
-              <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
-                <Input type="checkbox" {...register('isNew')} />
-                Новая кофейня
-              </label>
 
               <div>
-                <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                  Описание
-                </label>
-                <Textarea {...register('description')} rows={4} className="min-h-24 resize-y" />
+                <EditorSection title="Контакты">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {([{ name: 'phoneNumber', label: 'Телефон', placeholder: '+375…' }, { name: 'email', label: 'Email' }, { name: 'siteLink', label: 'Сайт' }, { name: 'instagramLink', label: 'Instagram' }] as const).map(field => <div key={field.name}>
+                      <label htmlFor={fieldId(field.name)} className={fieldLabel}>{field.label}</label>
+                      <Input {...register(field.name)} {...fieldAccessibility(field.name)} placeholder={'placeholder' in field ? field.placeholder : undefined} />{fieldError(field.name)}
+                    </div>)}
+                  </div>
+                </EditorSection>
+                <EditorSection title="Расписание">
+                  <div data-shop-schedule>
+                    {scheduleError && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{scheduleError}</p>}
+                    <ScheduleEditor compact value={schedules} onChange={next => { setSchedules(next); setSchedulesTouched(true); setScheduleError(null); }} />
+                  </div>
+                </EditorSection>
+                <EditorSection title="Оборудование и ассортимент">
+                  {catalogsLoading ? <p role="status" className="text-sm text-text-muted">Загрузка справочников…</p> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <CatalogMultiSelect label="Оборудование" items={(catalogs?.equipments ?? []).map(item => ({ id: item.id, name: item.name, subtitle: [item.brand, item.model].filter(Boolean).join(' ') }))} selectedIds={equipmentIds} onChange={setEquipmentIds} />
+                    <CatalogMultiSelect label="Кофейные зёрна" items={(catalogs?.beans ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={beanIds} onChange={setBeanIds} />
+                    <CatalogMultiSelect label="Обжарщики" items={(catalogs?.roasters ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={roasterIds} onChange={setRoasterIds} />
+                    <CatalogMultiSelect label="Способы приготовления" items={(catalogs?.brewMethods ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={brewMethodIds} onChange={setBrewMethodIds} />
+                  </div>}
+                </EditorSection>
+                <EditorSection title="Координаты">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {([{ name: 'latitude', label: 'Широта', placeholder: '53.9' }, { name: 'longitude', label: 'Долгота', placeholder: '27.56' }] as const).map(field => <div key={field.name}>
+                      <label htmlFor={fieldId(field.name)} className={fieldLabel}>{field.label}</label>
+                      <Input {...register(field.name)} {...fieldAccessibility(field.name)} inputMode="decimal" placeholder={field.placeholder} />{fieldError(field.name)}
+                    </div>)}
+                  </div>
+                </EditorSection>
+                <EditorSection title="Публикация">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-0 flex-1">
+                      <label htmlFor={fieldId('status')} className={fieldLabel}>Рабочий статус</label>
+                      <NativeSelect {...register('status')} {...fieldAccessibility('status')}>{COFFEE_SHOP_STATUS_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect>{fieldError('status')}
+                    </div>
+                    <label className="flex min-h-11 items-center gap-2 text-sm"><Input type="checkbox" {...register('isNew')} />Новая кофейня</label>
+                  </div>
+                </EditorSection>
               </div>
-
-              <div>
-                <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-2 font-body">
-                  Ценовой диапазон
-                </label>
-                <PriceRangePicker
-                  value={watch('priceRange')}
-                  onChange={(value) => setValue('priceRange', value ?? 2, { shouldValidate: true })}
-                  error={errors.priceRange?.message}
-                />
-              </div>
-
-              <div className="border-t border-border-light dark:border-border-dark pt-4 space-y-4">
-                <h4 className="text-sm font-semibold text-text-main dark:text-white font-display">Адрес и карта</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Город
-                    </label>
-                    {/* Remount once options exist, otherwise the stored city can't be selected. */}
-                    <NativeSelect key={catalogs ? 'ready' : 'loading'} {...register('cityId')}>
-                      <option value="">Выберите город</option>
-                      {(catalogs?.cities ?? []).map((city) => (
-                        <option key={city.id} value={city.id}>
-                          {city.name}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Адрес
-                    </label>
-                    <Input {...register('address')} placeholder="Улица и дом" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Широта
-                    </label>
-                    <Input {...register('latitude')} placeholder="53.9" />
-                    {errors.latitude && <p className="text-red-400 text-xs mt-1">{errors.latitude.message}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Долгота
-                    </label>
-                    <Input {...register('longitude')} placeholder="27.56" />
-                    {errors.longitude && <p className="text-red-400 text-xs mt-1">{errors.longitude.message}</p>}
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-border-light dark:border-border-dark pt-4 space-y-4">
-                <h4 className="text-sm font-semibold text-text-main dark:text-white font-display">Контакты</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Телефон
-                    </label>
-                    <Input {...register('phoneNumber')} placeholder="+375..." />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Email
-                    </label>
-                    <Input {...register('email')} />
-                    {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email.message}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Сайт
-                    </label>
-                    <Input {...register('siteLink')} />
-                    {errors.siteLink && <p className="text-red-400 text-xs mt-1">{errors.siteLink.message}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">
-                      Instagram
-                    </label>
-                    <Input {...register('instagramLink')} />
-                    {errors.instagramLink && <p className="text-red-400 text-xs mt-1">{errors.instagramLink.message}</p>}
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-border-light dark:border-border-dark pt-4 space-y-3">
-                <h4 className="text-sm font-semibold text-text-main dark:text-white font-display">Расписание</h4>
-                <ScheduleEditor
-                  value={schedules}
-                  onChange={(next) => {
-                    setSchedules(next);
-                    setSchedulesTouched(true);
-                  }}
-                />
-              </div>
-
-              <div className="border-t border-border-light dark:border-border-dark pt-4 space-y-3">
-                <h4 className="text-sm font-semibold text-text-main dark:text-white font-display">
-                  Оборудование и ассортимент
-                </h4>
-                {catalogsLoading ? (
-                  <p className="text-sm text-text-muted dark:text-stone-400 font-body">Загрузка справочников…</p>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                    <CatalogMultiSelect
-                      label="Оборудование"
-                      items={(catalogs?.equipments ?? []).map((item) => ({
-                        id: item.id,
-                        name: item.name,
-                        subtitle: [item.brand, item.model].filter(Boolean).join(' '),
-                      }))}
-                      selectedIds={equipmentIds}
-                      onChange={setEquipmentIds}
-                    />
-                    <CatalogMultiSelect
-                      label="Кофейные зёрна"
-                      items={(catalogs?.beans ?? []).map((item) => ({ id: item.id, name: item.name }))}
-                      selectedIds={beanIds}
-                      onChange={setBeanIds}
-                    />
-                    <CatalogMultiSelect
-                      label="Обжарщики"
-                      items={(catalogs?.roasters ?? []).map((item) => ({ id: item.id, name: item.name }))}
-                      selectedIds={roasterIds}
-                      onChange={setRoasterIds}
-                    />
-                    <CatalogMultiSelect
-                      label="Методы заваривания"
-                      items={(catalogs?.brewMethods ?? []).map((item) => ({ id: item.id, name: item.name }))}
-                      selectedIds={brewMethodIds}
-                      onChange={setBrewMethodIds}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                loading={isSubmitting || saveMutation.isPending}
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-0"
-              >
-                Сохранить
-              </Button>
+              {saveMutation.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveMutation.error instanceof Error ? saveMutation.error.message : 'Не удалось сохранить карточку. Повторите попытку.'}</p>}
             </form>
           </Card>
-
+          <div className="min-w-0 space-y-4">
+            <Card className="p-4 sm:p-5">
+              <h3 className="mb-3 text-sm font-semibold">Тип заведения</h3>
+              <CoffeeFocusPicker compact value={focus} onChange={handleFocusChange} />
+              <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" disabled={!focus} loading={focusMutation.isPending} onClick={() => focus && focusMutation.mutate(focus)}>Сохранить тип</Button>
+            </Card>
+            <Card className="px-4 sm:px-5">
+              <EditorSection title="Теги">
+                {catalogTagsLoading ? <p role="status" className="mb-3 text-xs text-text-muted">Загрузка тегов…</p> : catalogTagsError || !shopTagsAvailable ? <p role="alert" className="mb-3 text-xs text-red-600 dark:text-red-400">Не удалось загрузить назначенные теги. Сохранение недоступно.</p> : null}
+                <CatalogTagChips value={selectedTagSlugs} onChange={handleTagChange} options={tagOptions} disabled={!tagsReady || tagsMutation.isPending} />
+                <p className="mt-3 text-xs text-text-muted">Можно выбрать до {MAX_SHOP_TAGS} тегов.</p>
+                <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" loading={tagsMutation.isPending} disabled={!tagsReady || catalogTags.length === 0} onClick={() => tagsMutation.mutate(selectedTagSlugs)}>Сохранить теги</Button>
+              </EditorSection>
+            </Card>
+          </div>
         </div>
+      </section>
 
-        <div className="space-y-5 min-w-0">
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-text-main dark:text-white font-display mb-1">Видимость</h3>
-            <p className="text-xs text-text-muted dark:text-stone-400 font-body mb-3">
-              Скрытая кофейня остаётся в админке, но не попадает в поиск и на карту. Это отдельно от статуса
-              «временно закрыта».
-            </p>
-            <Button
-              variant={shop.isHidden ? 'success' : 'danger'}
-              size="sm"
-              loading={visibilityMutation.isPending}
-              onClick={() =>
-                shop.isHidden ? visibilityMutation.mutate(false) : setConfirmAction('hide')
-              }
-              className="w-full sm:w-auto min-h-[44px] sm:min-h-0"
-            >
-              {shop.isHidden ? 'Показать в приложении' : 'Скрыть из приложения'}
-            </Button>
+      <section id={panelId('photos')} role="tabpanel" aria-labelledby={tabId('photos')} hidden={activeTab !== 'photos'}>
+        <PhotoOrderEditor photos={shop.photos} isSaving={photoOrderMutation.isPending} isUploading={photoAddMutation.isPending} isDeleting={photoDeleteMutation.isPending}
+          onSave={photoIds => photoOrderMutation.mutateAsync(photoIds)} onAddFiles={files => photoAddMutation.mutateAsync(files)} onDelete={photoIds => photoDeleteMutation.mutateAsync(photoIds)} />
+      </section>
+      <section id={panelId('menu')} role="tabpanel" aria-labelledby={tabId('menu')} hidden={activeTab !== 'menu'}>
+        <div className="space-y-3">
+          {menuError && <LoadError message={shopMenu !== undefined
+            ? 'Не удалось обновить меню. Показаны последние загруженные данные.'
+            : 'Не удалось загрузить меню.'} onRetry={() => void refetchMenu()} retrying={menuFetching} />}
+          {shopMenu === undefined && !menuError && <Card role="status" className="p-4 text-sm text-text-muted sm:p-5">Загрузка меню…</Card>}
+          {shopMenu !== undefined && <Card className="p-4 sm:p-5">
+            <MenuEditor active={activeTab === 'menu'} compact menu={shopMenu?.menu ?? null} unmatched={shopMenu?.unmatched}
+              onDeletePhoto={async photoId => {
+                const queryKey = ['admin', 'published-shop-menu', id];
+                await qc.cancelQueries({ queryKey });
+                const response = await deletePublishedShopMenuPhotos(id, [photoId]);
+                qc.setQueryData(queryKey, response.data);
+              }}
+              onAttach={async photos => { await attachPublishedShopMenuPhotos(id, { photos }); await qc.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', id] }); }}
+              onParse={async () => { await parsePublishedShopMenu(id); await qc.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', id] }); }}
+              onSave={async body => {
+                await updatePublishedShopMenu(id, body);
+                await Promise.all([
+                  qc.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', id] }),
+                  body.applySuggestedPriceRange ? qc.invalidateQueries({ queryKey: ['admin', 'published-shop', id] }) : Promise.resolve(),
+                ]);
+              }} />
+          </Card>}
+        </div>
+      </section>
+      <section id={panelId('management')} role="tabpanel" aria-labelledby={tabId('management')} hidden={activeTab !== 'management'}>
+        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+          <Card className="space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h3 className="text-sm font-semibold">Видимость в приложении</h3><p className="mt-1 text-sm text-text-muted">{shop.isHidden ? 'Скрыта из поиска и карты' : 'Показывается в поиске и на карте'}</p></div>
+              <Button variant={shop.isHidden ? 'success' : 'secondary'} size="sm" loading={visibilityMutation.isPending} className="min-h-11 sm:min-h-9" onClick={() => shop.isHidden ? visibilityMutation.mutate(false) : setConfirmAction('hide')}>{shop.isHidden ? 'Показать в приложении' : 'Скрыть из приложения'}</Button>
+            </div>
+            <EditorSection title="Служебные данные">
+              <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <div><dt className="text-xs text-text-muted">ID кофейни</dt><dd className="mt-1 break-all font-mono text-xs">{shop.id}</dd></div>
+                <div><dt className="text-xs text-text-muted">Заполненность</dt><dd className="mt-1">{shop.dataCompletenessScore}%</dd></div>
+                <div><dt className="text-xs text-text-muted">Создана</dt><dd className="mt-1">{new Date(shop.createdAtUtc).toLocaleDateString('ru')}</dd></div>
+                <div><dt className="text-xs text-text-muted">Рабочий статус</dt><dd className="mt-1">{COFFEE_SHOP_STATUS_LABELS[shop.status]}</dd></div>
+              </dl>
+            </EditorSection>
+            {moderationId && <EditorSection title="Исходная заявка и автор">
+              {submission.isError ? <LoadError message="Не удалось загрузить заявку." onRetry={() => void submission.refetch()} retrying={submission.isFetching} /> : submission.data ? <div className="space-y-4"><ShopSubmissionInfo shop={submission.data} showAuthorProfile={activeTab === 'management'} /><PhotoGallery photos={submission.data.photos ?? []} /></div> : <p role="status" className="text-sm text-text-muted">Загрузка заявки…</p>}
+            </EditorSection>}
           </Card>
-
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-text-main dark:text-white font-display mb-1">Coffee focus</h3>
-            <p className="text-xs text-text-muted dark:text-stone-400 font-body mb-3">
-              Категория для ленты. Теги выбираются отдельно.
-            </p>
-            <CoffeeFocusPicker value={focus} onChange={handleFocusChange} />
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-3 w-full sm:w-auto"
-              disabled={!focus}
-              loading={focusMutation.isPending}
-              onClick={() => focus && focusMutation.mutate(focus)}
-            >
-              Сохранить focus
-            </Button>
-          </Card>
-
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-text-main dark:text-white font-display mb-1">Теги</h3>
-            <p className="text-xs text-text-muted dark:text-stone-400 font-body mb-3">
-              Полная замена набора. Не более {MAX_SHOP_TAGS} штук.
-            </p>
-            {catalogTagsLoading ? (
-              <p className="text-xs text-text-muted dark:text-stone-400 font-body mb-3">Загрузка тегов…</p>
-            ) : catalogTagsError || !shopTagsAvailable ? (
-              <p role="alert" className="text-xs text-red-600 dark:text-red-400 font-body mb-3">
-                Не удалось загрузить назначенные теги. Сохранение недоступно.
-              </p>
-            ) : null}
-            <CatalogTagChips
-              value={selectedTagSlugs}
-              onChange={handleTagChange}
-              options={tagOptions}
-              disabled={!tagsReady || tagsMutation.isPending}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={tagsMutation.isPending}
-              disabled={!tagsReady || catalogTags.length === 0}
-              onClick={() => tagsMutation.mutate(selectedTagSlugs)}
-              className="mt-4 w-full sm:w-auto min-h-[44px] sm:min-h-0"
-            >
-              Сохранить теги
-            </Button>
-          </Card>
-
           <BusinessOwnerPanel key={id} businessType="CoffeeShop" businessId={id} currentOwnerUserId={shop.ownerUserId} />
         </div>
-      </div>
-
-      <PhotoOrderEditor
-        photos={shop.photos}
-        isSaving={photoOrderMutation.isPending}
-        isUploading={photoAddMutation.isPending}
-        isDeleting={photoDeleteMutation.isPending}
-        onSave={(photoIds) => photoOrderMutation.mutateAsync(photoIds)}
-        onAddFiles={(files) => photoAddMutation.mutateAsync(files)}
-        onDelete={(photoIds) => photoDeleteMutation.mutateAsync(photoIds)}
-      />
-
-      {id && (
-        <Card className="p-6">
-          <MenuEditor
-            menu={shopMenu?.menu ?? null}
-            unmatched={shopMenu?.unmatched}
-            onDeletePhoto={async (photoId) => {
-              const queryKey = ['admin', 'published-shop-menu', id];
-              await qc.cancelQueries({ queryKey });
-              const response = await deletePublishedShopMenuPhotos(id, [photoId]);
-              qc.setQueryData(queryKey, response.data);
-            }}
-            onAttach={async (photos) => {
-              await attachPublishedShopMenuPhotos(id, { photos });
-              await qc.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', id] });
-            }}
-            onParse={async () => {
-              await parsePublishedShopMenu(id);
-              await qc.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', id] });
-            }}
-            onSave={async (body) => {
-              await updatePublishedShopMenu(id, body);
-              await Promise.all([
-                qc.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', id] }),
-                body.applySuggestedPriceRange
-                  ? qc.invalidateQueries({ queryKey: ['admin', 'published-shop', id] })
-                  : Promise.resolve(),
-              ]);
-            }}
-          />
-        </Card>
-      )}
-
-      <ConfirmDialog
-        isOpen={confirmAction === 'hide'}
-        title="Скрыть кофейню?"
-        message="Кофейня пропадёт из поиска и с карты приложения, пока её снова не покажут."
-        confirmLabel="Скрыть"
-        variant="danger"
-        onConfirm={async () => {
-          await visibilityMutation.mutateAsync(true).catch(() => undefined);
-          setConfirmAction(null);
-        }}
-        onCancel={() => setConfirmAction(null)}
-      />
+      </section>
+      <ConfirmDialog isOpen={confirmAction === 'hide'} title="Скрыть кофейню?" message="Кофейня пропадёт из поиска и с карты приложения, пока её снова не покажут."
+        confirmLabel="Скрыть" variant="danger" onConfirm={async () => { await visibilityMutation.mutateAsync(true).catch(() => undefined); setConfirmAction(null); }} onCancel={() => setConfirmAction(null)} />
     </div>
   );
 };

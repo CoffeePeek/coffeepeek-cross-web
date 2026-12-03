@@ -13,6 +13,7 @@
     "test:check-ins": "node scripts/verify-check-ins.mjs",
     "test:business-ownership": "node scripts/verify-business-ownership.mjs",
     "test:admin-ux": "node scripts/verify-admin-ux.mjs",
+    "test:shop-editor": "node scripts/verify-shop-editor.mjs",
     "test:leaderboard": "node scripts/verify-leaderboard.mjs",
     "test:attribution": "node scripts/verify-attribution.mjs",
     "test:discovery-live": "node scripts/verify-live-discovery.mjs",

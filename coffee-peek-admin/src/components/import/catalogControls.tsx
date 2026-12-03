@@ -45,8 +45,9 @@ export const CoffeeFocusPicker: React.FC<{
   value?: CoffeeFocus;
   onChange: (value: CoffeeFocus) => void;
   disabled?: boolean;
-}> = ({ value, onChange, disabled }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+  compact?: boolean;
+}> = ({ value, onChange, disabled, compact = false }) => (
+  <div className={compact ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-1 sm:grid-cols-3 gap-2'}>
     {COFFEE_FOCUS_OPTIONS.map((option) => {
       const active = value === option.value;
       return (
@@ -56,17 +57,19 @@ export const CoffeeFocusPicker: React.FC<{
           disabled={disabled}
           onClick={() => onChange(option.value)}
           aria-pressed={active}
+          title={compact ? option.hint : undefined}
           className={[
-            'flex flex-col items-start gap-1 rounded-xl border px-3 py-3 text-left min-h-[72px] transition-colors',
+            'flex border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50',
+            compact ? 'min-h-11 items-center justify-center rounded-md px-2 py-2 text-center' : 'min-h-[72px] flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
             active
               ? 'border-primary bg-primary/10'
               : 'border-border-light dark:border-border-dark hover:border-primary/60',
           ].join(' ')}
         >
-          <span className="text-sm font-semibold text-text-main dark:text-white font-display">
-            {option.key}. {option.label}
+          <span className={`${compact ? 'text-xs font-medium' : 'text-sm font-semibold'} text-text-main dark:text-white font-display`}>
+            {!compact && `${option.key}. `}{option.label}
           </span>
-          <span className="text-xs text-text-muted dark:text-stone-400 font-body">{option.hint}</span>
+          {!compact && <span className="text-xs text-text-muted dark:text-stone-400 font-body">{option.hint}</span>}
         </button>
       );
     })}

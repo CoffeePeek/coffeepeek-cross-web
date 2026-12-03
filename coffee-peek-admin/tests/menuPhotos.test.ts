@@ -102,7 +102,7 @@ describe('menu photo controls', () => {
     await act(async () => button('Удалить фото').click());
     expect(onDeletePhoto).toHaveBeenCalledTimes(2);
     await act(async () => { finishDeletion(); await deletion; });
-    await render(onDeletePhoto, { ...menu, photos: menu.photos.filter(photo => photo.id !== 'photo-2') }, compact);
+    await render(onDeletePhoto, { ...menu, items: menu.items.map(item => ({ ...item })), photos: menu.photos.filter(photo => photo.id !== 'photo-2') }, compact);
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(document.querySelector('img[src="/second.jpg"]')).toBeNull();
     expect(document.querySelectorAll('img')).toHaveLength(2);

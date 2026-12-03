@@ -78,7 +78,8 @@ export const CatalogMultiSelect: React.FC<CatalogMultiSelectProps> = ({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Поиск..."
-
+        aria-label={`Поиск: ${label}`}
+        onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
       />
 
       <div className="max-h-44 overflow-y-auto rounded-lg border border-border-light dark:border-border-dark divide-y divide-border-light dark:divide-border-dark">
