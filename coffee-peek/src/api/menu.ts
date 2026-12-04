@@ -1,6 +1,7 @@
 import { httpClient } from './core/httpClient';
 import { API_ENDPOINTS } from './core/apiConfig';
 import type { ApiResponse } from './core/types';
+import type { PhotoUrlsDto } from './coffeeshop';
 
 export type CoffeeDrinkCategory = 'Espresso' | 'Filter';
 export type MenuAvailability = 'Unknown' | 'Present' | 'Absent';
@@ -33,6 +34,7 @@ export interface MenuPhotoDto {
   fileName: string;
   storageKey: string;
   fullUrl: string | null;
+  urls?: PhotoUrlsDto | null;
   sortIndex?: number;
 }
 

@@ -79,7 +79,7 @@ test('catalog arrays map supplied slugs without modifying address metadata or se
   });
 });
 test('shop detail normalization preserves all UTC intervals and respects .NET weekday numbering', () => {
-  const result = normalizeResponseData<{ schedules: unknown[] }>({
+  const result = normalizeResponseData<{ schedules: unknown[]; closedScheduleDays: number[] }>({
     name: 'Coffee',
     schedules: [
       { dayOfWeek: 1, isClosed: false, intervals: [
@@ -95,6 +95,8 @@ test('shop detail normalization preserves all UTC intervals and respects .NET we
     { dayOfWeek: 0, openTime: '11:00', closeTime: '20:00' },
     { dayOfWeek: 6, openTime: '08:00', closeTime: '18:00' },
   ]);
+  expect(result.closedScheduleDays).toEqual([1]);
+  expect(normalizeResponseData(result)).toEqual(result);
 });
 test('map markers and zones use addresses without losing clusters', async () => {
   jest.mocked(httpClient.get).mockResolvedValue({ data: {

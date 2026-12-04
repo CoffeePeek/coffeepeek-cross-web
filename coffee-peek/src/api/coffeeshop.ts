@@ -188,7 +188,7 @@ export interface DetailedCoffeeShop {
   checkInCount: number;
   checkIns?: CheckInDto[];
   userCheckIns?: CheckInDto[];
-  isOpen: boolean;
+  isOpen: boolean | null;
   isVisited?: boolean;
   isNew?: boolean;
   priceRange: number | string;
@@ -214,6 +214,8 @@ export interface DetailedCoffeeShop {
     openTime?: string;
     closeTime?: string;
   }>;
+  /** Explicitly closed weekdays from the wire schedule, normalized to Monday = 0. */
+  closedScheduleDays?: number[];
   menu?: ShopMenuDto | null;
 }
 
@@ -754,8 +756,8 @@ export async function getCheckIns(page = 1, pageSize = 10, range?: CheckInDateRa
   } };
 }
 
-export async function getPublicCheckIns(filters: PublicCheckInFilters = {}): Promise<ApiResponse<PublicCheckInsPage>> {
-  return httpClient.get<PublicCheckInsPage>(API_ENDPOINTS.CHECK_IN.BASE, { params: filters, requiresAuth: false });
+export async function getPublicCheckIns(filters: PublicCheckInFilters = {}, signal?: AbortSignal): Promise<ApiResponse<PublicCheckInsPage>> {
+  return httpClient.get<PublicCheckInsPage>(API_ENDPOINTS.CHECK_IN.BASE, { params: filters, requiresAuth: false, ...(signal ? { signal } : {}) });
 }
 
 export async function getFeed(filters: PublicCheckInFilters = {}): Promise<ApiResponse<FeedPage>> {

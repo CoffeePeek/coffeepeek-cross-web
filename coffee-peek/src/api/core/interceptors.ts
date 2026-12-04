@@ -370,14 +370,16 @@ function normalizeCoffeeShopData(shop: BackendShopData | unknown): Record<string
 
   // Нормализуем schedules
   if ('schedules' in shopData && Array.isArray(shopData.schedules)) {
+    const closedScheduleDays: number[] = Array.isArray(shopData.closedScheduleDays)
+      ? shopData.closedScheduleDays.filter((day): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6) : [];
     normalized.schedules = shopData.schedules.flatMap((schedule: BackendSchedule) => {
-      if (schedule.isClosed) return [];
       const nested = Array.isArray(schedule.intervals);
       const rawDay = String(schedule.dayOfWeek).trim();
       const dayOfWeek = nested && /^[0-6]$/.test(rawDay)
         ? (Number(rawDay) + 6) % 7 // System.DayOfWeek starts with Sunday.
         : normalizeDayOfWeek(schedule.dayOfWeek);
       if (dayOfWeek === null) return [];
+      if (schedule.isClosed) { closedScheduleDays.push(dayOfWeek); return []; }
       const intervals = schedule.intervals ?? [schedule];
       return intervals.flatMap(({ openTime, closeTime }) => openTime && closeTime ? [{
         dayOfWeek,
@@ -385,6 +387,7 @@ function normalizeCoffeeShopData(shop: BackendShopData | unknown): Record<string
         closeTime: closeTime.slice(0, 5),
       }] : []);
     });
+    normalized.closedScheduleDays = [...new Set(closedScheduleDays)];
   }
 
   if ('checkIns' in shop && Array.isArray(shop.checkIns)) {

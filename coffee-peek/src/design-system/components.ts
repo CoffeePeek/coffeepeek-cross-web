@@ -302,6 +302,29 @@ export const typographyStyles = {
   },
 } as const;
 
+export const shopDetail = {
+  maxWidth: { mobile: 1120, desktop: 1280 },
+  contentMaxWidth: 920,
+  mobilePadding: 16,
+  desktopPadding: 32,
+  desktopLayout: { breakpoint: 1024, sidebarWidth: 320, wideBreakpoint: 1280, wideSidebarWidth: 352, gap: 28, wideGap: 32 },
+  sectionGap: { mobile: 24, desktop: 28 },
+  heroHeight: { mobile: 340, tablet: 420, desktop: 380, wideDesktop: 420 },
+  heroRadius: { mobile: 24, desktop: 28 },
+  heroTitleSize: { mobile: 28, desktop: 32, wideDesktop: 36 },
+  cardRadius: 24,
+  statRadius: 16,
+  minimumTouchTarget: 44,
+  featurePreviewCount: 5,
+  menuPhoto: { width: 124, height: 248 },
+  publicCheckInsPageSize: 10,
+  priceDialog: { maxWidth: 440, maxHeight: '85dvh', mobilePlacement: 'bottom' },
+  colors: {
+    background: 'theme.background', surface: 'theme.surface', border: 'theme.border',
+    text: 'theme.textPrimary', muted: 'theme.textSecondary', accent: 'brand.goldWarm',
+  },
+} as const;
+
 export const components = {
   button,
   input,
@@ -310,6 +333,7 @@ export const components = {
   checkInCard,
   checkInPhotoGallery,
   publicProfile,
+  shopDetail,
   toast,
   header,
   businessPage,

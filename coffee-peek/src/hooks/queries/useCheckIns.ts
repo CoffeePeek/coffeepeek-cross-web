@@ -27,7 +27,7 @@ export function useCheckIn(id?: string) {
 export function usePublicCheckIns(filters: Omit<PublicCheckInFilters, 'cursor'>, enabled = true) {
   const { isLoading } = useUser();
   return useInfiniteQuery({ queryKey: [...checkInKeys.all, 'public', getCatalogScope(), filters], initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => getPublicCheckIns({ ...filters, cursor: pageParam }).then(r => r.data),
+    queryFn: ({ pageParam, signal }) => getPublicCheckIns({ ...filters, cursor: pageParam }, signal).then(r => r.data),
     getNextPageParam: page => page.nextCursor ?? undefined, gcTime: 0, enabled: enabled && !isLoading });
 }
 

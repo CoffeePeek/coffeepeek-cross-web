@@ -39,3 +39,26 @@ test('unrated latest visits do not contribute to category averages', () => {
   expect(html).toContain('aria-label="Кофе" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5"');
   expect(html).not.toContain('NaN');
 });
+
+test('private and unapproved cards cannot affect the displayed public category sample', () => {
+  const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [checkIn,
+    { ...checkIn, id: 'private', author: { slug: 'private' }, rating: { coffee: 1, service: 1, place: 1 }, visibility: 'Private' },
+    { ...checkIn, id: 'pending', author: { slug: 'pending' }, rating: { coffee: 1, service: 1, place: 1 }, moderationState: 'Pending' },
+  ] as unknown as CheckInDto[] }));
+  expect(html).toContain('aria-label="Кофе" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5"');
+});
+
+test('unrated latest visit replaces an older rating from the same author', () => {
+  const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [
+    { ...checkIn, id: 'latest', createdAtUtc: '2026-09-10T12:00:00Z', rating: null }, checkIn,
+  ] }));
+  expect(html).toContain('4.3 · Чекины: 2');
+  expect(html).not.toContain('role="meter"');
+});
+
+test('invalid category values never produce invalid meters, and missing overall rating is a dash', () => {
+  const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, averageRating: Number.NaN, checkIns: [{ ...checkIn, rating: { coffee: Number.NaN, service: 4, place: 3 } }] }));
+  expect(html).toContain('— · Чекины: 2');
+  expect(html).not.toContain('role="meter"');
+  expect(html).not.toContain('NaN');
+});
