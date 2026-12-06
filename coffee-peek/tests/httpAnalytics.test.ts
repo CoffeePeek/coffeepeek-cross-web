@@ -85,6 +85,50 @@ describe('HTTP request analytics', () => {
     }));
   });
 
+  test.each(['OBSERVER_EXPIRED', 'OBSERVER_INVALID'])('observer rejection %s never refreshes or clears the account session', async errorCode => {
+    refresh.mockResolvedValue('rejected');
+    fetchMock.mockResolvedValue(response({ message: 'Observer rejected', errorCode }, 401));
+    await expect(client.post('/api/v1/attribution/touches', {}, {
+      requiresAuth: false, headers: { 'X-Attribution-Observer': 'private-observer' },
+    })).rejects.toMatchObject({ status: 401, errorCode });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(require('../src/api/core/interceptors').TokenManager.clearTokens).not.toHaveBeenCalled();
+    expect(require('../src/realtime/forceLogout').emitSessionInvalidated).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [{ message: 'Account token expired', errorCode: 'UNAUTHORIZED' }, { 'X-Attribution-Observer': 'private-observer' }],
+    [{ message: 'No observer credential', errorCode: 'OBSERVER_EXPIRED' }, {}],
+  ])('ordinary account 401 responses keep the existing refresh flow', async (body, headers) => {
+    fetchMock.mockResolvedValueOnce(response(body, 401)).mockResolvedValueOnce(response({ data: { saved: true } }));
+    await expect(client.post('/api/v1/attribution/touches', {}, { headers })).resolves.toMatchObject({ data: { saved: true } });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test('an unreadable observer error response does not bypass normal account recovery', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('Gateway authentication failure', { status: 401 }))
+      .mockResolvedValueOnce(response({ data: { saved: true } }));
+    await expect(client.post('/api/v1/attribution/touches', {}, {
+      headers: { 'X-Attribution-Observer': 'private-observer' },
+    })).resolves.toMatchObject({ data: { saved: true } });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('an account change while reading an observer rejection cannot refresh the new account', async () => {
+    const rejected = response({ errorCode: 'UNAUTHORIZED' }, 401);
+    jest.spyOn(rejected, 'clone').mockReturnValue({
+      json: async () => { session.changeCatalogSession('user-2'); return { errorCode: 'UNAUTHORIZED' }; },
+    } as Response);
+    fetchMock.mockResolvedValue(rejected);
+    await expect(client.post('/api/v1/attribution/touches', {}, {
+      headers: { 'X-Attribution-Observer': 'private-observer' },
+    })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   test('records one final failure when an authenticated retry also fails', async () => {
     fetchMock.mockResolvedValueOnce(response({ message: 'Expired' }, 401))
       .mockResolvedValueOnce(response({ message: 'private server details' }, 503));

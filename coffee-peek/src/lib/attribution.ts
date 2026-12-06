@@ -43,7 +43,7 @@ export async function attributedDownloadPath(channel: string, fallback: string):
   const evidence = consent ? runtime.evidence : undefined;
   if (!runtime.code && !evidence) return fallback;
   try {
-    const result = await (await api()).download(channel, runtime.code, evidence?.receipt, evidence?.observerToken);
+    const result = await (await api()).download(channel, runtime.code, evidence?.receipt, undefined);
     return safeDownloadPath(result.downloadPath, channel) ? result.downloadPath : fallback;
   } catch {
     if (evidence && runtime.code) {
@@ -62,7 +62,7 @@ export async function prepareShareUrl(canonicalPath: string, placement: string):
   const destination = shareDestination(canonicalPath);
   if (!destination || !currentAccount) return fallback;
   try {
-    const observer = getAnalyticsConsent() === 'accepted' ? getAttribution().evidence?.observerToken : undefined;
+    const observer = getAnalyticsConsent() === 'accepted' ? getAttribution().liveObserverToken : undefined;
     const result = await (await api()).share(destination, placement, observer);
     const url = new URL(result.publicUrl);
     if (url.origin === window.location.origin && /^\/l\/[A-Za-z0-9_-]{16,128}$/.test(url.pathname) && !url.search && !url.hash) return url.href;

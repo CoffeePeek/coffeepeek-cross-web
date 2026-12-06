@@ -51,8 +51,9 @@ export class AttributionRuntime {
   get evidence(): Touch | undefined {
     if (!this.access.allowed || this.access.checking || !this.saved) return undefined;
     const identity = this.deps.identity();
-    return this.saved.actor === this.access.userId && identity?.sdkDistinctId === this.saved.sdkDistinctId && Date.parse(this.saved.touch.receiptExpiresAtUtc) > this.now() ? this.saved.touch : undefined;
+    return this.saved.actor === this.access.userId && identity?.sdkDistinctId === this.saved.sdkDistinctId && this.validReceipt(this.saved.touch) ? this.saved.touch : undefined;
   }
+  get liveObserverToken(): string | undefined { return this.evidence ? this.observerToken() : undefined; }
   setCode(code: string) {
     if (this.entryCode === code) return;
     this.controller?.abort(); this.epoch++;
@@ -78,14 +79,36 @@ export class AttributionRuntime {
     }
     void this.flush();
   }
+  private validReceipt(touch?: Touch) {
+    if (!touch?.receipt || typeof touch.receiptExpiresAtUtc !== 'string') return false;
+    const receiptExpiry = Date.parse(touch.receiptExpiresAtUtc);
+    return Number.isFinite(receiptExpiry) && receiptExpiry > this.now();
+  }
+  private observerToken(): string | undefined {
+    const touch = this.saved?.touch;
+    if (!touch?.observerToken || typeof touch.observerTokenExpiresAtUtc !== 'string') return undefined;
+    const expiry = Date.parse(touch.observerTokenExpiresAtUtc);
+    return Number.isFinite(expiry) && expiry > this.now() ? touch.observerToken : undefined;
+  }
+  private expireObserver() {
+    if (!this.saved) return;
+    // Observer expiry does not revoke the longer-lived receipt used by download handoffs.
+    this.saved = { ...this.saved, touch: { ...this.saved.touch, observerTokenExpiresAtUtc: new Date(0).toISOString() } };
+    this.claimId = undefined; this.observationId = undefined; this.persist();
+  }
   private load() {
-    if (this.loaded) return;
-    this.loaded = true;
-    try {
-      const value = JSON.parse(this.deps.session?.getItem(savedKey) ?? 'null') as SavedTouch | null;
-      if (value?.touch?.observerToken && value.touch.receipt && Number.isFinite(Date.parse(value.touch.receiptExpiresAtUtc)) && Date.parse(value.touch.receiptExpiresAtUtc) > this.now()) this.saved = value;
-      else this.deps.session?.removeItem(savedKey);
-    } catch { try { this.deps.session?.removeItem(savedKey); } catch { /* Storage may be inaccessible. */ } }
+    if (!this.loaded) {
+      this.loaded = true;
+      try {
+        const value = JSON.parse(this.deps.session?.getItem(savedKey) ?? 'null') as SavedTouch | null;
+        if (value?.touch && this.validReceipt(value.touch)) this.saved = value;
+        else this.deps.session?.removeItem(savedKey);
+      } catch { try { this.deps.session?.removeItem(savedKey); } catch { /* Storage may be inaccessible. */ } }
+    }
+    if (this.saved && !this.validReceipt(this.saved.touch)) {
+      this.saved = undefined; this.claimId = undefined; this.observationId = undefined;
+      this.persist();
+    }
   }
   private persist() {
     try { if (this.saved) this.deps.session?.setItem(savedKey, JSON.stringify(this.saved)); else this.deps.session?.removeItem(savedKey); } catch { /* In-memory evidence remains usable. */ }
@@ -143,13 +166,16 @@ export class AttributionRuntime {
     const epoch = this.epoch;
     const controller = this.controller = new AbortController();
     const current = () => epoch === this.epoch && !controller.signal.aborted && this.access.allowed && !this.access.checking;
-    if (this.saved && identity.userId && !this.saved.actor) {
+    const claimObserver = this.observerToken();
+    if (this.saved && identity.userId && !this.saved.actor && claimObserver) {
       this.claimId ??= this.uuid();
       try {
-        await this.deps.claim(this.saved.touch.receipt, context, this.claimId, this.saved.touch.observerToken, controller.signal);
+        await this.deps.claim(this.saved.touch.receipt, context, this.claimId, claimObserver, controller.signal);
         if (!current()) return;
         this.saved.actor = identity.userId; this.saved.sdkDistinctId = identity.sdkDistinctId; this.persist();
       } catch (error) {
+        const code = (error as { errorCode?: string })?.errorCode;
+        if (code === 'OBSERVER_EXPIRED' || code === 'OBSERVER_INVALID') { this.expireObserver(); this.rerun = this.pending; return; }
         const status = (error as { status?: number })?.status;
         if (status && [400, 401, 403, 409, 410].includes(status)) this.clear();
         return;
@@ -158,14 +184,15 @@ export class AttributionRuntime {
     if (!this.pending || !this.ready || this.deps.pathname && this.readyPath !== this.deps.pathname() || !current()) return;
     this.observationId ??= this.uuid();
     const entry: Entry = this.entryCode ? { kind: 'tracked_link', code: this.entryCode } : this.suppressExternal ? { kind: 'external', landingPath: '/' } : this.deps.entry();
+    const observer = this.observerToken();
     try {
-      const touch = await this.deps.touch(entry, context, this.observationId, this.saved?.touch.observerToken, controller.signal);
+      const touch = await this.deps.touch(entry, context, this.observationId, observer, controller.signal);
       if (!current()) { void this.revoke(touch.observerToken); return; }
       this.saved = { touch, actor: identity.userId, sdkDistinctId: identity.sdkDistinctId };
       this.pending = false; this.persist();
     } catch (error) {
       const code = (error as { errorCode?: string })?.errorCode;
-      if (code === 'OBSERVER_EXPIRED' || code === 'OBSERVER_INVALID') { const retry = !!this.saved; this.clear(); this.rerun = retry; if (!retry) this.pending = false; }
+      if (code === 'OBSERVER_EXPIRED' || code === 'OBSERVER_INVALID') { const retry = !!observer; this.expireObserver(); this.rerun = retry; if (!retry) this.pending = false; }
       else if ([400, 403, 404, 409, 410].includes((error as { status?: number })?.status ?? 0)) this.pending = false;
     }
   }

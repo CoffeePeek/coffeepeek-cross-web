@@ -148,9 +148,18 @@ class HttpClient {
       checkSession();
       if (!skipServerStatusCheck) reportServerFailure(response.status);
 
+      // Observer credentials have their own lifetime; refreshing the account token
+      // cannot repair an expired observer and must not turn it into a session failure.
+      const observerRejected = response.status === 401 &&
+        new Headers(requestOptions.headers).has('X-Attribution-Observer') &&
+        await response.clone().json().then(body =>
+          body?.errorCode === 'OBSERVER_EXPIRED' || body?.errorCode === 'OBSERVER_INVALID'
+        ).catch(() => false);
+      checkSession();
       const canRefresh =
         !publicBrowsing &&
         response.status === 401 &&
+        !observerRejected &&
         !_retry &&
         !skipAuthHeader &&
         !isAuthTokenEndpoint(endpoint);
