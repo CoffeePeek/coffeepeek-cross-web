@@ -2,6 +2,7 @@ import { httpClient } from './core/httpClient';
 import type { PublicAddress } from './publicAddresses';
 import type { CoffeeFilters, ShopFilters } from '../utils/catalogSearch';
 import canonicalAliases from '../seo/canonicalAliases.json';
+import type { CoffeeWave } from '../utils/coffeeWave';
 
 export interface Photo { fullUrl: string; urls: { thumbnail: string; card: string; detail: string; fullscreen: string } | null }
 export interface PublicTag { slug: string; name: string; description: string | null; sortOrder: number }
@@ -40,6 +41,7 @@ export interface MatchedMenuItem {
   currency: string; volumeMl: number | null; checkedAtUtc: string | null;
 }
 export interface ShopCard {
+  coffeeWave?: CoffeeWave | null;
   address: PublicAddress; name: string; city: PublicAddress | null; addressLine: string; coverPhoto: Photo | null;
   rating: number; checkInCount: number; isOpen: boolean | null; isVisited: boolean | null;
   isFavorite: boolean | null; distanceMeters: number | null; tags: PublicTag[]; matchingMenuItems: MatchedMenuItem[];

@@ -2,6 +2,7 @@ import { httpClient } from './core/httpClient';
 import { API_ENDPOINTS } from './core/apiConfig';
 import { ApiResponse } from './core/types';
 import { apiDayOfWeekToUi } from '../utils/dayOfWeek';
+import { parseCoffeeWave, type CoffeeWave } from '../constants/coffeeWave';
 
 export interface BrowseCoffeeShop {
   id: string;
@@ -9,6 +10,7 @@ export interface BrowseCoffeeShop {
   name: string;
   address?: string;
   description?: string;
+  coffeeWave?: CoffeeWave | null;
   cityName?: string;
   rating?: number;
   checkInCount?: number;
@@ -153,6 +155,7 @@ function mapBrowseShop(raw: Record<string, unknown>): BrowseCoffeeShop {
     address:
       firstString(shop, 'addressLine') ?? (location ? firstString(location, 'address', 'Address') : undefined),
     description: firstString(shop, 'description', 'Description'),
+    coffeeWave: parseCoffeeWave(firstValue(shop, 'coffeeWave', 'CoffeeWave')),
     cityName:
       firstString(shop, 'cityName', 'CityName')
       ?? (city ? firstString(city, 'name', 'Name') : undefined),

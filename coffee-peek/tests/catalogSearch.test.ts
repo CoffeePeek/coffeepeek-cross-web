@@ -1,6 +1,20 @@
 import { applyCriteria, discoveryRoasters, isDiscoveryFiltering, filterRoasters, readSearchState, writeSearchState, validateSearch, transferDiscovery, normalizeFilters, safePurchaseUrl, countryFlagUrl, shareCoffee } from '../src/utils/catalogSearch';
 import type { RoasterCard } from '../src/api/discovery';
 
+test('coffee wave survives saved criteria and only accepts integer waves one to four', () => {
+  const state = readSearchState(new URLSearchParams(), 'shops');
+  for (const coffeeWave of [1, 2, 3, 4]) {
+    const changed = applyCriteria(state, { filters: { city: 'minsk', coffeeWave } });
+    expect(readSearchState(writeSearchState(changed, 'shops'), 'shops').filters).toEqual({ city: 'minsk', coffeeWave });
+    expect(validateSearch(changed, 'shops')).toEqual({});
+  }
+  for (const coffeeWave of [0, 5, 2.5, '3']) {
+    expect(validateSearch({ ...state, filters: { coffeeWave } }, 'shops')).toHaveProperty('coffeeWave');
+  }
+  expect(validateSearch({ ...state, filters: {} }, 'shops')).toEqual({});
+  expect(normalizeFilters({ coffeeWave: undefined, city: 'minsk' })).toEqual({ city: 'minsk' });
+});
+
 test('shops default to recommendations, preserve nearby and text modes and migrate old saved sorts', () => {
   const state = readSearchState(new URLSearchParams(), 'shops');
   expect(state.sort).toBe('recommended');

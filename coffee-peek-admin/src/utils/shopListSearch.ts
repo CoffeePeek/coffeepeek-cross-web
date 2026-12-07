@@ -1,10 +1,11 @@
 import type { CommonShopListFilters, PublishedShopListFilters, ShopSortDirection } from '../api/shopListFilters';
 import { emptyShopListFilters, filtersForMode, shopListFilterSchema, type ShopListFilterValues } from '../types/shopListFilters';
+import { parseCoffeeWave } from '../constants/coffeeWave';
 
 type Mode = 'published' | 'moderation';
 const catalogKeys = ['equipmentIds', 'beanIds', 'roasterIds', 'brewMethodIds', 'tagIds'] as const;
 const choiceKeys = ['isOpen', 'isNew', 'hasPhotos', 'isHidden', 'importedFromFile'] as const;
-const numericKeys = ['minCompleteness', 'minRating', 'latitude', 'longitude', 'radiusKm'] as const;
+const numericKeys = ['coffeeWave', 'minCompleteness', 'minRating', 'latitude', 'longitude', 'radiusKm'] as const;
 const personalKeys = ['favoritesOnly', 'visitedOnly'] as const;
 const allKeys = ['cityId', 'type', 'priceRange', ...catalogKeys, ...choiceKeys, ...numericKeys, ...personalKeys] as const;
 const publishedOnly = new Set<string>(['tagIds', 'minRating', 'favoritesOnly', 'visitedOnly', 'isHidden', 'importedFromFile']);
@@ -81,6 +82,7 @@ export function shopListApiFilters(value: ShopListFilterValues, mode: Mode): Pub
   const result: PublishedShopListFilters = {
     cityId: value.cityId || undefined,
     type: value.type || undefined,
+    coffeeWave: value.coffeeWave ? parseCoffeeWave(Number(value.coffeeWave)) ?? undefined : undefined,
     priceRange: value.priceRange || undefined,
     isOpen: value.isOpen === '' ? undefined : value.isOpen === 'true',
     isNew: value.isNew === '' ? undefined : value.isNew === 'true',

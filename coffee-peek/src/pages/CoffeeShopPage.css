@@ -19,6 +19,8 @@
 .shop-hero-meta { display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex-shrink:0; }
 .shop-photo-badge { display:flex; align-items:center; gap:5px; background:rgba(0,0,0,.4); border:1px solid #fff3; border-radius:999px; padding:5px 9px; font-size:11px; line-height:1.25; backdrop-filter:blur(8px); white-space:nowrap; }
 .shop-new-badge { display:inline-block; font-size:11px; border-radius:6px; background:#EAB308; color:#1A1412; font-weight:700; padding:3px 7px; }
+.shop-identity-badges { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.shop-wave-badge { display:inline-block; font-size:11px; line-height:1.5; border-radius:6px; border:1px solid #fff5; background:rgba(0,0,0,.4); color:white; font-weight:600; padding:2px 7px; }
 .shop-hero-arrows { position:absolute; top:38%; left:12px; right:12px; display:flex; justify-content:space-between; pointer-events:none; }
 .shop-photo-arrow { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid #ffffff3d; border-radius:50%; background:#0005; color:white; backdrop-filter:blur(8px); pointer-events:auto; }
 .shop-photo-arrow:disabled { visibility:hidden; }

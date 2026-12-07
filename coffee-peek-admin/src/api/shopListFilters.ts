@@ -1,6 +1,9 @@
+import type { CoffeeWave } from '../constants/coffeeWave';
+
 export interface CommonShopListFilters {
   cityId?: string;
   type?: 'Specialty' | 'CoffeeBar' | 'Cafe';
+  coffeeWave?: CoffeeWave;
   priceRange?: 'Cheap' | 'Moderate' | 'Expensive';
   equipmentIds?: string[];
   beanIds?: string[];

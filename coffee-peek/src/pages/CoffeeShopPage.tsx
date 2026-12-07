@@ -24,6 +24,7 @@ import { getDeviceLocation, getLocationLifetime } from '../utils/geolocation';
 import { getPriceRangeTier } from '../utils/priceRange';
 import { buildShopMetadata } from '../seo/shopMetadata.mjs';
 import { checkInCountLabel, getShopMapLinks } from '../utils/shopDetail';
+import { getCoffeeWaveLabel } from '../utils/coffeeWave';
 import { getThemeClasses } from '../utils/theme';
 import { brand, getThemeColors } from '../design-system';
 import { ArrowLeft, CaretRight, Info, MapPin, NavigationArrow, ShareNetwork, Star } from '../components/Icon';
@@ -78,6 +79,7 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
   const priceTier = getPriceRangeTier(shop.priceRange);
   const hasRating = Number.isFinite(shop.rating) && shop.rating >= 1 && shop.rating <= 5 && shop.checkInCount > 0;
   const checkInsCount = shop.checkInCount ?? 0;
+  const coffeeWaveLabel = getCoffeeWaveLabel(shop.coffeeWave);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
@@ -139,7 +141,10 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
             <a className="shop-hero-address" href={map.map} target="_blank" rel="noopener noreferrer" aria-label={`Показать на карте: ${shop.location?.address || shop.name}`}>
               <MapPin size={18} weight="fill" aria-hidden /><span>{shop.location?.address || 'Показать на карте'}</span>
             </a>
-            {shop.isNew && <span className="shop-new-badge">Новая кофейня</span>}
+            {(shop.isNew || coffeeWaveLabel) && <div className="shop-identity-badges">
+              {shop.isNew && <span className="shop-new-badge">Новая кофейня</span>}
+              {coffeeWaveLabel && <span className="shop-wave-badge">{coffeeWaveLabel}</span>}
+            </div>}
           </PhotoGallery>
           <div className="shop-detail-main">
             {!desktop && overview}

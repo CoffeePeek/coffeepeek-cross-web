@@ -32,11 +32,13 @@ import {
 } from '../api/menu';
 import { ShopSubmissionInfo } from '../components/ShopSubmissionInfo';
 import { moderationContactShape, validateSchedules } from '../utils/shopForm';
+import { COFFEE_WAVE_FORM_VALUES, COFFEE_WAVE_OPTIONS, coffeeWaveFromSelect } from '../constants/coffeeWave';
 
 const schema = z.object({
   name: z.string().min(1, 'Обязательное поле'),
   address: z.string().min(1, 'Обязательное поле'),
   description: z.string().optional(),
+  coffeeWave: z.enum(COFFEE_WAVE_FORM_VALUES),
   cityId: z.string().optional(),
   priceRange: z.coerce.number<number>().min(1).max(4).optional().or(z.literal('')),
   ...moderationContactShape,
@@ -99,6 +101,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
       name: shop.name,
       address: shop.address,
       description: shop.description ?? '',
+      coffeeWave: String(shop.coffeeWave ?? '') as FormData['coffeeWave'],
       cityId: shop.cityId ?? '',
       priceRange: shop.priceRange,
       phone: shop.shopContact?.phone ?? '',
@@ -125,6 +128,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
         name: data.name,
         address: data.address,
         description: data.description,
+        coffeeWave: coffeeWaveFromSelect(data.coffeeWave),
         // The backend can't clear a city; an empty select keeps the stored one.
         cityId: data.cityId || undefined,
         // PriceRange is a non-nullable enum on the backend, so it cannot be cleared.
@@ -314,6 +318,13 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
 
                 <Field label="Описание">
                   <Textarea {...register('description')} rows={5} className="min-h-32 resize-y" />
+                </Field>
+
+                <Field label="Кофейная волна" error={errors.coffeeWave?.message}>
+                  <NativeSelect {...register('coffeeWave')} aria-label="Кофейная волна">
+                    <option value="">Не указана</option>
+                    {COFFEE_WAVE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </NativeSelect>
                 </Field>
 
                 <Field label="Ценовой диапазон">

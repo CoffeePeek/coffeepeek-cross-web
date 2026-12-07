@@ -66,3 +66,20 @@ test('sorting and paging recognize legacy URLs and whitelist server sort keys', 
   for (const page of ['0', '-1', 'Infinity', '1.5', 'oops']) expect(shopListPage(new URLSearchParams({ page }))).toBe(1);
   expect(shopListPage(new URLSearchParams('page=3'))).toBe(3);
 });
+
+test.each(['published', 'moderation'] as const)('%s wave filters round-trip through URLs, reach the server as numbers, and clear on reset', mode => {
+  const params = new URLSearchParams('coffeeWave=3&page=2&search=coffee');
+  const value = readShopListFilters(params, mode);
+  expect(value.coffeeWave).toBe('3');
+  const request = mode === 'published' ? shopListApiFilters(value, mode) : shopListApiFilters(value, mode);
+  expect(request.coffeeWave).toBe(3);
+  const output = writeShopListFilters(params, value, mode);
+  expect(output.get('coffeeWave')).toBe('3');
+  expect(output.has('page')).toBe(false);
+  expect(writeShopListFilters(params, emptyShopListFilters, mode).has('coffeeWave')).toBe(false);
+});
+
+test.each(['0', '5', '2.5', 'Specialty'])('invalid wave URL value %s blocks a misleading unfiltered query', coffeeWave => {
+  const value = readShopListFilters(new URLSearchParams({ coffeeWave }), 'published');
+  expect(() => shopListApiFilters(value, 'published')).toThrow();
+});

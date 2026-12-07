@@ -10,6 +10,7 @@ import { getThemeColors } from '../constants/colors';
 import { getDeviceLocation } from '../utils/geolocation';
 import ShopFilterPanel from './ShopFilterPanel';
 import { captureAnalyticsEvent } from '../lib/analytics';
+import { normalizeCoffeeWave } from '../utils/coffeeWave';
 
 export default function ShopCatalogFilters({ filters, onApply, mode = 'sidebar', resultCount, onClose }: {
   filters: ShopFilters; onApply: (filters: Record<string, unknown>) => void;
@@ -54,13 +55,13 @@ export default function ShopCatalogFilters({ filters, onApply, mode = 'sidebar',
     },
     shopTags: catalogs.data?.tags ?? [], selectedTagIds: draft.tags ?? [],
     onTagToggle: (tag: string) => patch({ tags: draft.tags?.includes(tag) ? draft.tags.filter(value => value !== tag) : [...(draft.tags ?? []), tag] }),
-    filters: { cityId: draft.city, priceRange: draft.priceRange ? draft.priceRange[0].toUpperCase() + draft.priceRange.slice(1) : undefined, coffeeFocus: draft.type?.replace('-', '_') } as CoffeeShopFilters,
+    filters: { cityId: draft.city, priceRange: draft.priceRange ? draft.priceRange[0].toUpperCase() + draft.priceRange.slice(1) : undefined, coffeeFocus: draft.type?.replace('-', '_'), coffeeWave: normalizeCoffeeWave(draft.coffeeWave) ?? undefined } as CoffeeShopFilters,
     selectedEquipments: draft.equipments ?? [], selectedBeans: draft.beans ?? [], selectedRoasters: draft.roasters ?? [], selectedBrewMethods: draft.brewMethods ?? [],
     equipments: catalogs.data?.equipments ?? [], coffeeBeans: catalogs.data?.beans ?? [],
     roasters: (roasters.data ?? []).flatMap(roaster => roaster.address.slug ? [{ id: roaster.address.slug, name: roaster.name ?? 'Обжарщик', photoUrl: roaster.coverPhoto ? getPhotoUrl(roaster.coverPhoto, 'thumbnail') : roaster.photoUrl }] : []),
     brewMethods: catalogs.data?.methods ?? [],
     colors: getThemeColors(theme), dark: theme === 'dark', canLocate: typeof navigator !== 'undefined' && !!navigator.geolocation && deviceLocation.data !== null,
-    onApplyFilters: (values: import('./ShopFilterPanel').AppliedFilters) => patch({ equipments: values.equipments, beans: values.beans, roasters: values.roasters, brewMethods: values.brewMethods,
+    onApplyFilters: (values: import('./ShopFilterPanel').AppliedFilters) => patch({ coffeeWave: values.coffeeWave, equipments: values.equipments, beans: values.beans, roasters: values.roasters, brewMethods: values.brewMethods,
       priceRange: values.priceRange?.toLowerCase() as ShopFilters['priceRange'], type: values.coffeeFocus?.replace('_', '-') as ShopFilters['type'] }),
     resultCount, onClose,
   };

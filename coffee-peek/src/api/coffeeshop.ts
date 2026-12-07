@@ -11,6 +11,7 @@ import { logger } from '../utils/logger';
 import { normalizeCheckInDto } from './core/checkInNormalize';
 import type { ShopMenuDto } from './menu';
 import { queryClient } from '../lib/queryClient';
+import { normalizeCoffeeWave, type CoffeeWave } from '../utils/coffeeWave';
 
 // ==================== UI models ====================
 // Public entity id/cityId and filter *Ids fields contain server-provided slugs.
@@ -68,6 +69,7 @@ export function getPhotoUrl(
 }
 
 export interface CoffeeShop {
+  coffeeWave?: CoffeeWave | null;
   isFavorite?: boolean | null;
   publicAddress?: PublicAddress;
   canonicalPath?: string;
@@ -115,6 +117,7 @@ export interface CoffeeShop {
 export type CoffeeShopType = 'Specialty' | 'CoffeeBar' | 'Cafe';
 
 export interface MapShop {
+  coffeeWave?: CoffeeWave | null;
   publicAddress?: PublicAddress;
   canonicalPath?: string;
   id: string;
@@ -175,6 +178,7 @@ export interface ShopTagDto {
 }
 
 export interface DetailedCoffeeShop {
+  coffeeWave?: CoffeeWave | null;
   isFavorite?: boolean | null;
   publicAddress?: PublicAddress;
   canonicalPath?: string;
@@ -220,6 +224,7 @@ export interface DetailedCoffeeShop {
 }
 
 export interface CoffeeShopFilters {
+  coffeeWave?: CoffeeWave;
   cityId?: string;
   equipmentIds?: string[];
   coffeeBeanIds?: string[];
@@ -492,6 +497,7 @@ export type MapSearchResponseData = {
     longitude: string | number;
     title: string | null;
     type: number | string | null;
+    coffeeWave?: CoffeeWave | null;
     primaryZone: PublicAddress | null;
   }>;
   clusters?: Array<{
@@ -539,6 +545,7 @@ function normalizeMapSearch(data: MapSearchResponseData): MapSearchData {
       longitude,
       title: typeof shop.title === 'string' && shop.title.trim() ? shop.title : 'Кофейня',
       type: typeof shop.type === 'number' || typeof shop.type === 'string' ? shop.type as CoffeeShopType | number : null,
+      coffeeWave: normalizeCoffeeWave(shop.coffeeWave),
       primaryZoneId: shop.primaryZone?.slug ?? null,
     }];
   });
@@ -596,17 +603,18 @@ export async function getMapSearch(
   bounds: MapViewportBounds,
   zoom: number,
   signal?: AbortSignal,
+  coffeeWave?: CoffeeWave,
 ): Promise<ApiResponse<MapSearchData>> {
   signal?.throwIfAborted();
   const mapZoom = Math.max(0, Math.min(22, Math.round(zoom)));
   const requests = splitMapBounds(bounds).map((part) =>
     queryClient.fetchQuery({
-      queryKey: ['map', 'viewport', part, mapZoom],
+      queryKey: ['map', 'viewport', part, mapZoom, ...(coffeeWave === undefined ? [] : [coffeeWave])],
       staleTime: 30 * 60_000,
       gcTime: 30 * 60_000,
       retry: false,
       queryFn: ({ signal: cacheSignal }) => httpClient.get<MapSearchResponseData>(API_ENDPOINTS.MAP.BASE, {
-        params: { ...part, zoom: mapZoom },
+        params: { ...part, zoom: mapZoom, ...(coffeeWave === undefined ? {} : { coffeeWave }) },
         requiresAuth: false,
         signal: cacheSignal,
       }),
@@ -638,13 +646,13 @@ export async function getMapSearch(
 const MAP_ZONES_ZOOM = 13;
 
 /** Loads individual shops for the viewport at any zoom, bypassing server-side clustering. */
-export async function getMapShops(bounds: MapViewportBounds, signal?: AbortSignal): Promise<ApiResponse<MapSearchData>> {
-  return getMapSearch(bounds, MAP_ZONES_ZOOM + 1, signal);
+export async function getMapShops(bounds: MapViewportBounds, signal?: AbortSignal, coffeeWave?: CoffeeWave): Promise<ApiResponse<MapSearchData>> {
+  return getMapSearch(bounds, MAP_ZONES_ZOOM + 1, signal, coffeeWave);
 }
 
 /** Loads published zones for the viewport regardless of the current zoom. */
-export async function getMapZones(bounds: MapViewportBounds, signal?: AbortSignal): Promise<MapCoffeeZone[]> {
-  const response = await getMapSearch(bounds, MAP_ZONES_ZOOM, signal);
+export async function getMapZones(bounds: MapViewportBounds, signal?: AbortSignal, coffeeWave?: CoffeeWave): Promise<MapCoffeeZone[]> {
+  const response = await getMapSearch(bounds, MAP_ZONES_ZOOM, signal, coffeeWave);
   return response.data.zones ?? [];
 }
 

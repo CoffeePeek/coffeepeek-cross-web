@@ -31,6 +31,7 @@ export const roasterFiltersSchema = z.object({
 export type RoasterFilters = z.infer<typeof roasterFiltersSchema>;
 export const menuFiltersSchema = z.object({ brew: z.array(z.enum(['espresso', 'filter'])).max(2).optional(), currency, minPrice: price, maxPrice: price, volumeMl: volume }).strict().superRefine(checkPrice);
 export const shopFiltersSchema = z.object({
+  coffeeWave: z.number().int().min(1).max(4).optional(),
   city: z.string().optional(), tags: codes.optional(), roasters: codes.optional(), isOpen: z.boolean().optional(),
   minRating: z.number().min(0).max(5).optional(), isNew: z.boolean().optional(), equipments: codes.optional(), beans: codes.optional(), brewMethods: codes.optional(),
   priceRange: z.enum(['cheap', 'moderate', 'expensive']).optional(), type: z.enum(['specialty', 'coffee-bar', 'cafe']).optional(),

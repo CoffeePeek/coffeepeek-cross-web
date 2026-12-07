@@ -10,6 +10,7 @@ import { apiDayOfWeekToUi, uiDayToDotNetName } from '../utils/dayOfWeek';
 import { schedulesFromUtc, schedulesToUtc } from '../utils/shopForm';
 import type { CheckInKindFields } from '../utils/checkInKind';
 import type { CommonShopListFilters, PublishedShopListFilters, PublishedShopSortKey, ModerationShopSortKey, ShopSortDirection } from './shopListFilters';
+import { parseCoffeeWave, type CoffeeWave } from '../constants/coffeeWave';
 
 // ==================== Types ====================
 
@@ -56,6 +57,7 @@ interface BackendModerationShop {
   address?: string | null;
   addressIsValidated?: boolean;
   description?: string | null;
+  coffeeWave?: CoffeeWave | null;
   /** Enums are serialized as names ("Moderate"); legacy numbers are still accepted. */
   priceRange?: number | string;
   cityId?: string | null;
@@ -189,6 +191,7 @@ export interface AdminCoffeeShop {
   averageRating?: number;
   checkInCount?: number;
   description?: string;
+  coffeeWave?: CoffeeWave | null;
   priceRange?: number;
   photos?: { fileName?: string; storageKey: string; fullUrl: string }[];
   shopContact?: {
@@ -213,6 +216,7 @@ export interface UpdateCoffeeShopRequest {
   name?: string;
   address?: string;
   description?: string;
+  coffeeWave?: CoffeeWave | null;
   priceRange?: number;
   cityId?: string;
   shopContact?: {
@@ -419,6 +423,7 @@ export interface PublishedShop {
   priceRange?: 1 | 2 | 3 | 4;
   description?: string;
   coffeeFocus?: CoffeeFocus;
+  coffeeWave?: CoffeeWave | null;
   tagSlugs?: string[];
   tagIds?: string[];
   photos: PublishedShopPhoto[];
@@ -490,6 +495,7 @@ export interface PublishedShopPhoto {
 export interface UpdatePublishedShopRequest {
   name?: string;
   description?: string | null;
+  coffeeWave?: CoffeeWave | null;
   priceRange?: PriceRangeLevel | number;
   status?: CoffeeShopStatus;
   isNew?: boolean;
@@ -577,6 +583,7 @@ function mapShopToAdmin(shop: BackendModerationShop): AdminCoffeeShop {
     status: mapModerationStatus(shop.moderationStatus),
     publishedShopId: shop.publishedShopId ?? undefined,
     description: shop.description ?? undefined,
+    coffeeWave: parseCoffeeWave(shop.coffeeWave),
     priceRange: parsePriceRange(shop.priceRange),
     photos: shop.shopPhotos?.map((photo) => ({
       fileName: photo.fileName,
@@ -651,6 +658,7 @@ function buildModerationShopBody(shop: BackendModerationShop, updates: UpdateCof
     name: updates.name ?? shop.name,
     address: updates.address ?? shop.address,
     description: updates.description ?? shop.description,
+    coffeeWave: updates.coffeeWave !== undefined ? updates.coffeeWave : shop.coffeeWave,
     // Non-nullable enum on the backend: always resend a value.
     priceRange: updates.priceRange ?? shop.priceRange,
     // Guid?: '' fails to bind; null keeps the stored city (the backend cannot clear it).
@@ -1105,6 +1113,7 @@ export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
     priceRange: parsePriceRange(shop.priceRange ?? shop.PriceRange),
     description: pickString(shop.description, shop.Description),
     coffeeFocus: parseCoffeeFocus(shop.coffeeFocus ?? shop.CoffeeFocus ?? shop.type ?? shop.Type),
+    coffeeWave: parseCoffeeWave(shop.coffeeWave ?? shop.CoffeeWave),
     tagSlugs: Array.isArray(shop.tagSlugs)
       ? (shop.tagSlugs as unknown[]).map(String)
       : Array.isArray(shop.TagSlugs)
@@ -1284,6 +1293,7 @@ export async function updatePublishedShop(
   const body: Record<string, unknown> = {};
   if (data.name !== undefined) body.name = data.name;
   if (data.description !== undefined) body.description = data.description;
+  if (data.coffeeWave !== undefined) body.coffeeWave = data.coffeeWave;
   if (data.priceRange !== undefined) body.priceRange = normalizePriceRange(data.priceRange);
   if (data.status !== undefined) body.status = data.status;
   if (data.isNew !== undefined) body.isNew = data.isNew;

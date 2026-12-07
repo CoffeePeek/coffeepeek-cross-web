@@ -16,6 +16,7 @@ import {
   coffeeShopStatusBadgeVariant,
 } from '../constants/coffeeShopStatus';
 import { FocusBadge } from '../components/import/catalogControls';
+import { coffeeWaveLabel } from '../constants/coffeeWave';
 import { getErrorMessage } from '../utils/errors';
 import { DataTable } from '../components/ui/DataTable';
 import { ShopListFilters } from '../components/shops/ShopListFilters';
@@ -125,6 +126,7 @@ export const PublishedShopsPage: React.FC = () => {
       meta: { headerClassName: 'pl-5', className: 'pl-5' },
     },
     { accessorKey: 'coffeeFocus', header: () => <SortHeader sort="coffeeFocus" {...sortProps}>Фокус</SortHeader>, cell: ({ row }) => <FocusBadge focus={row.original.coffeeFocus} /> },
+    { accessorKey: 'coffeeWave', header: 'Волна', cell: ({ row }) => <span className="whitespace-nowrap text-sm">{coffeeWaveLabel(row.original.coffeeWave)}</span> },
     { accessorKey: 'dataCompletenessScore', header: () => <SortHeader sort="dataCompletenessScore" {...sortProps}>Заполненность</SortHeader>, cell: ({ row }) => <Badge variant="info">{row.original.dataCompletenessScore}%</Badge> },
     { accessorKey: 'status', header: () => <SortHeader sort="status" {...sortProps}>Статус</SortHeader>, cell: ({ row }) => <Badge variant={coffeeShopStatusBadgeVariant(row.original.status)}>{COFFEE_SHOP_STATUS_LABELS[row.original.status]}</Badge> },
     { accessorKey: 'createdAtUtc', header: () => <SortHeader sort="createdAtUtc" {...sortProps}>Создана</SortHeader>, cell: ({ row }) => <span className="text-xs text-text-muted dark:text-stone-400">{new Date(row.original.createdAtUtc).toLocaleDateString('ru')}</span> },

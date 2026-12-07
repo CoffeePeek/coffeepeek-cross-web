@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Filter, LocateFixed } from 'lucide-react';
 import { getShopTags } from '../../api/catalogs';
 import { COFFEE_SHOP_STATUS_OPTIONS } from '../../constants/coffeeShopStatus';
+import { COFFEE_WAVE_OPTIONS } from '../../constants/coffeeWave';
 import { useCatalogs } from '../../hooks/useCatalogs';
 import {
   countShopListFilters, emptyShopListFilters, filtersForMode, shopListFilterSchema,
@@ -25,7 +26,7 @@ interface ShopListFiltersProps {
 
 type Form = UseFormReturn<ShopListFilterValues>;
 type NumericFieldName = 'minCompleteness' | 'minRating' | 'latitude' | 'longitude' | 'radiusKm';
-type ChoiceFieldName = 'cityId' | 'type' | 'status' | 'priceRange' | 'isOpen' | 'isNew' | 'hasPhotos' | 'isHidden' | 'importedFromFile';
+type ChoiceFieldName = 'cityId' | 'type' | 'coffeeWave' | 'status' | 'priceRange' | 'isOpen' | 'isNew' | 'hasPhotos' | 'isHidden' | 'importedFromFile';
 type CatalogFieldName = 'equipmentIds' | 'beanIds' | 'roasterIds' | 'brewMethodIds' | 'tagIds';
 type Option = { id: string; name: string };
 
@@ -122,6 +123,7 @@ function FilterFields({ mode, form }: { mode: ShopListFilterMode; form: Form }) 
           ? <ChoiceField form={form} name="status" label="Рабочий статус" options={[{ value: '', label: 'Любой статус' }, ...COFFEE_SHOP_STATUS_OPTIONS]} />
           : <ChoiceField form={form} name="type" label="Тип заведения" options={[{ value: '', label: 'Любой тип' }, { value: 'Specialty', label: 'Specialty' }, { value: 'CoffeeBar', label: 'Кофейня' }, { value: 'Cafe', label: 'Кафе' }]} />}
         <ChoiceField form={form} name="priceRange" label="Ценовая категория" options={[{ value: '', label: 'Любая цена' }, { value: 'Cheap', label: 'Недорого' }, { value: 'Moderate', label: 'Средняя' }, { value: 'Expensive', label: 'Дорого' }]} />
+        <ChoiceField form={form} name="coffeeWave" label="Кофейная волна" options={[{ value: '', label: 'Все волны' }, ...COFFEE_WAVE_OPTIONS]} />
         <ChoiceField form={form} name="isOpen" label="Открыто сейчас" options={booleanOptions} />
         <ChoiceField form={form} name="isNew" label={mode === 'published' ? 'Пометка «Новая»' : 'Новые за 30 дней'} options={booleanOptions} />
         <ChoiceField form={form} name="hasPhotos" label="Есть фотографии" options={booleanOptions} />

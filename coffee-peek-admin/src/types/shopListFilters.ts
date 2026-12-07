@@ -11,6 +11,7 @@ const ids = z.array(z.string()).max(30, 'Выберите не более 30 в�
 export const shopListFilterSchema = z.object({
   cityId: z.string(),
   type: z.enum(['', 'Specialty', 'CoffeeBar', 'Cafe']),
+  coffeeWave: optionalNumber(1, 4, 'Выберите кофейную волну от 1 до 4.', true),
   status: z.enum(['', 'Active', 'TemporarilyClosed', 'PermanentlyClosed']),
   priceRange: z.enum(['', 'Cheap', 'Moderate', 'Expensive']),
   equipmentIds: ids,
@@ -42,7 +43,7 @@ export type ShopListFilterValues = z.infer<typeof shopListFilterSchema>;
 export type ShopListFilterMode = 'published' | 'moderation';
 
 export const emptyShopListFilters: ShopListFilterValues = {
-  cityId: '', type: '', status: '', priceRange: '', equipmentIds: [], beanIds: [], roasterIds: [], brewMethodIds: [], tagIds: [],
+  cityId: '', type: '', coffeeWave: '', status: '', priceRange: '', equipmentIds: [], beanIds: [], roasterIds: [], brewMethodIds: [], tagIds: [],
   isOpen: '', isNew: '', hasPhotos: '', isHidden: '', importedFromFile: '', minCompleteness: '', minRating: '',
   latitude: '', longitude: '', radiusKm: '', favoritesOnly: false, visitedOnly: false,
 };

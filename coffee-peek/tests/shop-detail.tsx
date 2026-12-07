@@ -11,6 +11,7 @@ import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
 import { AuthenticatedLayout } from '../src/components/layouts/AuthenticatedLayout';
 import CoffeeShopPage from '../src/pages/CoffeeShopPage';
+import { normalizeCoffeeWave } from '../src/utils/coffeeWave';
 import '../index.css';
 
 const params = new URLSearchParams(location.search);
@@ -35,6 +36,7 @@ const checkIns: CheckInDto[] = Array.from({ length: empty ? 0 : 23 }, (_, index)
   visitedAt: new Date(Date.UTC(2026, 11, 3, 10, 0) - index * 3_600_000).toISOString(),
 } as CheckInDto));
 const shop: DetailedCoffeeShop = {
+  coffeeWave: empty ? null : normalizeCoffeeWave(Number(params.get('wave') ?? 3)),
   id: 'fixture-shop', cityId: 'minsk', publicAddress: { slug: 'fixture-shop', canonicalPath: '/coffee-shops/fixture-shop', revision: 1, isAlias: false },
   name: long ? 'Кофейня «Тёплый круг» — место для очень долгих разговоров и замечательного кофе в самом сердце Минска' : 'Кофейня «Тёплый круг»',
   description: empty ? undefined : 'Небольшая кофейня в тихом минском дворике. Готовим спешелти кофе, печём десерты и рады гостям с собаками.\n\nЗдесь можно встретиться с друзьями, спокойно поработать или выбрать зерно домой. Бариста помогут найти новый любимый вкус. '.repeat(long ? 5 : 2),

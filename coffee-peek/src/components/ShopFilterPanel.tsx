@@ -10,6 +10,7 @@ import { AppIcon } from './icons';
 import { RemovableChip } from './RemovableChip';
 import { PriceRangeSlider } from './PriceRangeSlider';
 import { PRICE_FILTER_OPTIONS, toPriceFilterLevel } from '../utils/priceRange';
+import { COFFEE_WAVES, getCoffeeWaveLabel, type CoffeeWave } from '../utils/coffeeWave';
 
 const LIST_PREVIEW = 6;
 
@@ -45,6 +46,7 @@ const FOCUS_OPTIONS = [
 ];
 
 export interface AppliedFilters {
+  coffeeWave?: CoffeeWave;
   priceRange?: string;
   coffeeFocus?: string;
   equipments: string[];
@@ -219,6 +221,7 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
   const textPrimary = dark ? '#fff' : '#1C1917';
 
   const applied: AppliedFilters = {
+    coffeeWave: filters.coffeeWave,
     priceRange: filters.priceRange,
     coffeeFocus: filters.coffeeFocus,
     equipments: selectedEquipments,
@@ -230,7 +233,7 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
   const patch = (next: Partial<AppliedFilters>) => onApplyFilters({ ...applied, ...next });
 
   const hasApplied = selectedEquipments.length > 0 || selectedBeans.length > 0 ||
-    selectedRoasters.length > 0 || selectedBrewMethods.length > 0 || !!filters.priceRange;
+    selectedRoasters.length > 0 || selectedBrewMethods.length > 0 || !!filters.priceRange || !!filters.coffeeWave;
 
   const chipBase: React.CSSProperties = {
     display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -251,6 +254,7 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
   });
 
   const current = {
+    coffeeWave: filters.coffeeWave,
     priceRange: filters.priceRange,
     coffeeFocus: filters.coffeeFocus,
     equipments: selectedEquipments,
@@ -326,6 +330,7 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
             {appliedTags.map((tag) => (
               <AppliedChip key={tag.id} label={tag.name} gold={gold} onRemove={() => onTagToggle(tag.id)} />
             ))}
+            {current.coffeeWave && <AppliedChip label={getCoffeeWaveLabel(current.coffeeWave)!} gold={gold} onRemove={() => patch({ coffeeWave: undefined })} />}
             {current.priceRange && (
               <AppliedChip
                 label={
@@ -356,7 +361,7 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
               type="button"
               onClick={() => {
                 appliedTags.forEach((tag) => onTagToggle(tag.id));
-                onApplyFilters({ priceRange: undefined, coffeeFocus: undefined, equipments: [], beans: [], roasters: [], brewMethods: [] });
+                onApplyFilters({ coffeeWave: undefined, priceRange: undefined, coffeeFocus: undefined, equipments: [], beans: [], roasters: [], brewMethods: [] });
               }}
               style={{ minHeight: 44, padding: '0 10px', background: 'transparent', color: muted, border: 'none', borderRadius: 999, fontFamily: '"Manrope"', fontSize: 11, cursor: 'pointer' }}
             >
@@ -413,6 +418,12 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
         />
       </FilterAccordion>
 
+      <FilterAccordion title="Кофейная волна" count={filters.coffeeWave ? 1 : 0} defaultOpen={!!filters.coffeeWave} {...accordionProps}>
+        <OptionRow label="Любая волна" checked={filters.coffeeWave === undefined} onClick={() => patch({ coffeeWave: undefined })} gold={gold} textPrimary={textPrimary} />
+        {COFFEE_WAVES.map(wave => <OptionRow key={wave} label={getCoffeeWaveLabel(wave)} checked={filters.coffeeWave === wave}
+          onClick={() => patch({ coffeeWave: filters.coffeeWave === wave ? undefined : wave })} gold={gold} textPrimary={textPrimary} />)}
+      </FilterAccordion>
+
       {equipments.length > 0 && (
         <FilterAccordion title="Оборудование" count={selectedEquipments.length} defaultOpen={selectedEquipments.length > 0} {...accordionProps}>
           <ExpandableOptions
@@ -466,7 +477,7 @@ const ShopFilterPanel: React.FC<ShopFilterPanelProps> = ({
         {hasApplied && (
           <button
             type="button"
-            onClick={() => onApplyFilters({ priceRange: undefined, coffeeFocus: undefined, equipments: [], beans: [], roasters: [], brewMethods: [] })}
+            onClick={() => onApplyFilters({ coffeeWave: undefined, priceRange: undefined, coffeeFocus: undefined, equipments: [], beans: [], roasters: [], brewMethods: [] })}
             style={{
               width: '100%', height: 44, borderRadius: 12, border: `1px solid ${borderColor}`,
               background: 'transparent', color: muted, cursor: 'pointer',

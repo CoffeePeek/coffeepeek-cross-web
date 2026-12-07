@@ -39,6 +39,7 @@ import {
   coffeeShopStatusBadgeVariant,
 } from '../constants/coffeeShopStatus';
 import { parsePriceRange } from '../constants/priceRange';
+import { COFFEE_WAVE_FORM_VALUES, COFFEE_WAVE_OPTIONS, coffeeWaveFromSelect } from '../constants/coffeeWave';
 import { CATALOG_TAG_OPTIONS, catalogTagLabel, CoffeeFocus } from '../constants/catalogIngest';
 import { CatalogTagChips, CoffeeFocusPicker, FocusBadge } from '../components/import/catalogControls';
 import { MenuEditor } from '../components/menu/MenuEditor';
@@ -65,6 +66,7 @@ const MAX_SHOP_TAGS = 20;
 const schema = z.object({
   name: z.string().min(1, 'Обязательное поле'),
   description: z.string().optional(),
+  coffeeWave: z.enum(COFFEE_WAVE_FORM_VALUES),
   priceRange: z.coerce.number<number>().min(1).max(4),
   status: z.enum(['Active', 'TemporarilyClosed', 'PermanentlyClosed']),
   isNew: z.boolean(),
@@ -174,7 +176,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { priceRange: 2, status: 'Active', isNew: false },
+    defaultValues: { priceRange: 2, status: 'Active', isNew: false, coffeeWave: '' },
     shouldFocusError: false,
   });
 
@@ -185,6 +187,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     reset({
       name: shop.name,
       description: shop.description ?? '',
+      coffeeWave: String(shop.coffeeWave ?? '') as FormData['coffeeWave'],
       priceRange: parsePriceRange(shop.priceRange) ?? 2,
       status: shop.status,
       isNew: shop.isNew,
@@ -220,6 +223,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       updatePublishedShop(id!, {
         name: data.name,
         description: data.description ?? null,
+        coffeeWave: coffeeWaveFromSelect(data.coffeeWave),
         priceRange: data.priceRange,
         status: data.status,
         isNew: data.isNew,
@@ -465,6 +469,13 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
                 <div className="sm:col-span-2">
                   <label htmlFor={fieldId('description')} className={fieldLabel}>Описание</label>
                   <Textarea {...register('description')} {...fieldAccessibility('description')} rows={3} className="min-h-20 resize-y" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor={fieldId('coffeeWave')} className={fieldLabel}>Кофейная волна</label>
+                  <NativeSelect {...register('coffeeWave')} {...fieldAccessibility('coffeeWave')}>
+                    <option value="">Не указана</option>
+                    {COFFEE_WAVE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </NativeSelect>{fieldError('coffeeWave')}
                 </div>
                 <fieldset className="min-w-0 sm:col-span-2">
                   <legend className={fieldLabel}>Капучино, BYN</legend>

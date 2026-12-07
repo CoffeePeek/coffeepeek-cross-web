@@ -95,6 +95,17 @@ test('missing public content stays absent and unknown rating is not rendered as 
   expect(html).not.toContain('Фотографии кофейни');
 });
 
+test.each([1, 2, 3, 4] as const)('public cafe displays the assigned coffee wave %s', coffeeWave => {
+  const html = render({ ...baseShop, coffeeWave });
+  expect(html).toContain(`class="shop-wave-badge">${coffeeWave}-я волна</span>`);
+});
+
+test.each([null, undefined, 0, 5, 2.5, '3'])('public cafe hides unknown or invalid coffee wave %s', coffeeWave => {
+  const html = render({ ...baseShop, coffeeWave } as DetailedCoffeeShop);
+  expect(html).not.toContain('shop-wave-badge');
+  expect(html).toContain('Новая кофейня');
+});
+
 test('desktop groups practical information into one sidebar without duplicating public actions', () => {
   jest.mocked(useDesktopShopLayout).mockReturnValue(true);
   const html = render();

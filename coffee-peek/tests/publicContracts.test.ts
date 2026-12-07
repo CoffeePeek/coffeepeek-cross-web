@@ -16,6 +16,7 @@ import { sendCoffeeShopToModeration, sendRoasterToModeration } from '../src/api/
 import { createShopChangeRequest } from '../src/api/shopChangeRequests';
 import { httpClient } from '../src/api/core/httpClient';
 import { queryClient } from '../src/lib/queryClient';
+import { searchShops } from '../src/api/discovery';
 const address = { slug: 'coffee', canonicalPath: '/coffee-shops/server-path', revision: 3, isAlias: false };
 const author = { ...address, slug: 'petr', canonicalPath: '/users/petr' };
 beforeEach(() => { jest.clearAllMocks(); queryClient.clear(); });
@@ -120,6 +121,33 @@ test('map grouping follows camera zoom, shares rounded zooms and preserves serve
   expect(result.data).toMatchObject({ shops: [], clusters: [{ id: 'server-group', count: 125,
     latitude: 53, longitude: 27, bounds: { minLatitude: 52.9, minLongitude: 26.9, maxLatitude: 53.1, maxLongitude: 27.1 } }], isTruncated: true });
   await getMapShops(bounds);
+  expect(httpClient.get).toHaveBeenLastCalledWith('/api/Map', expect.objectContaining({ params: { ...bounds, zoom: 14 } }));
+});
+
+test('coffee wave filters reach server search with pagination and preserve nullable classifications', async () => {
+  const data = { items: [{ address, coffeeWave: 3 }, { address: author, coffeeWave: null }], totalItems: 40, totalPages: 4, currentPage: 2, pageSize: 10 };
+  jest.mocked(httpClient.post).mockResolvedValue({ data } as never);
+  const request = { filters: { city: 'minsk', coffeeWave: 3 }, page: 2, pageSize: 10 };
+  const signal = new AbortController().signal;
+  expect(await searchShops(request, signal)).toEqual(data);
+  expect(httpClient.post).toHaveBeenLastCalledWith('/api/v1/coffee-shops/search', request, { requiresAuth: false, signal });
+});
+
+test('map coffee wave is sent to the server and cached separately from other waves and all shops', async () => {
+  const bounds = { minLat: 52, maxLat: 54, minLon: 26, maxLon: 28 };
+  jest.mocked(httpClient.get).mockResolvedValue({ data: {
+    shops: [{ address, latitude: 53, longitude: 27, title: 'Coffee', type: 'Specialty', coffeeWave: 3 }],
+  } } as never);
+  const result = await getMapSearch(bounds, 14, undefined, 3);
+  expect(result.data.shops[0].coffeeWave).toBe(3);
+  expect(httpClient.get).toHaveBeenLastCalledWith('/api/Map', expect.objectContaining({ params: { ...bounds, zoom: 14, coffeeWave: 3 } }));
+  await getMapSearch(bounds, 14, undefined, 3);
+  expect(httpClient.get).toHaveBeenCalledTimes(1);
+  await getMapSearch(bounds, 14, undefined, 2);
+  expect(httpClient.get).toHaveBeenCalledTimes(2);
+  expect(httpClient.get).toHaveBeenLastCalledWith('/api/Map', expect.objectContaining({ params: { ...bounds, zoom: 14, coffeeWave: 2 } }));
+  await getMapSearch(bounds, 14);
+  expect(httpClient.get).toHaveBeenCalledTimes(3);
   expect(httpClient.get).toHaveBeenLastCalledWith('/api/Map', expect.objectContaining({ params: { ...bounds, zoom: 14 } }));
 });
 

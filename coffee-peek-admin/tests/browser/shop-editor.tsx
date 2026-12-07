@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { PublishedShopEditPage } from '../../src/pages/PublishedShopEditPage';
+import { ShopEditPage } from '../../src/pages/ShopEditPage';
 import { ThemeProvider } from '../../src/contexts/ThemeContext';
 import { UserProvider } from '../../src/contexts/UserContext';
 import { ToastProvider } from '../../src/contexts/ToastContext';
@@ -34,6 +35,7 @@ let shop = {
   id: shopId, name: 'Кофейня у парка', slug: 'coffee-by-the-park',
   description: 'Небольшая кофейня со спешелти зерном, фильтром и завтраками. Тихое место рядом с парком.',
   status: 'Active', coffeeFocus: 'Specialty', priceRange: 'Moderate', isNew: false,
+  coffeeWave: 3 as number | null,
   isHidden: false, dataCompletenessScore: 85, ownerUserId: uuid(900), moderationId: sourceId,
   createdAtUtc: '2026-11-25T10:00:00Z', updatedAtUtc: '2026-12-01T10:00:00Z',
   location: { cityId: uuid(1), address: 'Минск, Парковая улица, 10', latitude: 53.9, longitude: 27.56 },
@@ -46,9 +48,10 @@ let shop = {
   equipmentIds: [uuid(11)], beanIds: [uuid(21)], roasterIds: [uuid(31)], brewMethodIds: [uuid(41), uuid(42)],
   tagIds: [uuid(51), uuid(52)], tags: catalogs.tags.slice(0, 2), photos: [photo(301, 'interior.png'), photo(302, 'coffee.png'), photo(303, 'terrace.png')],
 };
-const source = {
+let source = {
   id: sourceId, name: 'Кофейня у парка', address: 'Минск, Парковая улица, 10', cityId: uuid(1),
-  description: 'Исходная заявка от представителя кофейни.', moderationStatus: 'Approved',
+  description: 'Исходная заявка от представителя кофейни.', moderationStatus: params.has('moderation') ? 'Pending' : 'Approved',
+  coffeeWave: 3 as number | null,
   publishedShopId: shopId, userId: uuid(900), addressIsValidated: true, priceRange: 'Moderate',
   createdAtUtc: '2026-11-20T10:00:00Z', photos: shop.photos, shopPhotos: shop.photos,
   schedules: [], shopContact: null, menu: null,
@@ -67,7 +70,7 @@ const requests: FixtureRequest[] = [];
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
 const fixture = {
   requests, failNextSave: false, failMenuGet: params.has('menuError'),
-  refetch: () => client.invalidateQueries({ queryKey: ['admin', 'published-shop', shopId] }),
+  refetch: () => client.invalidateQueries({ queryKey: ['admin', params.has('moderation') ? 'shop' : 'published-shop', params.has('moderation') ? sourceId : shopId] }),
   refetchMenu: () => client.invalidateQueries({ queryKey: ['admin', 'published-shop-menu', shopId] }),
 };
 declare global { interface Window { __shopEditorFixture: typeof fixture } }
@@ -118,6 +121,7 @@ window.fetch = async (input, init) => {
   }
   if (path.startsWith(`${base}/menu/`) || path === `${base}/photos`) return json(shop);
   if (path === `/api/moderationshops/${sourceId}`) return json(source);
+  if (path === '/api/moderationshops' && method === 'PUT') { source = { ...source, ...body }; return json(source); }
   if (path.startsWith('/api/photos/')) return json((body ?? []).map((item: { fileName: string }, index: number) => ({ photoId: uuid(600 + index), storageKey: `fixture/${item.fileName}`, uploadUrl: `${location.origin}/fixture-upload/${index}` })));
   if (path.startsWith('/fixture-upload/')) return new Response(null, { status: 204 });
   const lookup: Record<string, unknown> = {
@@ -135,7 +139,7 @@ localStorage.removeItem(LOGGED_OUT_KEY);
 TokenManager.clearTokens();
 if (params.get('theme') === 'dark' || params.get('theme') === 'light') localStorage.setItem('admin_theme', params.get('theme')!);
 
-function Editor() { return <><output hidden data-testid="fixture-requests">{JSON.stringify(requests)}</output><PublishedShopEditPage id={shopId} /></>; }
+function Editor() { return <><output hidden data-testid="fixture-requests">{JSON.stringify(requests)}</output>{params.has('moderation') ? <ShopEditPage id={sourceId} /> : <PublishedShopEditPage id={shopId} />}</>; }
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}><ThemeProvider><UserProvider><ToastProvider>

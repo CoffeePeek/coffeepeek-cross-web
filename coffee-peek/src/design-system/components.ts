@@ -312,6 +312,7 @@ export const shopDetail = {
   heroHeight: { mobile: 340, tablet: 420, desktop: 380, wideDesktop: 420 },
   heroRadius: { mobile: 24, desktop: 28 },
   heroTitleSize: { mobile: 28, desktop: 32, wideDesktop: 36 },
+  waveBadge: { fontSize: 11, radius: 6, paddingVertical: 2, paddingHorizontal: 7 },
   cardRadius: 24,
   statRadius: 16,
   minimumTouchTarget: 44,

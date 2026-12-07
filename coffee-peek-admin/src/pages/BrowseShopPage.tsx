@@ -6,6 +6,7 @@ import { getBrowseCoffeeShopBySlug } from '../api/coffeeShops';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
+import { coffeeWaveLabel } from '../constants/coffeeWave';
 
 const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -77,6 +78,7 @@ export const BrowseShopPage: React.FC = () => {
         <div className="p-5 space-y-4">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">{shop.name}</h2>
+            {shop.coffeeWave != null && <p className="mt-1 text-sm text-text-muted dark:text-stone-400">{coffeeWaveLabel(shop.coffeeWave)}</p>}
             {shop.cityName && (
               <p className="text-sm text-text-muted dark:text-stone-400 mt-1">{shop.cityName}</p>
             )}

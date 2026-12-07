@@ -23,6 +23,7 @@ import { ShopListFilters } from '../components/shops/ShopListFilters';
 import { ShopListSort } from '../components/shops/ShopListSort';
 import { moderationShopSortKeys, type ModerationShopSortKey, type ShopSortDirection } from '../api/shopListFilters';
 import { emptyShopListFilters } from '../types/shopListFilters';
+import { coffeeWaveLabel } from '../constants/coffeeWave';
 import { readShopListFilters, writeShopListFilters, shopListApiFilters, shopListPage, shopListSort, shopListDirection } from '../utils/shopListSearch';
 
 const PAGE_SIZE = 15;
@@ -150,6 +151,7 @@ export const ShopsModerationPage: React.FC = () => {
       meta: { className: 'max-w-[200px]' },
     },
     { id: 'address', header: () => <SortButton label="Адрес" column="address" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.address}</span>, meta: { className: 'max-w-[220px]' } },
+    { id: 'coffeeWave', header: 'Волна', cell: ({ row }) => <span className="whitespace-nowrap">{coffeeWaveLabel(row.original.coffeeWave)}</span> },
     { id: 'description', header: () => <SortButton label="Описание" column="description" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.description || '—'}</span>, meta: { className: 'max-w-[260px]' } },
     { id: 'completeness', header: () => <SortButton label="Заполненность" column="dataCompletenessScore" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant="info">{row.original.dataCompletenessScore}%</Badge> },
     { id: 'status', header: () => <SortButton label="Статус" column="status" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant={statusToBadgeVariant(row.original.status)}>{statusLabels[row.original.status]}</Badge> },

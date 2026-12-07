@@ -78,6 +78,27 @@ test.each(['published', 'moderation'] as const)('%s preserves the server result 
   } finally { await view.close(); }
 });
 
+test.each(['published', 'moderation'] as const)('%s wave choices filter the complete server list and survive pagination', async kind => {
+  const view = await mount(`/${kind === 'published' ? 'published-shops' : 'shops'}?page=2&coffeeWave=2`, kind);
+  try {
+    expect(request(kind)).toMatchObject({ page: 2, coffeeWave: 2 });
+    await view.openFilters();
+    const field = document.querySelector<HTMLSelectElement>('select[name="coffeeWave"]')!;
+    expect(field.labels?.[0]?.textContent).toContain('Кофейная волна');
+    expect(field.value).toBe('2');
+    await view.change(field, '3');
+    await view.apply();
+    expect(request(kind)).toMatchObject({ page: 1, coffeeWave: 3 });
+    await view.click(document.querySelector<HTMLButtonElement>('[aria-label="Следующая страница"]')!);
+    expect(request(kind)).toMatchObject({ page: 2, coffeeWave: 3 });
+    await view.openFilters();
+    await view.change(document.querySelector<HTMLSelectElement>('select[name="coffeeWave"]')!, '');
+    await view.apply();
+    expect(request(kind)?.coffeeWave).toBeUndefined();
+    expect(request(kind)?.page).toBe(1);
+  } finally { await view.close(); }
+});
+
 test.each([
   ['published', 'Пометка «Новая»', 'Новые за 30 дней'],
   ['moderation', 'Новые за 30 дней', 'Пометка «Новая»'],
