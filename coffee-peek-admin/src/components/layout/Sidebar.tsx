@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppWindow, BookOpen, ChevronDown, ChevronLeft, CircleGauge, Coffee,
-  Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Trophy, Upload, UserRound, Users, X,
+  Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Upload, UserRound, Users, X,
 } from 'lucide-react';
 import { getImportStats } from '../../api/import';
 import { useUser } from '../../contexts/UserContext';
@@ -65,7 +65,6 @@ const NAV_SECTIONS: NavSection[] = [
     { path: '/users', label: 'Пользователи', icon: Users, moderatorOnly: true },
     { path: '/ownership-claims', label: 'Заявки на владение', icon: Users, adminOnly: true },
     { path: '/ownership-changes', label: 'История доступа', icon: History, adminOnly: true },
-    { path: '/leaderboard', label: 'Рейтинг активности', icon: Trophy, moderatorOnly: true },
   ] },
   { id: 'system', label: 'Система', collapsible: true, items: [
     { path: '/acquisition', label: 'Источники и ссылки', icon: Link, adminOnly: true },

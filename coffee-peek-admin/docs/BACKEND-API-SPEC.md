@@ -68,13 +68,22 @@ Retention Dn — уникальные пользователи с входом/�
 как «Данные недоступны», не как нулевая статистика. Переключатель 7/30/90 дней
 меняет только графики динамики, а не retention или охват за всё время.
 
-## Рейтинг активности (backend PR #362)
+## Статистика пользователей — 8 декабря 2026
 
-Экран `/leaderboard` доступен Admin и Moderator. GET `/api/v1/leaderboard` принимает `period=week|month`, `date=YYYY-MM-DD` (день внутри периода, годы 2000–2100), `page` (1–10000), `pageSize` (1–100). Ответ `data`: `{period,startsOn,endsOnExclusive,timeZone,items,totalCount,page,pageSize,me}`. Периоды календарные, неделя с понедельника, Europe/Minsk. Строка: `{rank,authorId,username,avatarUrl,address?,points,additions,edits,checkIns}`. Места и баллы берутся с сервера, одинаковые баллы дают места 1, 1, 3. Admin/Moderator, удалённые и заблокированные аккаунты исключает сервер. Чтение без кеша.
+Раздел «Пользователи» показывает отдельные показатели за всё время, календарную неделю или календарный месяц. Неделя начинается в понедельник; границы периодов рассчитываются в `Europe/Minsk`. Рейтинг активности, баллы, места и географическое подтверждение для зачёта чекинов удалены.
 
-DTO модерации чекина содержит `leaderboardGeoStatus`, `shopDistanceMeters`, `locationAccuracyMeters`, `locationCapturedAtUtc`, `leaderboardOverride: boolean|null`, `leaderboardReason`. `WithinRange` означает успешную геопроверку; остальные результаты: `OutsideRadius`, `MissingLocation`, `InvalidLocation`, `MissingShopLocation`, `InaccurateLocation`, `StaleLocation`. Геопроверка не означает фактического зачёта: он требует публичного одобренного чекина в кофейне. DTO модерации не содержит текущую видимость.
+`GET /api/admin/users` сохраняет параметры `page`, `pageSize`, `search`, `role`, `activity` и добавляет:
 
-PUT `/api/v1/moderation/check-ins` сохраняет ручное решение через `countsForLeaderboard` и `leaderboardReason` (trim, 1–1000 символов), только Admin. При изменении зачёта текущий `moderationStatus` и `rejectReason` сохраняются; обычное approve/reject не отправляет поля рейтинга. Новая ревизия содержимого сбрасывает ручное решение на сервере. Аудит возвращает действия `LeaderboardIncluded` / `LeaderboardExcluded` (числовые значения 3 / 4), автора в `moderatorUserId`, время в `createdAtUtc`, причину в `comment`. Тип чекина в API аудита — `Review` (1); адаптер преобразует его в UI-тип `CheckIn` и обратно для фильтра.
+- `period=all|week|month` — по умолчанию `all`.
+- `date=YYYY-MM-DD` — необязательный день внутри календарного периода.
+- `sortBy=createdAtUtc|homeCheckIns|shopCheckIns|addedShops|addedRoasters|edits` — по умолчанию `createdAtUtc`.
+- `sortDirection=asc|desc` — по умолчанию `desc`.
+
+Каждая строка содержит `activity: {homeCheckIns,shopCheckIns,addedShops,addedRoasters,edits}`. Ответ также передаёт границы периода и время среза. Фильтры и сортировка применяются ко всем подходящим пользователям до пагинации, с устойчивым дополнительным ключом ID. Пользователи без действий сохраняются в выдаче с нулевыми показателями. Ошибка сервиса статистики возвращается как ошибка, а не как набор нулей.
+
+Домашние чекины и посещения кофеен считаются по серверной дате создания `CreatedAtUtc` среди неудалённых записей независимо от приватности, состояния модерации и прежнего геозачёта. Это статистика создания чекинов: редактируемые дата посещения и дата домашнего приготовления не меняют период счётчика. Добавления кофеен и обжарщиков относятся к дате создания опубликованной записи. Авторство обжарщика определяется отдельной уникальной записью о вкладе; её позднее зачисление или восстановление не переносит старую публикацию в текущую неделю или месяц. Правки — применённые предложения изменений кофеен, считаются один раз и относятся к автору предложения, а не к модератору.
+
+Данные доступны в административном списке Admin и Moderator. Личные домашние чекины не добавляются в публичные ленты этим изменением. Обычная модерация публикаций и лайки `helpful` работают отдельно. Старый `/api/v1/leaderboard` и ручные решения `countsForLeaderboard`/`leaderboardReason` больше не являются действующим API. Исторические записи аудита сохраняются для чтения.
 
 ## Транспорт и авторизация
 
@@ -166,12 +175,12 @@ Policy `Moderator` включает Moderator и Admin. Policy `Admin` разр�
 
 ### Доступ к дашборду и пользователям
 
-Контракт полей перепроверен 2026-10-29 по актуальной основной ветке backend:
+Контракты списка пользователей и статистики:
 [AdminUserResponse](https://github.com/CoffeePeek/coffeepeek-backend/blob/main/CoffeePeek.Account.Application/Features/Admin/Users/AdminUserResponse.cs),
 [GetAdminUsersHandler](https://github.com/CoffeePeek/coffeepeek-backend/blob/main/CoffeePeek.Account.Application/Features/Admin/Users/GetAdminUsersHandler.cs) и
 [GetAdminUsersStatsResponse](https://github.com/CoffeePeek/coffeepeek-backend/blob/main/CoffeePeek.Account.Application/Features/Admin/Users/GetAdminUsersStatsResponse.cs).
 
-GET `/api/admin/users` возвращает `data: {items,totalItems,totalPages,currentPage,pageSize}`. Поля записи: `id`, `userName`, `email`, `createdAtUtc`, `about` (nullable), `avatarUrl` (nullable), `checkInCount`, `addedShopsCount`, `roles`, `isBlocked`, `lastActiveAtUtc` (nullable). `lastActiveAtUtc` — время последнего входа или обновления сессии по истории выдачи refresh-токенов, включая истёкшие и отозванные. При отсутствии истории возвращается `null`. `isBlocked` вычисляется как `IsBlocked || IsSoftDelete`, поэтому список не позволяет отличить блокировку от мягкого удаления. «Доступен» в списке означает отсутствие этого флага; время последней активности отображается отдельно.
+GET `/api/admin/users` возвращает `data: {items,totalItems,totalPages,currentPage,pageSize,activityPeriod}`. Поля записи: `id`, `userName`, `email`, `createdAtUtc`, `about` (nullable), `avatarUrl` (nullable), `checkInCount`, `addedShopsCount`, `roles`, `isBlocked`, `lastActiveAtUtc` (nullable), `activity` с показателями выбранного периода (см. раздел «Статистика пользователей» выше). `lastActiveAtUtc` — время последнего входа или обновления сессии по истории выдачи refresh-токенов, включая истёкшие и отозванные. При отсутствии истории возвращается `null`. `isBlocked` вычисляется как `IsBlocked || IsSoftDelete`, поэтому список не позволяет отличить блокировку от мягкого удаления. «Доступен» в списке означает отсутствие этого флага; время последней активности отображается отдельно.
 
 Опциональный параметр `activity` принимает `Last24Hours`, `Last7Days`, `Last30Days`, `OlderThan30Days` или `Unknown`. Периоды отсчитываются от текущего серверного времени. `Unknown` выбирает записи без истории сессий. Сервер объединяет фильтр с `search` и `role` до подсчёта количества записей и пагинации.
 

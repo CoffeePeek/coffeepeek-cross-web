@@ -228,10 +228,10 @@ test('moderator opens the users route, searches, filters and paginates without a
   expect(document.querySelector('ul[aria-label="Пользователи"] [aria-label^="Действия:"]')).toBeNull();
   await act(async () => (document.querySelector('[aria-label="Следующая страница"]') as HTMLButtonElement).click());
   await settle();
-  expect(api.getAdminUsers).toHaveBeenLastCalledWith({ page: 2, pageSize: 20, search: undefined, role: undefined });
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, pageSize: 20, search: undefined, role: undefined }));
   await act(async () => button('Admin', document.querySelector('main')!).click());
   await settle();
-  expect(api.getAdminUsers).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: undefined, role: 'Admin' });
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 20, search: undefined, role: 'Admin' }));
   await act(async () => {
     const input = document.querySelector('input[placeholder="Email или имя"]')!;
     Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!.call(input, 'coffee');
@@ -239,7 +239,7 @@ test('moderator opens the users route, searches, filters and paginates without a
   });
   await act(async () => document.querySelector('form')!.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })));
   await settle();
-  expect(api.getAdminUsers).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: 'coffee', role: 'Admin' });
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 20, search: 'coffee', role: 'Admin' }));
   await act(async () => (document.querySelector('[aria-label="Профиль: Coffee Lover"]') as HTMLButtonElement).click());
   const profile = document.querySelector('[role="dialog"]')!;
   expect(profile.textContent).toContain('Профиль пользователя');
@@ -317,4 +317,56 @@ test.each(['Owner', 'User'])('%s cannot open users or load dashboard statistics'
     expect(request).not.toHaveBeenCalled();
   }
   expectNoPrivilegedRequests();
+});
+
+test('user metrics preserve the server order and all list criteria while sorting and changing periods', async () => {
+  const activity = { homeCheckIns: 3, shopCheckIns: 8, addedShops: 2, addedRoasters: 1, edits: 5 };
+  jest.mocked(api.getAdminUsers).mockImplementation(async params => ({ data: {
+    items: [{ ...listedUser, id: 'first', userName: 'First from server', activity: { ...activity, homeCheckIns: 1 } },
+      { ...listedUser, id: 'second', userName: 'Second from server', activity }],
+    totalCount: 41, totalPages: 3, page: params.page, pageSize: 20,
+  } } as never));
+  await mount('/users?page=2&period=week&sortBy=homeCheckIns&sortDirection=asc&role=User&activity=Last7Days&search=coffee');
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, period: 'week', sortBy: 'homeCheckIns', sortDirection: 'asc', role: 'User', activity: 'Last7Days', search: 'coffee' }));
+  expect([...document.querySelectorAll('ul[aria-label="Пользователи"] > li button[aria-label^="Профиль:"]')].map(button => button.textContent)).toEqual(['First from server', 'Second from server']);
+  expect(document.querySelector('[aria-label="Домашние чекины: 1"]')).not.toBeNull();
+  expect(document.querySelector('[aria-label="Добавленные обжарщики: 1"]')).not.toBeNull();
+  const choose = async (label: string, value: string) => {
+    await act(async () => {
+      const field = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+      field.value = value;
+      field.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    });
+    await settle();
+  };
+  for (const sortBy of ['shopCheckIns', 'addedShops', 'addedRoasters', 'edits']) {
+    await choose('Сортировать пользователей по', sortBy);
+    expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, period: 'week', sortBy, sortDirection: 'asc', role: 'User', activity: 'Last7Days', search: 'coffee' }));
+  }
+  await act(async () => (document.querySelector('[aria-label="Следующая страница"]') as HTMLButtonElement).click());
+  await settle();
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, sortBy: 'edits', period: 'week', sortDirection: 'asc' }));
+  await choose('Период действий', 'month');
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sortBy: 'edits', period: 'month', sortDirection: 'asc' }));
+  await choose('Порядок сортировки пользователей', 'desc');
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sortBy: 'edits', period: 'month', sortDirection: 'desc' }));
+  await act(async () => (document.querySelector('[aria-label="Профиль: First from server"]') as HTMLButtonElement).click());
+  expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Текущий месяц');
+  expect(document.querySelector('[role="dialog"] [aria-label="Правки: 5"]')).not.toBeNull();
+  expectNoPrivilegedRequests();
+});
+
+test('old responses show missing activity without presenting cached lifetime totals as period statistics', async () => {
+  await mount('/users?period=week');
+  expect(document.querySelector('main')!.textContent).toContain('Статистика действий недоступна');
+  const stats = document.querySelector('section[aria-label="Статистика: Coffee Lover"]')!;
+  expect([...stats.querySelectorAll('dd')].map(node => node.textContent)).toEqual(['—', '—', '—', '—', '—']);
+});
+
+test('retired leaderboard bookmark redirects to users without a ranking navigation entry', async () => {
+  await mount('/leaderboard');
+  expect(document.querySelector('main h2')!.textContent).toBe('Пользователи');
+  expect(document.querySelector('nav a[href="/leaderboard"]')).toBeNull();
+  expect(document.querySelector('main')!.textContent).not.toContain('балл');
+  expect(api.getAdminUsers).toHaveBeenCalled();
 });

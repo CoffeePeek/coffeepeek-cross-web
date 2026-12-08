@@ -20,7 +20,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/shop-change-requests': 'Правки кофеен',
   '/shops': 'Заявки на кофейни',
   '/check-ins': 'Проверка чекинов',
-  '/leaderboard': 'Рейтинг активности',
   '/check-in-reports': 'Жалобы на чекины',
   '/shop-reports': 'Ошибки в данных',
   '/roasters': 'Заявки на обжарщиков',

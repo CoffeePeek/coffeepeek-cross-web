@@ -183,6 +183,10 @@ test('moderation, reviews and changes send slug fields and preserve empty/null l
   jest.mocked(httpClient.post).mockResolvedValueOnce({ success: true, data: { id: 'check-in-1', visibility: 'Private' } } as never);
   await createCheckIn(checkIn);
   expect(httpClient.post).toHaveBeenLastCalledWith('/api/v1/check-ins', checkIn, { requiresAuth: true });
+  const submitted = jest.mocked(httpClient.post).mock.calls.at(-1)![1];
+  expect(submitted).not.toHaveProperty('location');
+  expect(submitted).not.toHaveProperty('countsForLeaderboard');
+  expect(submitted).not.toHaveProperty('leaderboardStatus');
   const change = { shop: 'coffee', section: 'Tags' as const, payload: { tags: [], roasters: null } };
   await createShopChangeRequest(change);
   expect(httpClient.post).toHaveBeenLastCalledWith('/api/ShopChangeRequests', change);

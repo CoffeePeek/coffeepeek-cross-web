@@ -96,12 +96,6 @@ export interface ModerationCheckIn extends CheckInKindFields {
   moderatedBy: string | null;
   moderatedAt: string | null;
   moderationStatus: ModerationStatus;
-  leaderboardGeoStatus?: string;
-  shopDistanceMeters?: number | null;
-  locationAccuracyMeters?: number | null;
-  locationCapturedAtUtc?: string | null;
-  leaderboardOverride?: boolean | null;
-  leaderboardReason?: string | null;
   photos: PhotoMetadataDto[];
 }
 
@@ -143,6 +137,26 @@ interface ModerationCheckInsPage {
 
 export type UserActivityFilter = 'Last24Hours' | 'Last7Days' | 'Last30Days' | 'OlderThan30Days' | 'Unknown';
 
+export type AdminUserActivityPeriod = 'all' | 'week' | 'month';
+export type AdminUserSortKey = 'createdAtUtc' | 'homeCheckIns' | 'shopCheckIns' | 'addedShops' | 'addedRoasters' | 'edits';
+export interface AdminUserActivity {
+  homeCheckIns: number;
+  shopCheckIns: number;
+  addedShops: number;
+  addedRoasters: number;
+  edits: number;
+}
+export interface AdminUserActivityWindow {
+  period: AdminUserActivityPeriod;
+  startsAtUtc: string | null;
+  endsAtUtc: string | null;
+  timeZone: string;
+  asOfUtc: string;
+}
+export interface AdminUsersPage extends PaginatedResult<AdminUser> {
+  activityPeriod: AdminUserActivityWindow | null;
+}
+
 interface BackendAdminUser {
   id: string;
   userName: string;
@@ -155,6 +169,7 @@ interface BackendAdminUser {
   addedShopsCount: number;
   roles: string[];
   isBlocked: boolean;
+  activity?: unknown;
 }
 
 interface GetAdminUsersResponse {
@@ -163,6 +178,7 @@ interface GetAdminUsersResponse {
   totalPages: number;
   currentPage: number;
   pageSize: number;
+  activityPeriod?: AdminUserActivityWindow | null;
 }
 
 export interface AdminShopSchedule {
@@ -270,6 +286,7 @@ export interface AdminUser {
   checkInCount: number;
   addedShopsCount: number;
   isBlocked: boolean;
+  activity?: AdminUserActivity | null;
 }
 
 export interface UserStats {
@@ -621,7 +638,16 @@ function mapUserToAdmin(user: BackendAdminUser): AdminUser {
     checkInCount: user.checkInCount,
     addedShopsCount: user.addedShopsCount,
     isBlocked: user.isBlocked,
+    activity: parseUserActivity(user.activity),
   };
+}
+
+function parseUserActivity(value: unknown): AdminUserActivity | null {
+  if (!value || typeof value !== 'object') return null;
+  const fields = ['homeCheckIns', 'shopCheckIns', 'addedShops', 'addedRoasters', 'edits'] as const;
+  const raw = value as Record<string, unknown>;
+  if (!fields.every(key => typeof raw[key] === 'number' && Number.isSafeInteger(raw[key]) && raw[key] >= 0)) return null;
+  return Object.fromEntries(fields.map(key => [key, raw[key]])) as unknown as AdminUserActivity;
 }
 
 function toPaginatedResult<T>(
@@ -798,21 +824,6 @@ export async function rejectCheckIn(submissionId: string, data?: ModerationActio
   });
 }
 
-export async function setCheckInLeaderboardDecision(
-  checkIn: ModerationCheckIn, countsForLeaderboard: boolean, leaderboardReason: string
-): Promise<ApiResponse<ModerationStatus>> {
-  const reason = leaderboardReason.trim();
-  if (!reason || reason.length > 1000) throw new Error('Причина должна содержать от 1 до 1000 символов');
-  return httpClient.put<ModerationStatus>(API_ENDPOINTS.MODERATION.CHECK_INS, {
-    submissionId: checkIn.id,
-    moderationStatus: checkIn.moderationStatus,
-    comment: null,
-    rejectReason: checkIn.rejectedReason,
-    countsForLeaderboard,
-    leaderboardReason: reason,
-  });
-}
-
 // ==================== Shop issue reports ====================
 
 interface ShopReportListParams {
@@ -839,24 +850,27 @@ export async function updateShopIssueReportStatus(
 // ==================== Users ====================
 
 export async function getAdminUsers(
-  params: { page?: number; pageSize?: number; search?: string; role?: UserRole; activity?: UserActivityFilter }
-): Promise<ApiResponse<PaginatedResult<AdminUser>>> {
+  params: { page?: number; pageSize?: number; search?: string; role?: UserRole; activity?: UserActivityFilter;
+    period?: AdminUserActivityPeriod; sortBy?: AdminUserSortKey; sortDirection?: 'asc' | 'desc'; date?: string }
+): Promise<ApiResponse<AdminUsersPage>> {
   const page = params.page ?? 1;
   const pageSize = params.pageSize ?? 20;
   const response = await httpClient.get<GetAdminUsersResponse>(
     API_ENDPOINTS.ADMIN.USERS,
-    { params }
+    { params, cache: 'no-store' }
   );
   const raw = response.data as unknown as GetAdminUsersResponse;
 
   return {
     ...response,
-    data: toPaginatedResult(
-      (raw.items ?? []).map(mapUserToAdmin),
-      response.meta,
-      page,
-      pageSize
-    ),
+    data: {
+      ...toPaginatedResult((raw.items ?? []).map(mapUserToAdmin), response.meta, page, pageSize),
+      totalCount: raw.totalItems ?? response.meta?.totalCount ?? (raw.items ?? []).length,
+      totalPages: raw.totalPages ?? response.meta?.totalPages ?? 1,
+      page: raw.currentPage ?? response.meta?.currentPage ?? page,
+      pageSize: raw.pageSize ?? response.meta?.pageSize ?? pageSize,
+      activityPeriod: raw.activityPeriod ?? null,
+    },
   };
 }
 

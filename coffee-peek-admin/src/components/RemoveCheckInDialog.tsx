@@ -23,7 +23,6 @@ export function RemoveCheckInDialog({ checkIn, onClose }: { checkIn: ModerationC
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin', 'moderation', 'checkIns'] });
       void qc.invalidateQueries({ queryKey: ['admin', 'check-in-reports'] });
-      void qc.invalidateQueries({ queryKey: ['admin', 'leaderboard'] });
       showToast('Чекин удалён', 'success');
       onClose();
     },

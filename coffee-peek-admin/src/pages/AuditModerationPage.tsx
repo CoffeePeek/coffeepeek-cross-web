@@ -29,8 +29,6 @@ const ACTION_OPTIONS: { value: AuditAction | ''; label: string }[] = [
   { value: 'Approved', label: 'Одобрено' },
   { value: 'Rejected', label: 'Отклонено' },
   { value: 'Pending', label: 'На модерации' },
-  { value: 'LeaderboardIncluded', label: 'Засчитано в рейтинг' },
-  { value: 'LeaderboardExcluded', label: 'Исключено из рейтинга' },
 ];
 
 const ACTION_LABELS: Record<AuditAction, string> = {
@@ -62,7 +60,7 @@ export const AuditModerationPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parseInt(searchParams.get('page') ?? '1');
   const entityType = (searchParams.get('entityType') ?? '') as AuditEntityType | '';
-  const action = (searchParams.get('action') ?? '') as AuditAction | '';
+  const action = ACTION_OPTIONS.find(option => option.value === searchParams.get('action'))?.value ?? '';
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['admin', 'audit', 'moderation', { page, entityType, action }],

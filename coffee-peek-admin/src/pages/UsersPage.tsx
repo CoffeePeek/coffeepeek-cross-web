@@ -16,6 +16,7 @@ import {
   UserActivityFilter,
   UserRole,
   UserSession,
+  AdminUserActivityPeriod,
 } from '../api/admin';
 import { useToast } from '../contexts/ToastContext';
 import { useUser } from '../contexts/UserContext';
@@ -29,6 +30,7 @@ import { Pagination } from '../components/ui/Pagination';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/Dialog';
 import { getErrorMessage } from '../utils/errors';
+import { readUserActivitySearch, USER_ACTIVITY_METRICS, USER_ACTIVITY_PERIODS, USER_SORT_OPTIONS, userActivityPeriodLabel } from '../utils/adminUserActivity';
 
 const PAGE_SIZE = 20;
 
@@ -84,6 +86,17 @@ function UserAvatar({ user }: { user: AdminUser }) {
 
 function UserRoles({ user }: { user: AdminUser }) {
   return <div className="flex flex-wrap items-center gap-1">{user.roles.length ? user.roles.map((role) => <UserRoleBadge key={role} role={role} />) : <span className="text-xs text-text-muted">Без роли</span>}</div>;
+}
+
+function UserActivityMetrics({ user }: { user: AdminUser }) {
+  return <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-5">
+    {USER_ACTIVITY_METRICS.map(({ key, label }) => <div key={key} className="min-w-0">
+      <dt className="text-[11px] leading-snug text-text-muted dark:text-stone-400">{label}</dt>
+      <dd className="mt-1 font-medium tabular-nums" aria-label={`${label}: ${user.activity ? user.activity[key] : 'нет данных'}`}>
+        {user.activity ? user.activity[key].toLocaleString('ru') : '—'}
+      </dd>
+    </div>)}
+  </dl>;
 }
 
 function formatSessionDate(value: string): string {
@@ -253,10 +266,11 @@ const UserSessionsPanel: React.FC<{
 
 type ProfileSection = 'profile' | 'sessions';
 
-function UserProfileDialog({ user, initialSection, canManageSessions, onClose }: {
+function UserProfileDialog({ user, initialSection, canManageSessions, period, onClose }: {
   user: AdminUser;
   initialSection: ProfileSection;
   canManageSessions: boolean;
+  period: AdminUserActivityPeriod;
   onClose: () => void;
 }) {
   const profileTitle = useRef<HTMLHeadingElement>(null);
@@ -300,11 +314,14 @@ function UserProfileDialog({ user, initialSection, canManageSessions, onClose }:
             <div><dt className="text-xs text-text-muted">Статус</dt><dd>{user.isBlocked ? 'Заблокирован' : 'Доступен'}</dd></div>
             <div><dt className="text-xs text-text-muted">Регистрация</dt><dd>{formatSessionDate(user.createdAtUtc)}</dd></div>
             <div><dt className="text-xs text-text-muted">Последняя активность</dt><dd><LastActiveTime value={user.lastActiveAtUtc} /></dd></div>
-            <div><dt className="text-xs text-text-muted">Чекины</dt><dd>{user.checkInCount ?? '—'}</dd></div>
-            <div><dt className="text-xs text-text-muted">Добавленные кофейни</dt><dd>{user.addedShopsCount ?? '—'}</dd></div>
             <div className="col-span-full"><dt className="text-xs text-text-muted">О себе</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{user.about || 'Не указано'}</dd></div>
             <div className="col-span-full"><dt className="text-xs text-text-muted">ID</dt><dd className="select-all break-all font-mono text-xs">{user.id}</dd></div>
           </dl>
+          <section aria-label="Действия пользователя" className="mt-5 border-t border-border-light pt-4 dark:border-border-dark">
+            <h3 className="mb-3 text-sm font-semibold">{userActivityPeriodLabel(period)}</h3>
+            <UserActivityMetrics user={user} />
+            {!user.activity && <p className="mt-2 text-xs text-text-muted">Статистика действий недоступна</p>}
+          </section>
           {canManageSessions && <UserSessionsPanel user={user} headingRef={sessionsTitle} scrollOnOpen={initialSection === 'sessions'} />}
         </div>
       </DialogContent>
@@ -391,6 +408,7 @@ export const UsersPage: React.FC = () => {
   const search = searchParams.get('search') ?? '';
   const roleFilter = (searchParams.get('role') ?? '') as UserRole | '';
   const activity = ACTIVITY_OPTIONS.find(({ value }) => value === searchParams.get('activity'))?.value ?? '';
+  const { period, sortBy, sortDirection } = readUserActivitySearch(searchParams);
   const [localSearch, setLocalSearch] = useState(search);
   const [profile, setProfile] = useState<{ user: AdminUser; section: ProfileSection } | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
@@ -407,7 +425,7 @@ export const UsersPage: React.FC = () => {
   });
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['admin', 'users', { page, search, roleFilter, activity }],
+    queryKey: ['admin', 'users', { page, search, roleFilter, activity, period, sortBy, sortDirection }],
     queryFn: () =>
       getAdminUsers({
         page,
@@ -415,6 +433,9 @@ export const UsersPage: React.FC = () => {
         search: search || undefined,
         role: roleFilter || undefined,
         activity: activity || undefined,
+        period,
+        sortBy,
+        sortDirection,
       }).then((r) => r.data),
   });
 
@@ -523,6 +544,30 @@ export const UsersPage: React.FC = () => {
             </Button>
           ))}
         </div>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+          <label className="min-w-0 space-y-1 text-xs text-text-muted dark:text-stone-400">
+            <span>Период действий</span>
+            <NativeSelect aria-label="Период действий" value={period} onChange={event => setParam('period', event.target.value)} className="h-11 sm:h-9">
+              {USER_ACTIVITY_PERIODS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </NativeSelect>
+          </label>
+          <label className="min-w-0 space-y-1 text-xs text-text-muted dark:text-stone-400">
+            <span>Сортировать по</span>
+            <NativeSelect aria-label="Сортировать пользователей по" value={sortBy} onChange={event => setParam('sortBy', event.target.value)} className="h-11 sm:h-9">
+              {USER_SORT_OPTIONS.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
+            </NativeSelect>
+          </label>
+          <label className="min-w-0 space-y-1 text-xs text-text-muted dark:text-stone-400">
+            <span>Порядок</span>
+            <NativeSelect aria-label="Порядок сортировки пользователей" value={sortDirection} onChange={event => setParam('sortDirection', event.target.value)} className="h-11 sm:h-9">
+              <option value="desc">По убыванию</option><option value="asc">По возрастанию</option>
+            </NativeSelect>
+          </label>
+        </div>
+        <p className="text-xs text-text-muted dark:text-stone-400">
+          {userActivityPeriodLabel(period)}{period !== 'all' ? ' · время Минска' : ''}. Чекины учитываются по дате создания.
+        </p>
+        {data?.items.some(user => !user.activity) && <p role="status" className="text-xs text-text-muted dark:text-stone-400">Статистика действий недоступна для части пользователей</p>}
       </div>
 
       {isError ? <LoadError message={getErrorMessage(error, 'Не удалось загрузить пользователей')} onRetry={() => void refetch()} retrying={isFetching} /> : (
@@ -558,12 +603,13 @@ export const UsersPage: React.FC = () => {
                       <UserRoles user={user} />
                       <span className={`inline-flex items-center gap-1 text-[11px] ${user.isBlocked ? 'text-red-600 dark:text-red-400' : 'text-text-muted dark:text-stone-400'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${user.isBlocked ? 'bg-red-500' : 'bg-emerald-500'}`} />{user.isBlocked ? 'Заблокирован' : 'Доступен'}</span>
                     </div>
-                    <dl className="col-span-2 grid min-w-0 grid-cols-2 gap-2 text-xs sm:grid-cols-[0.7fr_0.7fr_1fr_1.5fr] xl:col-span-1 xl:col-start-3 xl:row-start-1">
-                      <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Чекины</dt><dd className="mt-0.5 font-medium tabular-nums">{user.checkInCount?.toLocaleString('ru') ?? '—'}</dd></div>
-                      <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Кофейни</dt><dd className="mt-0.5 font-medium tabular-nums">{user.addedShopsCount?.toLocaleString('ru') ?? '—'}</dd></div>
+                    <dl className="col-span-2 grid min-w-0 grid-cols-2 gap-2 text-xs xl:col-span-1 xl:col-start-3 xl:row-start-1">
                       <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Регистрация</dt><dd className="mt-0.5 tabular-nums">{formatUserDate(user.createdAtUtc)}</dd></div>
                       <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Последняя активность</dt><dd className="mt-0.5 tabular-nums"><LastActiveTime value={user.lastActiveAtUtc} /></dd></div>
                     </dl>
+                    <section aria-label={`Статистика: ${user.userName || user.email}`} className="col-span-full w-full border-t border-border-light pt-3 dark:border-border-dark">
+                      <UserActivityMetrics user={user} />
+                    </section>
                     {user.about && <p className="col-span-full line-clamp-2 whitespace-pre-wrap text-xs text-text-muted [overflow-wrap:anywhere] dark:text-stone-400"><span className="font-medium">О себе: </span>{user.about}</p>}
                   </div>
                 </li>
@@ -583,6 +629,7 @@ export const UsersPage: React.FC = () => {
           user={profile.user}
           initialSection={profile.section}
           canManageSessions={isAdmin}
+          period={period}
           onClose={() => setProfile(null)}
         />
       )}

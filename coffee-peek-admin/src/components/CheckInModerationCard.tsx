@@ -1,7 +1,6 @@
 import { CalendarDays, Coffee, House, Star, Trash2, UserRound } from 'lucide-react';
 import type { CurrentModerationCheckIn, ModerationCheckIn } from '../api/admin';
 import { checkInDate, checkInKind, homeRecipe } from '../utils/checkInKind';
-import { CheckInLeaderboard } from './CheckInLeaderboard';
 import ModerationPhotos from './ModerationPhotos';
 import { PublishedShopLink } from './PublishedShopLink';
 import { Badge, statusLabels, statusToBadgeVariant } from './ui/Badge';
@@ -108,7 +107,6 @@ export function CheckInModerationCard({ checkIn, onApprove, onReject, onRemove }
         </div>
         {removalAction}
       </div>}
-      {!deleted && checkIn.hasCurrentSubmission && <CheckInLeaderboard checkIn={checkIn} />}
     </article>
   );
 }

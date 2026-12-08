@@ -57,7 +57,6 @@ export const CheckInsModerationPage: React.FC = () => {
       showToast('Чекин одобрен', 'success');
       qc.invalidateQueries({ queryKey: ['admin', 'moderation', 'checkIns'] });
       qc.invalidateQueries({ queryKey: ['admin', 'audit', 'moderation'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'leaderboard'] });
       setPendingAction(null);
     },
     onError: (err) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),
@@ -70,7 +69,6 @@ export const CheckInsModerationPage: React.FC = () => {
       showToast('Чекин отклонён', 'success');
       qc.invalidateQueries({ queryKey: ['admin', 'moderation', 'checkIns'] });
       qc.invalidateQueries({ queryKey: ['admin', 'audit', 'moderation'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'leaderboard'] });
       setPendingAction(null);
     },
     onError: (err) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),

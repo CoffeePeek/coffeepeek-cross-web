@@ -14,7 +14,7 @@
     "test:business-ownership": "node scripts/verify-business-ownership.mjs",
     "test:admin-ux": "node scripts/verify-admin-ux.mjs",
     "test:shop-editor": "node scripts/verify-shop-editor.mjs",
-    "test:leaderboard": "node scripts/verify-leaderboard.mjs",
+    "test:user-activity": "node scripts/verify-user-activity.mjs",
     "test:attribution": "node scripts/verify-attribution.mjs",
     "test:discovery-live": "node scripts/verify-live-discovery.mjs",
     "extension:build": "node scripts/build-link-import-extension.mjs",
