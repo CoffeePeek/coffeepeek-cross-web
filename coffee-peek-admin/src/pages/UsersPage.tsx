@@ -88,9 +88,9 @@ function UserRoles({ user }: { user: AdminUser }) {
   return <div className="flex flex-wrap items-center gap-1">{user.roles.length ? user.roles.map((role) => <UserRoleBadge key={role} role={role} />) : <span className="text-xs text-text-muted">Без роли</span>}</div>;
 }
 
-function UserActivityMetrics({ user }: { user: AdminUser }) {
-  return <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-5">
-    {USER_ACTIVITY_METRICS.map(({ key, label }) => <div key={key} className="min-w-0">
+function UserActivityMetrics({ user, inline = false }: { user: AdminUser; inline?: boolean }) {
+  return <dl className={inline ? 'contents text-xs' : 'grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-5'}>
+    {USER_ACTIVITY_METRICS.map(({ key, label }) => <div key={key} className="min-w-0 max-w-full">
       <dt className="text-[11px] leading-snug text-text-muted dark:text-stone-400">{label}</dt>
       <dd className="mt-1 font-medium tabular-nums" aria-label={`${label}: ${user.activity ? user.activity[key] : 'нет данных'}`}>
         {user.activity ? user.activity[key].toLocaleString('ru') : '—'}
@@ -572,26 +572,37 @@ export const UsersPage: React.FC = () => {
 
       {isError ? <LoadError message={getErrorMessage(error, 'Не удалось загрузить пользователей')} onRetry={() => void refetch()} retrying={isFetching} /> : (
         <Card className="overflow-hidden">
-          <div aria-hidden="true" className={`hidden grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,2fr)] items-center gap-4 border-b border-border-light bg-stone-50 px-4 py-2 text-xs text-text-muted dark:border-border-dark dark:bg-white/[0.03] dark:text-stone-400 xl:grid ${isAdmin ? 'pr-[76px]' : ''}`}>
-            <span>Пользователь</span><span>Роли и статус</span><span>Активность и регистрация</span>
-          </div>
           {isLoading ? (
-            <div className="space-y-3 p-3" role="status" aria-label="Загрузка пользователей">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-24 animate-pulse rounded-lg bg-stone-100 dark:bg-white/5" />)}</div>
+            <div className="space-y-3 p-3" role="status" aria-label="Загрузка пользователей">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-lg bg-stone-100 dark:bg-white/5" />)}</div>
           ) : !data?.items.length ? (
             <p className="p-8 text-center text-sm text-text-muted dark:text-stone-400">Пользователи не найдены</p>
           ) : (
             <ul aria-label="Пользователи" className="divide-y divide-border-light dark:divide-border-dark">
               {data.items.map((user) => (
                 <li key={user.id} className="px-3 py-2.5 sm:px-4">
-                  <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 xl:items-center xl:gap-x-4 ${isAdmin ? 'xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,2fr)_44px]' : 'xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,2fr)]'}`}>
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <UserAvatar user={user} />
-                      <div className="min-w-0">
-                        <button type="button" onClick={() => setProfile({ user, section: 'profile' })} className="block max-w-full rounded text-left text-sm font-semibold text-text-main underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-white" aria-label={`Профиль: ${user.userName || user.email}`}>{user.userName || user.email}</button>
-                        {user.userName && <p className="text-xs text-text-muted [overflow-wrap:anywhere] dark:text-stone-400">{user.email}</p>}
+                  <div className="flex items-start gap-3">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-3">
+                      <div className="flex min-w-0 max-w-full items-start gap-2.5">
+                        <UserAvatar user={user} />
+                        <div className="min-w-0">
+                          <button type="button" onClick={() => setProfile({ user, section: 'profile' })} className="block max-w-full rounded text-left text-sm font-semibold text-text-main underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-white" aria-label={`Профиль: ${user.userName || user.email}`}>{user.userName || user.email}</button>
+                          {user.userName && <p className="text-xs text-text-muted [overflow-wrap:anywhere] dark:text-stone-400">{user.email}</p>}
+                          {user.about && <p className="mt-1 line-clamp-2 max-w-64 text-xs text-text-muted [overflow-wrap:anywhere] dark:text-stone-400"><span className="font-medium">О себе: </span>{user.about}</p>}
+                        </div>
                       </div>
+                      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                        <UserRoles user={user} />
+                        <span className={`inline-flex items-center gap-1 text-[11px] ${user.isBlocked ? 'text-red-600 dark:text-red-400' : 'text-text-muted dark:text-stone-400'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${user.isBlocked ? 'bg-red-500' : 'bg-emerald-500'}`} />{user.isBlocked ? 'Заблокирован' : 'Доступен'}</span>
+                      </div>
+                      <dl className="contents text-xs">
+                        <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Регистрация</dt><dd className="mt-0.5 whitespace-nowrap tabular-nums">{formatUserDate(user.createdAtUtc)}</dd></div>
+                        <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Последняя активность</dt><dd className="mt-0.5 whitespace-nowrap tabular-nums"><LastActiveTime value={user.lastActiveAtUtc} /></dd></div>
+                      </dl>
+                      <section aria-label={`Статистика: ${user.userName || user.email}`} className="contents">
+                        <UserActivityMetrics user={user} inline />
+                      </section>
                     </div>
-                    {isAdmin && <div className="col-start-2 row-start-1 -my-1 xl:col-start-4"><UserActionsMenu name={user.userName || user.email} actions={[
+                    {isAdmin && <div className="-my-1 shrink-0"><UserActionsMenu name={user.userName || user.email} actions={[
                       { label: 'Отправить уведомление', icon: Bell, onSelect: () => navigate(`/notifications?userId=${encodeURIComponent(user.id)}`) },
                       { label: 'Сессии', icon: Monitor, onSelect: () => setProfile({ user, section: 'sessions' }) },
                       { label: 'Изменить роль', icon: ShieldCheck, onSelect: () => setEditingUser(user) },
@@ -599,18 +610,6 @@ export const UsersPage: React.FC = () => {
                       { label: user.isBlocked ? 'Разблокировать' : 'Заблокировать', icon: Ban, onSelect: () => setBlockingUser(user) },
                       { label: 'Удалить пользователя', icon: Trash2, danger: true, onSelect: () => setDeletingUserId(user.id) },
                     ]} /></div>}
-                    <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 xl:col-span-1 xl:col-start-2 xl:row-start-1">
-                      <UserRoles user={user} />
-                      <span className={`inline-flex items-center gap-1 text-[11px] ${user.isBlocked ? 'text-red-600 dark:text-red-400' : 'text-text-muted dark:text-stone-400'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${user.isBlocked ? 'bg-red-500' : 'bg-emerald-500'}`} />{user.isBlocked ? 'Заблокирован' : 'Доступен'}</span>
-                    </div>
-                    <dl className="col-span-2 grid min-w-0 grid-cols-2 gap-2 text-xs xl:col-span-1 xl:col-start-3 xl:row-start-1">
-                      <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Регистрация</dt><dd className="mt-0.5 tabular-nums">{formatUserDate(user.createdAtUtc)}</dd></div>
-                      <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Последняя активность</dt><dd className="mt-0.5 tabular-nums"><LastActiveTime value={user.lastActiveAtUtc} /></dd></div>
-                    </dl>
-                    <section aria-label={`Статистика: ${user.userName || user.email}`} className="col-span-full w-full border-t border-border-light pt-3 dark:border-border-dark">
-                      <UserActivityMetrics user={user} />
-                    </section>
-                    {user.about && <p className="col-span-full line-clamp-2 whitespace-pre-wrap text-xs text-text-muted [overflow-wrap:anywhere] dark:text-stone-400"><span className="font-medium">О себе: </span>{user.about}</p>}
                   </div>
                 </li>
               ))}
