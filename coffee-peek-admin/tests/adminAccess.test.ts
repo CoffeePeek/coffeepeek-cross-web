@@ -224,8 +224,8 @@ test('moderator opens the users route, searches, filters and paginates without a
   expect(document.querySelector('main h2')!.textContent).toContain('Пользователи');
   expect(api.getUserStats).toHaveBeenCalled();
   expect(document.querySelector('main')!.textContent).toContain('Только чтение');
-  expect(document.querySelector('ul[aria-label="Пользователи"]')!.textContent).toContain('Coffee Lover');
-  expect(document.querySelector('ul[aria-label="Пользователи"] [aria-label^="Действия:"]')).toBeNull();
+  expect(document.querySelector('table[aria-label="Пользователи"]')!.textContent).toContain('Coffee Lover');
+  expect(document.querySelector('table[aria-label="Пользователи"] [aria-label^="Действия:"]')).toBeNull();
   await act(async () => (document.querySelector('[aria-label="Следующая страница"]') as HTMLButtonElement).click());
   await settle();
   expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, pageSize: 20, search: undefined, role: undefined }));
@@ -251,7 +251,7 @@ test('moderator opens the users route, searches, filters and paginates without a
 test('admin retains all user controls and session access; changing to moderator unmounts the sessions panel', async () => {
   mockRole = 'Admin';
   await mount('/users');
-  const row = document.querySelector('ul[aria-label="Пользователи"] > li')!;
+  const row = document.querySelector('table[aria-label="Пользователи"] tbody > tr')!;
   expect(row.querySelector('button[aria-label="Действия: Coffee Lover"]')).not.toBeNull();
   const actions = row.querySelector('[role="menu"]')!;
   for (const label of ['Отправить уведомление', 'Сессии', 'Изменить роль', 'Оборвать все сессии', 'Заблокировать', 'Удалить пользователя']) {
@@ -283,7 +283,7 @@ test('admin retains all user controls and session access; changing to moderator 
   await act(async () => root.render(createElement(QueryClientProvider, { client },
     createElement(MemoryRouter, { initialEntries: ['/users'] }, createElement(AppRoutes)))));
   expect(document.querySelector('#user-sessions-listed-user')).toBeNull();
-  expect(document.querySelector('ul[aria-label="Пользователи"] [aria-label^="Действия:"]')).toBeNull();
+  expect(document.querySelector('table[aria-label="Пользователи"] [aria-label^="Действия:"]')).toBeNull();
   jest.mocked(api.getUserSessions).mockClear();
   await act(async () => { await client.invalidateQueries({ queryKey: ['admin', 'users'] }); });
   await settle();
@@ -297,7 +297,7 @@ test('an expired session is not shown as active, while the account remains avail
     expiryDate: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
   }] } as never);
   await mount('/users');
-  const row = document.querySelector('ul[aria-label="Пользователи"] > li')!;
+  const row = document.querySelector('table[aria-label="Пользователи"] tbody > tr')!;
   expect(row.textContent).toContain('Доступен');
   await act(async () => button('Сессии', row.querySelector('[role="menu"]')!).click());
   await settle();
@@ -328,7 +328,7 @@ test('user metrics preserve the server order and all list criteria while sorting
   } } as never));
   await mount('/users?page=2&period=week&sortBy=homeCheckIns&sortDirection=asc&role=User&activity=Last7Days&search=coffee');
   expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, period: 'week', sortBy: 'homeCheckIns', sortDirection: 'asc', role: 'User', activity: 'Last7Days', search: 'coffee' }));
-  expect([...document.querySelectorAll('ul[aria-label="Пользователи"] > li button[aria-label^="Профиль:"]')].map(button => button.textContent)).toEqual(['First from server', 'Second from server']);
+  expect([...document.querySelectorAll('table[aria-label="Пользователи"] tbody > tr button[aria-label^="Профиль:"]')].map(button => button.textContent)).toEqual(['First from server', 'Second from server']);
   expect(document.querySelector('[aria-label="Домашние чекины: 1"]')).not.toBeNull();
   expect(document.querySelector('[aria-label="Добавленные обжарщики: 1"]')).not.toBeNull();
   const choose = async (label: string, value: string) => {
@@ -339,17 +339,30 @@ test('user metrics preserve the server order and all list criteria while sorting
     });
     await settle();
   };
-  for (const sortBy of ['shopCheckIns', 'addedShops', 'addedRoasters', 'edits']) {
-    await choose('Сортировать пользователей по', sortBy);
-    expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, period: 'week', sortBy, sortDirection: 'asc', role: 'User', activity: 'Last7Days', search: 'coffee' }));
+  const sortByHeader = async (label: string) => {
+    await act(async () => document.querySelector<HTMLButtonElement>(`thead button[aria-label^="${label}:"]`)!.click());
+    await settle();
+    expect(document.querySelectorAll('th[aria-sort]')).toHaveLength(1);
+  };
+  expect(document.querySelector('select[aria-label="Сортировать пользователей по"]')).toBeNull();
+  expect(document.querySelector('select[aria-label="Порядок сортировки пользователей"]')).toBeNull();
+  expect(document.querySelector('th[aria-sort="ascending"]')!.textContent).toBe('Домашние чекины');
+  for (const [sortBy, label] of [['shopCheckIns', 'Чекины в кофейнях'], ['addedShops', 'Добавленные кофейни'], ['addedRoasters', 'Добавленные обжарщики'], ['edits', 'Правки']]) {
+    await sortByHeader(label);
+    expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, period: 'week', sortBy, sortDirection: 'desc', role: 'User', activity: 'Last7Days', search: 'coffee' }));
+    expect(document.querySelector('th[aria-sort="descending"]')!.textContent).toBe(label);
   }
+  await sortByHeader('Правки');
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'edits', sortDirection: 'asc' }));
   await act(async () => (document.querySelector('[aria-label="Следующая страница"]') as HTMLButtonElement).click());
   await settle();
   expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, sortBy: 'edits', period: 'week', sortDirection: 'asc' }));
   await choose('Период действий', 'month');
   expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sortBy: 'edits', period: 'month', sortDirection: 'asc' }));
-  await choose('Порядок сортировки пользователей', 'desc');
+  await sortByHeader('Правки');
   expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sortBy: 'edits', period: 'month', sortDirection: 'desc' }));
+  await sortByHeader('Регистрация');
+  expect(api.getAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sortBy: 'createdAtUtc', period: 'month', sortDirection: 'desc', role: 'User', activity: 'Last7Days', search: 'coffee' }));
   await act(async () => (document.querySelector('[aria-label="Профиль: First from server"]') as HTMLButtonElement).click());
   expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Текущий месяц');
   expect(document.querySelector('[role="dialog"] [aria-label="Правки: 5"]')).not.toBeNull();
@@ -359,8 +372,8 @@ test('user metrics preserve the server order and all list criteria while sorting
 test('old responses show missing activity without presenting cached lifetime totals as period statistics', async () => {
   await mount('/users?period=week');
   expect(document.querySelector('main')!.textContent).toContain('Статистика действий недоступна');
-  const stats = document.querySelector('section[aria-label="Статистика: Coffee Lover"]')!;
-  expect([...stats.querySelectorAll('dd')].map(node => node.textContent)).toEqual(['—', '—', '—', '—', '—']);
+  const stats = document.querySelectorAll('table[aria-label="Пользователи"] tbody td[aria-label]');
+  expect([...stats].map(node => node.textContent)).toEqual(['—', '—', '—', '—', '—']);
 });
 
 test('retired leaderboard bookmark redirects to users without a ranking navigation entry', async () => {

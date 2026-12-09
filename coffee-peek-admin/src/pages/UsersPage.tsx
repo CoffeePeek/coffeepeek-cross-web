@@ -2,7 +2,7 @@ import { Input } from '@/src/components/ui/Input';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Ban, Bell, LogOut, Monitor, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Ban, Bell, LogOut, Monitor, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import {
   getAdminUsers,
   getUserStats,
@@ -17,6 +17,7 @@ import {
   UserRole,
   UserSession,
   AdminUserActivityPeriod,
+  AdminUserSortKey,
 } from '../api/admin';
 import { useToast } from '../contexts/ToastContext';
 import { useUser } from '../contexts/UserContext';
@@ -27,10 +28,11 @@ import { NativeSelect } from '../components/ui/NativeSelect';
 import { LoadError } from '../components/ui/LoadError';
 import { UserActionsMenu } from '../components/users/UserActionsMenu';
 import { Pagination } from '../components/ui/Pagination';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/Dialog';
 import { getErrorMessage } from '../utils/errors';
-import { readUserActivitySearch, USER_ACTIVITY_METRICS, USER_ACTIVITY_PERIODS, USER_SORT_OPTIONS, userActivityPeriodLabel } from '../utils/adminUserActivity';
+import { readUserActivitySearch, USER_ACTIVITY_METRICS, USER_ACTIVITY_PERIODS, userActivityPeriodLabel } from '../utils/adminUserActivity';
 
 const PAGE_SIZE = 20;
 
@@ -88,8 +90,8 @@ function UserRoles({ user }: { user: AdminUser }) {
   return <div className="flex flex-wrap items-center gap-1">{user.roles.length ? user.roles.map((role) => <UserRoleBadge key={role} role={role} />) : <span className="text-xs text-text-muted">Без роли</span>}</div>;
 }
 
-function UserActivityMetrics({ user, inline = false }: { user: AdminUser; inline?: boolean }) {
-  return <dl className={inline ? 'contents text-xs' : 'grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-5'}>
+function UserActivityMetrics({ user }: { user: AdminUser }) {
+  return <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-5">
     {USER_ACTIVITY_METRICS.map(({ key, label }) => <div key={key} className="min-w-0 max-w-full">
       <dt className="text-[11px] leading-snug text-text-muted dark:text-stone-400">{label}</dt>
       <dd className="mt-1 font-medium tabular-nums" aria-label={`${label}: ${user.activity ? user.activity[key] : 'нет данных'}`}>
@@ -97,6 +99,27 @@ function UserActivityMetrics({ user, inline = false }: { user: AdminUser; inline
       </dd>
     </div>)}
   </dl>;
+}
+
+function UserSortHeader({ column, label, sortBy, sortDirection, onSort, numeric = false }: {
+  column: AdminUserSortKey;
+  label: string;
+  sortBy: AdminUserSortKey;
+  sortDirection: 'asc' | 'desc';
+  onSort: (column: AdminUserSortKey) => void;
+  numeric?: boolean;
+}) {
+  const active = sortBy === column;
+  const nextDirection = active && sortDirection === 'desc' ? 'asc' : 'desc';
+  const Icon = active ? sortDirection === 'asc' ? ArrowUp : ArrowDown : ArrowUpDown;
+  return <TableHead scope="col" aria-sort={active ? sortDirection === 'asc' ? 'ascending' : 'descending' : undefined}
+    className={`p-0 normal-case tracking-normal ${active ? 'bg-primary/10 text-text-main dark:text-white' : ''}`}>
+    <button type="button" onClick={() => onSort(column)}
+      aria-label={`${label}: сортировать ${nextDirection === 'asc' ? 'по возрастанию' : 'по убыванию'}`}
+      className={`flex min-h-14 w-full items-center gap-1.5 px-3 py-3 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary dark:hover:bg-white/10 ${numeric ? 'justify-end text-right' : 'text-left'}`}>
+      <span>{label}</span><Icon className={`h-3.5 w-3.5 shrink-0 ${numeric ? 'order-first' : ''} ${active ? 'text-amber-700 dark:text-primary' : 'opacity-40'}`} aria-hidden="true" />
+    </button>
+  </TableHead>;
 }
 
 function formatSessionDate(value: string): string {
@@ -486,6 +509,15 @@ export const UsersPage: React.FC = () => {
     setSearchParams(next);
   };
 
+  const sortUsers = (column: AdminUserSortKey) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('sortBy', column);
+    next.set('sortDirection', sortBy === column && sortDirection === 'desc' ? 'asc' : 'desc');
+    next.delete('page');
+    setProfile(null);
+    setSearchParams(next);
+  };
+
   const metrics = [
     { label: 'Всего', value: stats?.totalUsers, color: '' },
     { label: 'Сегодня', value: stats?.registeredToday, color: 'text-emerald-700 dark:text-emerald-400' },
@@ -544,23 +576,11 @@ export const UsersPage: React.FC = () => {
             </Button>
           ))}
         </div>
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="w-full sm:w-56">
           <label className="min-w-0 space-y-1 text-xs text-text-muted dark:text-stone-400">
             <span>Период действий</span>
             <NativeSelect aria-label="Период действий" value={period} onChange={event => setParam('period', event.target.value)} className="h-11 sm:h-9">
               {USER_ACTIVITY_PERIODS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </NativeSelect>
-          </label>
-          <label className="min-w-0 space-y-1 text-xs text-text-muted dark:text-stone-400">
-            <span>Сортировать по</span>
-            <NativeSelect aria-label="Сортировать пользователей по" value={sortBy} onChange={event => setParam('sortBy', event.target.value)} className="h-11 sm:h-9">
-              {USER_SORT_OPTIONS.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
-            </NativeSelect>
-          </label>
-          <label className="min-w-0 space-y-1 text-xs text-text-muted dark:text-stone-400">
-            <span>Порядок</span>
-            <NativeSelect aria-label="Порядок сортировки пользователей" value={sortDirection} onChange={event => setParam('sortDirection', event.target.value)} className="h-11 sm:h-9">
-              <option value="desc">По убыванию</option><option value="asc">По возрастанию</option>
             </NativeSelect>
           </label>
         </div>
@@ -572,16 +592,29 @@ export const UsersPage: React.FC = () => {
 
       {isError ? <LoadError message={getErrorMessage(error, 'Не удалось загрузить пользователей')} onRetry={() => void refetch()} retrying={isFetching} /> : (
         <Card className="overflow-hidden">
-          {isLoading ? (
-            <div className="space-y-3 p-3" role="status" aria-label="Загрузка пользователей">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-lg bg-stone-100 dark:bg-white/5" />)}</div>
-          ) : !data?.items.length ? (
-            <p className="p-8 text-center text-sm text-text-muted dark:text-stone-400">Пользователи не найдены</p>
-          ) : (
-            <ul aria-label="Пользователи" className="divide-y divide-border-light dark:divide-border-dark">
-              {data.items.map((user) => (
-                <li key={user.id} className="px-3 py-2.5 sm:px-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-3">
+          <Table aria-label="Пользователи" aria-busy={isFetching} className="min-w-[1300px] table-fixed text-xs">
+            <colgroup>
+              <col className="w-60" /><col className="w-32" /><col className="w-32" /><col className="w-36" />
+              <col className="w-28" /><col className="w-28" /><col className="w-32" /><col className="w-36" /><col className="w-24" />
+              {isAdmin && <col className="w-14" />}
+            </colgroup>
+            <TableHeader className="bg-stone-50 dark:bg-white/[0.03]">
+              <TableRow className="hover:bg-transparent dark:hover:bg-transparent">
+                <TableHead scope="col" className="normal-case tracking-normal">Пользователь</TableHead>
+                <TableHead scope="col" className="normal-case tracking-normal">Роли и статус</TableHead>
+                <UserSortHeader column="createdAtUtc" label="Регистрация" sortBy={sortBy} sortDirection={sortDirection} onSort={sortUsers} />
+                <TableHead scope="col" className="normal-case tracking-normal">Последняя активность</TableHead>
+                {USER_ACTIVITY_METRICS.map(({ key, label }) => <UserSortHeader key={key} column={key} label={label} sortBy={sortBy} sortDirection={sortDirection} onSort={sortUsers} numeric />)}
+                {isAdmin && <TableHead scope="col"><span className="sr-only">Действия</span></TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? <TableRow><TableCell colSpan={isAdmin ? 10 : 9}>
+                <div className="space-y-3" role="status" aria-label="Загрузка пользователей">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-12 animate-pulse rounded-lg bg-stone-100 dark:bg-white/5" />)}</div>
+              </TableCell></TableRow> : !data?.items.length ? <TableRow><TableCell colSpan={isAdmin ? 10 : 9} className="h-24 text-center text-text-muted dark:text-stone-400">Пользователи не найдены</TableCell></TableRow> : (
+                data.items.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell className="align-top">
                       <div className="flex min-w-0 max-w-full items-start gap-2.5">
                         <UserAvatar user={user} />
                         <div className="min-w-0">
@@ -590,31 +623,32 @@ export const UsersPage: React.FC = () => {
                           {user.about && <p className="mt-1 line-clamp-2 max-w-64 text-xs text-text-muted [overflow-wrap:anywhere] dark:text-stone-400"><span className="font-medium">О себе: </span>{user.about}</p>}
                         </div>
                       </div>
-                      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <div className="space-y-1.5">
                         <UserRoles user={user} />
                         <span className={`inline-flex items-center gap-1 text-[11px] ${user.isBlocked ? 'text-red-600 dark:text-red-400' : 'text-text-muted dark:text-stone-400'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${user.isBlocked ? 'bg-red-500' : 'bg-emerald-500'}`} />{user.isBlocked ? 'Заблокирован' : 'Доступен'}</span>
                       </div>
-                      <dl className="contents text-xs">
-                        <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Регистрация</dt><dd className="mt-0.5 whitespace-nowrap tabular-nums">{formatUserDate(user.createdAtUtc)}</dd></div>
-                        <div><dt className="text-[11px] text-text-muted dark:text-stone-400">Последняя активность</dt><dd className="mt-0.5 whitespace-nowrap tabular-nums"><LastActiveTime value={user.lastActiveAtUtc} /></dd></div>
-                      </dl>
-                      <section aria-label={`Статистика: ${user.userName || user.email}`} className="contents">
-                        <UserActivityMetrics user={user} inline />
-                      </section>
-                    </div>
-                    {isAdmin && <div className="-my-1 shrink-0"><UserActionsMenu name={user.userName || user.email} actions={[
+                    </TableCell>
+                    <TableCell className="align-top tabular-nums">{formatUserDate(user.createdAtUtc)}</TableCell>
+                    <TableCell className="align-top tabular-nums"><LastActiveTime value={user.lastActiveAtUtc} /></TableCell>
+                    {USER_ACTIVITY_METRICS.map(({ key, label }) => <TableCell key={key} className={`text-right align-top font-medium tabular-nums ${sortBy === key ? 'bg-primary/[0.04]' : ''}`}
+                      aria-label={`${label}: ${user.activity ? user.activity[key] : 'нет данных'}`}>
+                      {user.activity ? user.activity[key].toLocaleString('ru') : '—'}
+                    </TableCell>)}
+                    {isAdmin && <TableCell className="p-1.5 align-top"><UserActionsMenu name={user.userName || user.email} actions={[
                       { label: 'Отправить уведомление', icon: Bell, onSelect: () => navigate(`/notifications?userId=${encodeURIComponent(user.id)}`) },
                       { label: 'Сессии', icon: Monitor, onSelect: () => setProfile({ user, section: 'sessions' }) },
                       { label: 'Изменить роль', icon: ShieldCheck, onSelect: () => setEditingUser(user) },
                       { label: 'Оборвать все сессии', icon: LogOut, onSelect: () => setKickingUser(user) },
                       { label: user.isBlocked ? 'Разблокировать' : 'Заблокировать', icon: Ban, onSelect: () => setBlockingUser(user) },
                       { label: 'Удалить пользователя', icon: Trash2, danger: true, onSelect: () => setDeletingUserId(user.id) },
-                    ]} /></div>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                    ]} /></TableCell>}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
           {data && <div className="border-t border-border-light px-3 py-2 dark:border-border-dark">
             <p className="text-center text-xs tabular-nums text-text-muted dark:text-stone-400">{data.totalCount ? `${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + data.items.length} из ${data.totalCount}` : '0 пользователей'}</p>
             <Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} />
