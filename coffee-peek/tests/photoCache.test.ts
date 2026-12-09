@@ -115,7 +115,7 @@ test('zero TTL retains encoded bytes solely for authenticated online validation'
   expect(f.load.mock.calls[1][2]).toBe('"v1"');
 });
 
-test.each([
+test.each<Record<string, string>>([
   { 'Cache-Control': 'private, no-store' }, { ETag: '"different"' }, { ETag: '' }, { 'Cache-Control': '' },
 ])('unsafe 304 %j evicts and retries unconditionally once', async headers => {
   const f = setup();

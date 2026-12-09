@@ -1,20 +1,45 @@
 import { ApiRequestError, PaginatedMeta } from './types';
 import { isTokenExpired } from '../../utils/jwt';
 
+type TokenListener = (token: string | null) => void;
+
 export class TokenManager {
   private static accessToken: string | null = null;
+  private static revision = 0;
+  private static listeners = new Set<TokenListener>();
+
+  static getRevision(): number {
+    return this.revision;
+  }
+
+  static subscribe(listener: TokenListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private static notify(): void {
+    for (const listener of this.listeners) {
+      listener(this.accessToken);
+    }
+  }
 
   static getAccessToken(): string | null {
     return this.accessToken;
   }
 
   static setAccessToken(accessToken: string): void {
+    this.revision++;
     this.accessToken = accessToken;
     sessionAbsent = false;
+    this.notify();
   }
 
   static clearTokens(): void {
+    this.revision++;
     this.accessToken = null;
+    this.notify();
   }
 
   static isAuthenticated(): boolean {
@@ -93,20 +118,35 @@ export function pickAuthTokens(payload: unknown, depth = 0): { accessToken?: str
   return {};
 }
 
+async function isRefreshRejected(response: Response): Promise<boolean> {
+  if (response.status === 401 || response.status === 403) return true;
+  if (response.status !== 400) return false;
+  try {
+    const body = (await response.json()) as { message?: unknown } | null;
+    return body?.message === 'Refresh token is required';
+  } catch {
+    return false;
+  }
+}
+
 async function performRefresh(baseURL: string): Promise<RefreshResult> {
+  const revision = TokenManager.getRevision();
   try {
     const response = await fetch(`${baseURL}${TOKEN_PATH}`, {
       method: 'PUT',
       headers: { Accept: 'application/json' },
       credentials: 'include',
     });
-    if (response.status === 401 || response.status === 403) {
+    if (revision !== TokenManager.getRevision()) return 'error';
+    if (await isRefreshRejected(response)) {
+      if (revision !== TokenManager.getRevision()) return 'error';
       sessionAbsent = true;
       return 'rejected';
     }
     if (!response.ok) return 'error';
 
     const json = await response.json();
+    if (revision !== TokenManager.getRevision()) return 'error';
     const tokens = pickAuthTokens(json);
     if (!tokens.accessToken) return 'error';
 
@@ -145,7 +185,7 @@ export interface InterceptedResponse<T> {
 export function requestInterceptor(
   _url: string,
   options: RequestInit & { skipAuthHeader?: boolean },
-  _requiresAuth: boolean = true
+  requiresAuth: boolean = true
 ): RequestInit {
   const headers = new Headers(options.headers);
 
@@ -160,8 +200,10 @@ export function requestInterceptor(
   }
 
   const token = TokenManager.getAccessToken();
-  if (token && !options.skipAuthHeader) {
+  if (token && requiresAuth && !options.skipAuthHeader) {
     headers.set('Authorization', `Bearer ${token}`);
+  } else if (!requiresAuth) {
+    headers.delete('Authorization');
   }
 
   const { skipAuthHeader: _skipAuthHeader, ...fetchOptions } = options;
@@ -180,14 +222,18 @@ export async function responseInterceptor<T>(
     throw createApiError(response.status, getErrorMessageByStatus(response.status));
   }
 
-  const data = await response.json();
+  const data = await response.json().catch((error: unknown) => {
+    if (response.ok) throw error;
+    return null;
+  });
 
   if (!response.ok) {
+    const payload = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
     throw new ApiRequestError(
       response.status,
-      formatErrorMessage(data, response.status),
-      data.errors ?? data.Errors,
-      data.errorCode ?? data.ErrorCode
+      formatErrorMessage(payload, response.status),
+      (payload.errors ?? payload.Errors) as Record<string, string[]> | undefined,
+      (payload.errorCode ?? payload.ErrorCode) as string | undefined
     );
   }
 

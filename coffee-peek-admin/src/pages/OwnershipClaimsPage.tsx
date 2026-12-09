@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -20,14 +21,14 @@ export function OwnershipClaimsPage() {
     queryFn: ({ signal }) => getOwnershipClaims(filters, signal),
     enabled: isAdmin && validId, retry: false,
   });
-  const columns: ColumnDef<OwnershipClaim>[] = [
+  const columns = useMemo<ColumnDef<OwnershipClaim>[]>(() => [
     { id: 'business', header: 'Бизнес', cell: ({ row }) => <div><p className="font-semibold">{row.original.businessNameSnapshot}</p><p className="text-xs text-text-muted">{businessLabels[row.original.businessType]} · {row.original.businessSlugSnapshot}</p></div> },
     { accessorKey: 'contact', header: 'Контакт заявителя', cell: ({ row }) => <span className="break-all">{row.original.contact}</span> },
     { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={statusToBadgeVariant(row.original.status)}>{claimStatusLabels[row.original.status]}</Badge> },
     { id: 'access', header: 'Текущий доступ', cell: ({ row }) => row.original.hasCurrentAccess ? 'Есть доступ' : 'Нет доступа' },
     { accessorKey: 'createdAtUtc', header: 'Подана', cell: ({ row }) => new Date(row.original.createdAtUtc).toLocaleString('ru-RU') },
     { id: 'actions', header: 'Действия', cell: ({ row }) => <Button asChild variant="secondary" size="sm"><Link to={`/ownership-claims/${encodeURIComponent(row.original.id)}${search}`}>Рассмотреть</Link></Button> },
-  ];
+  ], [search]);
   if (!isAdmin) return null;
   return <div className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">

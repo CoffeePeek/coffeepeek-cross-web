@@ -1,6 +1,6 @@
 import { Input } from '@/src/components/ui/Input';
 import { Textarea } from '@/src/components/ui/Textarea';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
@@ -19,6 +19,7 @@ import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/Dialog';
 import { DataTable } from '../components/ui/DataTable';
+import { getErrorMessage } from '../utils/errors';
 
 const emptyCreate: CreateShopTagRequest = {
   slug: '',
@@ -149,7 +150,7 @@ export const ShopTagsPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['admin', 'shop-tags'] });
       qc.invalidateQueries({ queryKey: ['catalogs', 'shop-tags'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка создания', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка создания'), 'error'),
   });
 
   const updateMutation = useMutation({
@@ -160,7 +161,7 @@ export const ShopTagsPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['admin', 'shop-tags'] });
       qc.invalidateQueries({ queryKey: ['catalogs', 'shop-tags'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка обновления', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка обновления'), 'error'),
   });
 
   const deactivateMutation = useMutation({
@@ -171,7 +172,7 @@ export const ShopTagsPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['admin', 'shop-tags'] });
       qc.invalidateQueries({ queryKey: ['catalogs', 'shop-tags'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),
   });
 
   const handleCreate = (e: React.FormEvent) => {
@@ -189,13 +190,13 @@ export const ShopTagsPage: React.FC = () => {
   };
 
   const sortedTags = [...(tags ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-  const columns: ColumnDef<AdminShopTag>[] = [
+  const columns = useMemo<ColumnDef<AdminShopTag>[]>(() => [
     { accessorKey: 'name', header: 'Название', cell: ({ row }) => <div><p className="text-xs font-medium text-text-main dark:text-white">{row.original.name}</p>{row.original.description && <p className="mt-0.5 line-clamp-1 text-xs text-stone-400">{row.original.description}</p>}</div>, meta: { headerClassName: 'pl-5', className: 'pl-5' } },
     { accessorKey: 'slug', header: 'Slug', cell: ({ row }) => <span className="font-mono text-xs text-text-muted">{row.original.slug}</span> },
     { accessorKey: 'sortOrder', header: 'Порядок', cell: ({ row }) => <span className="text-xs text-text-muted">{row.original.sortOrder}</span>, meta: { headerClassName: 'hidden sm:table-cell', className: 'hidden sm:table-cell' } },
     { accessorKey: 'isActive', header: 'Статус', cell: ({ row }) => <Badge variant={row.original.isActive ? 'approved' : 'rejected'}>{row.original.isActive ? 'Активен' : 'Неактивен'}</Badge> },
     { id: 'actions', cell: ({ row }) => <div className="flex min-w-[100px] flex-wrap gap-2"><Button variant="ghost" size="sm" onClick={() => setEditingTag(row.original)}>Изменить</Button>{row.original.isActive && <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-500" onClick={() => setDeactivatingId(row.original.id)}>Выкл.</Button>}</div> },
-  ];
+  ], []);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">

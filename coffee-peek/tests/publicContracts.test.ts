@@ -12,8 +12,6 @@ import { normalizeResponseData } from '../src/api/core/interceptors';
 import { EquipmentCategory, getEquipmentCategoryLabel, getMapSearch, getMapShops, getMapZones, getPublicCheckIns, createCheckIn } from '../src/api/coffeeshop';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchCoffeeShops } from '../src/hooks/queries/useCoffeeShops';
-import { sendCoffeeShopToModeration, sendRoasterToModeration } from '../src/api/moderation';
-import { createShopChangeRequest } from '../src/api/shopChangeRequests';
 import { httpClient } from '../src/api/core/httpClient';
 import { queryClient } from '../src/lib/queryClient';
 import { searchShops } from '../src/api/discovery';
@@ -172,13 +170,8 @@ test.each([['#b45a78', '#b45a78'], [undefined, undefined], ['invalid', undefined
   const zones = await getMapZones({ minLat: 52, maxLat: 54, minLon: 26, maxLon: 28 });
   expect(zones[0].color).toBe(expected);
 });
-test('moderation, reviews and changes send slug fields and preserve empty/null lists', async () => {
+test('reviews send slug fields without client moderation overrides', async () => {
   jest.mocked(httpClient.post).mockResolvedValue({ success: true, data: {} } as never);
-  await sendCoffeeShopToModeration({ name: 'Coffee', notValidatedAddress: 'Street 1', cityId: 'minsk', coffeeBeanIds: ['arabica'], equipmentIds: [], roasterIds: [], brewMethodIds: ['v60'] });
-  expect(httpClient.post).toHaveBeenLastCalledWith('/api/ModerationShops', expect.objectContaining({ city: 'minsk', beans: ['arabica'], equipments: [], roasters: [], brewMethods: ['v60'] }), { requiresAuth: false });
-  expect(jest.mocked(httpClient.post).mock.calls[0][1]).not.toHaveProperty('cityId');
-  await sendRoasterToModeration({ name: 'Roaster' });
-  expect(httpClient.post).toHaveBeenLastCalledWith('/api/ModerationRoasters', expect.objectContaining({ city: null }), { requiresAuth: false });
   const checkIn = { coffeeShopSlug: 'coffee', text: 'Great', rating: { coffee: 5, place: 4, service: 5 } };
   jest.mocked(httpClient.post).mockResolvedValueOnce({ success: true, data: { id: 'check-in-1', visibility: 'Private' } } as never);
   await createCheckIn(checkIn);
@@ -187,9 +180,6 @@ test('moderation, reviews and changes send slug fields and preserve empty/null l
   expect(submitted).not.toHaveProperty('location');
   expect(submitted).not.toHaveProperty('countsForLeaderboard');
   expect(submitted).not.toHaveProperty('leaderboardStatus');
-  const change = { shop: 'coffee', section: 'Tags' as const, payload: { tags: [], roasters: null } };
-  await createShopChangeRequest(change);
-  expect(httpClient.post).toHaveBeenLastCalledWith('/api/ShopChangeRequests', change);
 });
 
 test('equipment category constants preserve numeric values and string labels', () => {

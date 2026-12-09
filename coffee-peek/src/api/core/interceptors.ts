@@ -3,7 +3,6 @@
  * Обрабатывают токены, ошибки и логирование
  */
 
-import type { ApiError } from './types';
 import { type ApiErrorResponse, ApiRequestError } from './apiError';
 import { getErrorMessageByStatus } from '../../utils/errorHandler';
 import { logger } from '../../utils/logger';
@@ -154,11 +153,11 @@ export async function ensureFreshAccessToken(baseURL: string): Promise<boolean> 
 export function requestInterceptor(
   url: string,
   options: RequestInit & { skipAuthHeader?: boolean },
-  _requiresAuth: boolean = true
+  requiresAuth: boolean = true
 ): RequestInit {
   const headers = new Headers(options.headers);
   const anonymous = isPublicBrowsing();
-  if (anonymous) headers.delete('Authorization');
+  if (anonymous || !requiresAuth) headers.delete('Authorization');
 
   if (
     options.body &&
@@ -177,13 +176,13 @@ export function requestInterceptor(
   // Добавляем Authorization заголовок если токен доступен
   // Даже для публичных эндпоинтов токен нужен для персонализации (isVisited и т.д.)
   const token = TokenManager.getAccessToken();
-  if (token && !options.skipAuthHeader && !anonymous) {
+  if (token && requiresAuth && !options.skipAuthHeader && !anonymous) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
   logger.log(`[API Request] ${options.method || 'GET'} ${url}`, {
     headers: Object.fromEntries(Array.from(headers.entries(), ([name, value]) => [name, ['authorization', 'x-attribution-observer'].includes(name.toLowerCase()) ? '[redacted]' : value])),
-    body: /\/attribution\/|\/share-links/.test(url) ? '[redacted]' : options.body,
+    body: /\/tokens\b|\/users\b|\/password\/|\/deletion-confirmation|\/attribution\/|\/share-links/.test(url) ? '[redacted]' : options.body,
   });
 
   const { skipAuthHeader: _skipAuthHeader, ...fetchOptions } = options;
@@ -411,9 +410,9 @@ function normalizeCoffeeShopData(shop: BackendShopData | unknown): Record<string
   return normalized;
 }
 
-function createApiError(status: number, message: string): ApiError {
-  return {
-    status,
+function createApiError(status: number, message: string): ApiRequestError {
+  return new ApiRequestError(status, {
+    isSuccess: false,
     message,
-  };
+  });
 }

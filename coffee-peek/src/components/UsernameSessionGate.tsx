@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { useUser } from '../contexts/UserContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { brand, dark, light } from '../design-system/tokens';
-import UsernameSelectionPage from '../pages/UsernameSelectionPage';
 import WobbleRing from './WobbleRing';
+
+const UsernameSelectionPage = lazy(() => import('../pages/UsernameSelectionPage'));
 
 /** Keep the URL/location state untouched; routed effects resume once only after Ready. */
 export default function UsernameSessionGate({ children }: { children: ReactNode }) {
@@ -12,7 +13,11 @@ export default function UsernameSessionGate({ children }: { children: ReactNode 
   const colors = theme === 'dark' ? dark : light;
   if (state.status === 'ready' || state.status === 'guest') return children;
   if (state.status === 'required') {
-    return <UsernameSelectionPage key={state.accountId} initialUsername={state.profile.userName} submitting={state.submitting} error={state.error} onSubmit={selectUsername} onLogout={() => { void logout(); }} />;
+    return (
+      <Suspense fallback={<main className="flex min-h-[100dvh] items-center justify-center" style={{ background: colors.background }}><WobbleRing size={48} /></main>}>
+        <UsernameSelectionPage key={state.accountId} initialUsername={state.profile.userName} submitting={state.submitting} error={state.error} onSubmit={selectUsername} onLogout={() => { void logout(); }} />
+      </Suspense>
+    );
   }
   return (
     <main className="flex min-h-[100dvh] items-center justify-center px-5" style={{ background: colors.background, color: colors.textPrimary }}>

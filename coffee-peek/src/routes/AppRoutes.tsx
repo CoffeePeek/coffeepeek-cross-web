@@ -1,6 +1,6 @@
 import PublicAddressPage from '../components/PublicAddressPage';
 import React, { Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import WobbleRing from '../components/WobbleRing';
 import { AuthenticatedLayout } from '../components/layouts/AuthenticatedLayout';
@@ -39,26 +39,29 @@ const LoadingFallback = () => {
   return <div className={`flex min-h-screen items-center justify-center ${theme === 'dark' ? 'bg-[#1A1412]' : 'bg-[#FAFAF9]'}`}><WobbleRing size={48} /></div>;
 };
 
-export const AppRoutes: React.FC = () => (
-  <ErrorBoundary><Suspense fallback={<LoadingFallback />}><Routes>
-    <Route path="/" element={<LandingPage />} />
-    <Route path="/business" element={<BusinessPage />} />
-    <Route path="/l/:code" element={<TrackedLinkPage />} />
-    <Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
-    <Route path="/shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
-    <Route path="/check-ins/:checkInId" element={<AuthenticatedLayout><CheckInPage /></AuthenticatedLayout>} />
-    <Route path="/users/:userId" element={<AuthenticatedLayout><PublicAddressPage kind="users" param="userId"><UserProfilePage /></PublicAddressPage></AuthenticatedLayout>} />
-    <Route path="/privacy" element={<PrivacyPolicyPage />} />
-    <Route path="/terms" element={<TermsOfServicePage />} />
-    <Route path="/download" element={<AppDownloadPage autoRedirect={false} />} />
-    <Route path={APP_DOWNLOAD_PATH} element={<AppDownloadPage />} />
-    <Route path="/login" element={<LoginPage />} />
-    <Route path="/profile/delete" element={<DeleteAccountPage />} />
-    <Route path="/confirm-account-deletion" element={<ConfirmAccountDeletionPage />} />
-    <Route path="/confirm-email" element={<ConfirmEmailPage />} />
-    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-    <Route path="/reset-password" element={<ResetPasswordPage />} />
-    {retiredRoutes.map(path => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
-    <Route path="*" element={<ErrorPage />} />
-  </Routes></Suspense></ErrorBoundary>
-);
+export const AppRoutes: React.FC = () => {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname}><Suspense fallback={<LoadingFallback />}><Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/business" element={<BusinessPage />} />
+      <Route path="/l/:code" element={<TrackedLinkPage />} />
+      <Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
+      <Route path="/shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
+      <Route path="/check-ins/:checkInId" element={<AuthenticatedLayout><CheckInPage /></AuthenticatedLayout>} />
+      <Route path="/users/:userId" element={<AuthenticatedLayout><PublicAddressPage kind="users" param="userId"><UserProfilePage /></PublicAddressPage></AuthenticatedLayout>} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfServicePage />} />
+      <Route path="/download" element={<AppDownloadPage autoRedirect={false} />} />
+      <Route path={APP_DOWNLOAD_PATH} element={<AppDownloadPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/profile/delete" element={<DeleteAccountPage />} />
+      <Route path="/confirm-account-deletion" element={<ConfirmAccountDeletionPage />} />
+      <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      {retiredRoutes.map(path => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
+      <Route path="*" element={<ErrorPage />} />
+    </Routes></Suspense></ErrorBoundary>
+  );
+};

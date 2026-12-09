@@ -34,7 +34,7 @@ test('repeated visits remain cards, but category summary uses the latest visit o
 });
 
 test('unrated latest visits do not contribute to category averages', () => {
-  const other = { ...checkIn, id: 'other', author: { slug: 'other' }, rating: null };
+  const other = { ...checkIn, id: 'other', author: { slug: 'other' }, rating: null } as unknown as CheckInDto;
   const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [checkIn, other] }));
   expect(html).toContain('aria-label="Кофе" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5"');
   expect(html).not.toContain('NaN');

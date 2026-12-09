@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getOwnershipChanges, ownershipKeys, businessLabels, businessEditPath, type OwnershipFilters, type OwnershipChange } from '../../api/businessOwnership';
@@ -16,7 +17,7 @@ export function OwnershipHistory({ filters, onPageChange, enabled = true }: {
     queryFn: ({ signal }) => getOwnershipChanges(filters, signal),
     enabled: isAdmin && enabled, retry: false,
   });
-  const columns: ColumnDef<OwnershipChange>[] = [
+  const columns = useMemo<ColumnDef<OwnershipChange>[]>(() => [
     { accessorKey: 'createdAtUtc', header: 'Дата', cell: ({ row }) => new Date(row.original.createdAtUtc).toLocaleString('ru-RU') },
     { id: 'business', header: 'Бизнес', cell: ({ row }) => <Link className="text-primary underline" to={businessEditPath(row.original.businessType, row.original.businessId)}>{businessLabels[row.original.businessType]}<span className="block text-xs break-all">{row.original.businessId}</span></Link> },
     { accessorKey: 'previousOwnerUserId', header: 'Предыдущий владелец', cell: ({ row }) => <span className="break-all">{row.original.previousOwnerUserId ?? 'Не назначен'}</span> },
@@ -24,7 +25,7 @@ export function OwnershipHistory({ filters, onPageChange, enabled = true }: {
     { accessorKey: 'actorUserId', header: 'Администратор', cell: ({ row }) => <span className="break-all">{row.original.actorUserId}</span> },
     { accessorKey: 'reason', header: 'Причина', cell: ({ row }) => <span className="whitespace-pre-wrap break-words">{row.original.reason ?? 'Не указана'}</span> },
     { id: 'claim', header: 'Заявка', cell: ({ row }) => row.original.claimId ? <Link className="text-primary underline" to={`/ownership-claims/${encodeURIComponent(row.original.claimId)}`}>Открыть заявку</Link> : 'Ручное изменение' },
-  ];
+  ], []);
   if (!isAdmin || !enabled) return null;
   return <div className="space-y-3">
     {query.isError && <LoadError message="Не удалось загрузить историю доступа." onRetry={() => void query.refetch()} retrying={query.isFetching} />}

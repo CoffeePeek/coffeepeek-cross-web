@@ -31,10 +31,11 @@ export async function renderSitemap() {
   // Cursor validation prevents publishing a partial sitemap if an upstream loop occurs.
   const cursors = new Set();
   let cursor;
-  const signal = AbortSignal.timeout(8000);
+  const deadline = Date.now() + 20_000;
   for (let page = 0; page < 500; page++) {
+    if (Date.now() > deadline) throw new Error('Public feed timeout');
     const params = new URLSearchParams({ pageSize: '100', ...(cursor ? { cursor } : {}) });
-    const result = await fetchJson('/api/v1/feed?' + params, { signal });
+    const result = await fetchJson('/api/v1/feed?' + params, { signal: AbortSignal.timeout(5000) });
     const data = result.body?.data;
     if (!result.ok || !Array.isArray(data?.items) || !(data.nextCursor === null || typeof data.nextCursor === 'string')) throw new Error('Public feed unavailable');
     for (const { checkIn } of data.items) {

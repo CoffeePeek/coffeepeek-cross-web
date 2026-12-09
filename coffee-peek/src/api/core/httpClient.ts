@@ -124,7 +124,7 @@ class HttpClient {
     const urlWithParams = buildUrlWithParams(endpoint, params);
     const fullUrl = `${this.baseURL}${urlWithParams}`;
 
-    if (!publicBrowsing && !_retry && !skipAuthHeader && !isAuthTokenEndpoint(endpoint)) {
+    if (requiresAuth && !publicBrowsing && !_retry && !skipAuthHeader && !isAuthTokenEndpoint(endpoint)) {
       await ensureFreshAccessToken(this.baseURL);
     }
     checkSession();
@@ -157,6 +157,7 @@ class HttpClient {
         ).catch(() => false);
       checkSession();
       const canRefresh =
+        requiresAuth &&
         !publicBrowsing &&
         response.status === 401 &&
         !observerRejected &&
@@ -278,7 +279,7 @@ class HttpClient {
   /** Читает JSON без распаковки старой ApiResponse оболочки. */
   async getRaw<T>(endpoint: string, config?: ApiConfig): Promise<T> {
     return (await this.request<T>(endpoint, {
-      method: 'GET', raw: true, cache: 'no-store', requiresAuth: false,
+      method: 'GET', raw: true, cache: 'no-store', requiresAuth: config?.requiresAuth,
       credentials: config?.credentials,
       signal: config?.signal, headers: config?.headers, params: config?.params,
     })).data;
@@ -335,13 +336,16 @@ class HttpClient {
   ): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'PUT',
+      referrerPolicy: config?.referrerPolicy,
       body: this.serializeBody(data),
       params: config?.params,
       headers: config?.headers,
       requiresAuth: config?.requiresAuth,
       skipAuthHeader: config?.skipAuthHeader,
       credentials: config?.credentials,
+      cache: config?.cache,
       signal: config?.signal,
+      skipServerStatusCheck: config?.skipServerStatusCheck,
     });
   }
 
@@ -371,12 +375,16 @@ class HttpClient {
   ): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'PATCH',
+      referrerPolicy: config?.referrerPolicy,
       body: this.serializeBody(data),
       params: config?.params,
       headers: config?.headers,
       requiresAuth: config?.requiresAuth,
+      skipAuthHeader: config?.skipAuthHeader,
       credentials: config?.credentials,
+      cache: config?.cache,
       signal: config?.signal,
+      skipServerStatusCheck: config?.skipServerStatusCheck,
     });
   }
 }

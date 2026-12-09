@@ -1,5 +1,5 @@
 import { Input } from '@/src/components/ui/Input';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -117,8 +117,8 @@ export const PublishedShopsPage: React.FC = () => {
   };
   const toggleSort = (key: SortKey) => setSort(key, sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc');
 
-  const sortProps = { sortKey, sortDirection, onSort: toggleSort };
-  const columns: ColumnDef<PublishedShop>[] = [
+  const sortProps = useMemo(() => ({ sortKey, sortDirection, onSort: toggleSort }), [sortKey, sortDirection, toggleSort]);
+  const columns = useMemo<ColumnDef<PublishedShop>[]>(() => [
     {
       accessorKey: 'name',
       header: () => <SortHeader sort="name" {...sortProps}>Название</SortHeader>,
@@ -136,7 +136,7 @@ export const PublishedShopsPage: React.FC = () => {
       cell: ({ row }) => <div className="flex justify-end gap-1"><Button variant="ghost" size="sm" loading={visibilityMutation.isPending && visibilityMutation.variables?.id === row.original.id} onClick={() => visibilityMutation.mutate({ id: row.original.id, hidden: !row.original.isHidden })}>{row.original.isHidden ? 'Показать' : 'Скрыть'}</Button><Button asChild variant="ghost" size="sm"><Link to={`/published-shops/${row.original.id}`}>Редактировать</Link></Button></div>,
       meta: { headerClassName: 'text-right pr-5', className: 'text-right pr-5' },
     },
-  ];
+  ], [sortProps, visibilityMutation]);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-4">

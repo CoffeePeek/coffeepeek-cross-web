@@ -26,7 +26,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
-  if (!user) {
+  if (!user || (!isAdmin && !isModerator && !isOwner)) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

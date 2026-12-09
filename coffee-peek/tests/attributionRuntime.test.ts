@@ -8,7 +8,7 @@ function fixture() {
   let visible = true; let path = '/shops'; let count = 0;
   const session = storage(), local = storage();
   const touch: Touch = { touchId: 'touch-1', receipt: 'private-receipt', observerToken: 'private-observer', receiptExpiresAtUtc: new Date(now + 86400000).toISOString(), observerTokenExpiresAtUtc: new Date(now + 3600000).toISOString() };
-  const deps = { touch: jest.fn(async () => touch), claim: jest.fn(async () => ({})), revoke: jest.fn(async () => {}), identity: jest.fn(() => identity), entry: jest.fn(() => ({ kind: 'external' as const, landingPath: '/shops', referrerOrigin: 'https://www.google.com' })), visible: () => visible, pathname: () => path, context: { appVersion: 'test', environment: 'staging' as const }, session, local, now: () => now, uuid: () => `operation-${++count}` };
+  const deps = { touch: jest.fn(async (..._args: unknown[]) => touch), claim: jest.fn(async () => ({})), revoke: jest.fn(async () => {}), identity: jest.fn(() => identity), entry: jest.fn(() => ({ kind: 'external' as const, landingPath: '/shops', referrerOrigin: 'https://www.google.com' })), visible: () => visible, pathname: () => path, context: { appVersion: 'test', environment: 'staging' as const }, session, local, now: () => now, uuid: () => `operation-${++count}` };
   const runtime = new AttributionRuntime(deps);
   const access = { allowed: true, checking: false, userId: null as string | null, guestAllowed: true };
   return { runtime, deps, access, touch, session, local, setNow: (value: number) => { now = value; }, setIdentity: (value: AttributionIdentity | null) => { identity = value; }, setVisible: (value: boolean) => { visible = value; }, setPath: (value: string) => { path = value; } };

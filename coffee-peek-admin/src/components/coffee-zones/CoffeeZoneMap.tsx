@@ -131,6 +131,7 @@ export function CoffeeZoneMap({
 
     mapRef.current = map;
     return () => {
+      setStyleLoaded(false);
       map.remove();
       mapRef.current = null;
       vertexMarkersRef.current = [];

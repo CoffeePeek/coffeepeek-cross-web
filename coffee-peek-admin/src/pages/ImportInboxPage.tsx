@@ -405,7 +405,7 @@ export const ImportInboxPage: React.FC<{
   };
 
   const loadedCount = items.length;
-  const columns: ColumnDef<ImportCandidate>[] = [
+  const columns = useMemo<ColumnDef<ImportCandidate>[]>(() => [
     {
       id: 'selection',
       meta: {
@@ -465,7 +465,7 @@ export const ImportInboxPage: React.FC<{
       cell: ({ row }) => <Badge variant={row.original.queueStatus === 'Published' ? 'approved' : row.original.queueStatus === 'Rejected' ? 'rejected' : 'pending'}>{QUEUE_STATUS_LABELS[row.original.queueStatus]}{row.original.queueStatus === 'Rejected' && row.original.rejectReason ? ` · ${REJECT_REASON_LABELS[row.original.rejectReason]}` : ''}</Badge>,
       meta: { headerContent: <div className="flex flex-col gap-1.5"><SortButton label="Статус" column="status" sortKey={sortKey} sortDir={sortDir} onSort={onSort} /><NativeSelect value={status} onChange={(event) => { const nextStatus = event.target.value; patchParams({ status: nextStatus, rejectReason: nextStatus === 'Rejected' ? rejectReason : '' }); }} className={headerControl}>{STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect>{status === 'Rejected' && <NativeSelect value={rejectReason} onChange={(event) => patchParams({ rejectReason: event.target.value })} className={headerControl} aria-label="Причина отклонения"><option value="">Любая причина</option>{REJECT_REASON_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect>}</div> },
     },
-  ];
+  ], [allSelectableChecked, bucket, focus, localSearch, onSort, patchParams, rejectReason, searchParams, selectableItems.length, selectedIds, someSelectableChecked, sortDir, sortKey, source, status, toggleAllVisible, toggleOne]);
 
   return (
     <div className="h-full min-h-0 flex flex-col overflow-hidden">

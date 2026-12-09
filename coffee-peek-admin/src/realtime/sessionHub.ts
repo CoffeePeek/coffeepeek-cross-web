@@ -57,6 +57,16 @@ export async function startSessionHub(
     })();
   });
 
+  hub.onclose(() => {
+    if (connection === hub) {
+      connection = null;
+      const handler = forceLogoutHandler;
+      if (handler && !retryTimer) {
+        retryTimer = setTimeout(() => void startSessionHub(handler), START_RETRY_MS);
+      }
+    }
+  });
+
   const starting = hub.start();
   pendingStart = starting;
   try {

@@ -20,6 +20,7 @@ import {
   isMenuParsing,
   suggestedRangeHint,
 } from '../../api/menu';
+import { safeHrefUrl } from '../../utils/safeUrl';
 
 const AVAIL_OPTIONS: { value: MenuAvailability; label: string; title: string }[] = [
   { value: 'Present', label: 'Есть', title: 'Есть в меню' },
@@ -162,11 +163,11 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
       { title: 'Фильтр', rows: filter },
     ];
   }, [items]);
-  const unmatchedColumns: ColumnDef<UnmatchedMenuItem>[] = [
+  const unmatchedColumns = useMemo<ColumnDef<UnmatchedMenuItem>[]>(() => [
     { accessorKey: 'rawName', header: 'Позиция' },
     { accessorKey: 'price', header: 'Цена', cell: ({ row }) => row.original.price != null ? formatMenuPrice(row.original.price) : '—' },
     { accessorKey: 'confidence', header: 'Уверенность', cell: ({ row }) => row.original.confidence != null ? `${Math.round(row.original.confidence * 100)}%` : '—' },
-  ];
+  ], []);
 
   const patchItem = (slug: string, patch: Partial<ShopMenuItemDto>) => {
     setItems((current) => current.map((item) => (item.slug === slug ? { ...item, ...patch } : item)));
@@ -274,16 +275,17 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
 
       {photos.length > 0 && (
         <div className="grid grid-cols-4 gap-1.5">
-          {photos.map((photo, index) =>
-            photo.fullUrl ? (
+          {photos.map((photo, index) => {
+            const photoUrl = safeHrefUrl(photo.fullUrl);
+            return photoUrl ? (
               <div key={photo.id ?? photo.storageKey} className="relative">
                 <a
-                  href={photo.fullUrl}
+                  href={photoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block rounded-lg overflow-hidden aspect-[3/4] bg-black/5"
                 >
-                  <img src={photo.fullUrl} alt={`Фото меню ${index + 1}`} className="w-full h-full object-cover" />
+                  <img src={photoUrl} alt={`Фото меню ${index + 1}`} className="w-full h-full object-cover" />
                 </a>
                 {onDeletePhoto && photo.id && (
                   <Button
@@ -302,8 +304,8 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
                   </Button>
                 )}
               </div>
-            ) : null
-          )}
+            ) : null;
+          })}
         </div>
       )}
 

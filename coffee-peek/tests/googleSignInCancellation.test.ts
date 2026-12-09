@@ -32,11 +32,11 @@ function lifetime() {
   const callbacks: CredentialCallback[] = [];
   const onAuthenticated = jest.fn();
   const onError = jest.fn();
-  jest.spyOn(React, 'useState').mockImplementation((initial: unknown) => {
+  jest.spyOn(React, 'useState').mockImplementation(((initial: unknown) => {
     const index = stateIndex++;
     if (index >= state.length) state[index] = initial;
-    return [state[index], (next: unknown) => { state[index] = next; }] as never;
-  });
+    return [state[index], (next: unknown) => { state[index] = next; }];
+  }) as typeof React.useState);
   jest.spyOn(React, 'useRef').mockImplementation((initial: unknown) => {
     const index = refIndex++;
     refs[index] ??= { current: initial };

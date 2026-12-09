@@ -12,6 +12,8 @@ export default function ProductAnalytics() {
   const { pathname, search, key } = useLocation();
   const [consentVersion, setConsentVersion] = useState(0);
   const consent = getAnalyticsConsent() === 'accepted';
+  const environmentEnabled = import.meta.env.PROD || import.meta.env.VITE_POSTHOG_ENABLE_DEV === 'true';
+  const capabilitiesEnabled = environmentEnabled && consent;
   const preference = useQuery({
     queryKey: ['analytics-preference', user?.id],
     queryFn: ({ signal }) => attributionApi.preference(signal),
@@ -20,7 +22,8 @@ export default function ProductAnalytics() {
   });
   const capabilities = useQuery({
     queryKey: ['attribution-capabilities', user?.id ?? 'guest'], queryFn: ({ signal }) => attributionApi.capabilities(signal),
-    staleTime: 0, retry: false, refetchOnWindowFocus: true,
+    enabled: capabilitiesEnabled,
+    staleTime: 60_000, retry: false, refetchOnWindowFocus: true,
   });
   const accountAllowed = !user?.id || !preference.isFetching && !preference.isError && preference.data?.accountId === user.id && preference.data.enabled === true;
 
@@ -59,18 +62,17 @@ export default function ProductAnalytics() {
   }, []);
 
   useEffect(() => {
-    const environmentEnabled = import.meta.env.PROD || import.meta.env.VITE_POSTHOG_ENABLE_DEV === 'true';
     configureAttribution(__APP_VERSION__, import.meta.env.MODE, user?.id ?? null);
     getAttribution().setAccess({
-      allowed: environmentEnabled && consent && accountAllowed && capabilities.data?.analyticsEnabled === true && !capabilities.isError && capabilities.data.supportedMajorVersions.includes(1),
-      checking: isLoading || capabilities.isPending || !!user?.id && preference.isFetching,
+      allowed: capabilitiesEnabled && accountAllowed && capabilities.data?.analyticsEnabled === true && !capabilities.isError && capabilities.data.supportedMajorVersions.includes(1),
+      checking: isLoading || (capabilitiesEnabled && capabilities.isPending) || !!user?.id && preference.isFetching,
       userId: user?.id ?? null, guestAllowed: capabilities.data?.guestPlatforms.includes('web') === true,
     });
     // Pause during auth restoration/logout, including when consent is withdrawn mid-request.
     void syncAnalytics({
       apiKey: import.meta.env.VITE_POSTHOG_KEY,
       apiHost: import.meta.env.VITE_POSTHOG_HOST,
-      enabled: !isLoading && environmentEnabled && consent && accountAllowed,
+      enabled: !isLoading && capabilitiesEnabled && accountAllowed,
       suspended: isLoading || !!user?.id && preference.isFetching,
       userId: user?.id || null,
       pathname,
@@ -78,7 +80,7 @@ export default function ProductAnalytics() {
       appVersion: __APP_VERSION__,
       environment: import.meta.env.MODE,
     });
-  }, [user?.id, isLoading, pathname, key, consentVersion, consent, accountAllowed, preference.isFetching, capabilities.data, capabilities.isError, capabilities.isPending]);
+  }, [user?.id, isLoading, pathname, key, consentVersion, consent, capabilitiesEnabled, accountAllowed, preference.isFetching, capabilities.data, capabilities.isError, capabilities.isPending]);
 
   return null;
 }

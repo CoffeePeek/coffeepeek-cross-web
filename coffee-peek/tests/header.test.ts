@@ -1,13 +1,11 @@
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: jest.fn(() => ({ theme: 'dark' })) }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: jest.fn() }));
-jest.mock('../src/hooks/queries/useCatalogs', () => ({ useCities: jest.fn() }));
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { useTheme } from '../src/contexts/ThemeContext';
 import { useUser } from '../src/contexts/UserContext';
-import { useCities } from '../src/hooks/queries/useCatalogs';
 import Header from '../src/components/Header';
 
 const render = (route = '/') => renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(Header)));
@@ -33,7 +31,6 @@ test('header keeps the home wordmark and application popup without navigation ta
   expect(html).not.toContain('Войти');
   expect(html).not.toContain('Выйти');
   expect(useUser).not.toHaveBeenCalled();
-  expect(useCities).not.toHaveBeenCalled();
 });
 
 test('the application button announces its dialog and starts closed', () => {

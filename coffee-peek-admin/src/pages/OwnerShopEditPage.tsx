@@ -16,6 +16,7 @@ import {
 } from '../api/owner';
 import { AdminShopSchedule } from '../api/admin';
 import { uploadShopPhotoFiles } from '../api/photos';
+import { getErrorMessage } from '../utils/errors';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { useToast } from '../contexts/ToastContext';
 import { Badge } from '../components/ui/Badge';
@@ -142,7 +143,7 @@ export const OwnerShopEditPage: React.FC = () => {
       qc.setQueryData(['owner', 'shop', id], response.data);
       qc.invalidateQueries({ queryKey: ['owner'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),
   });
 
   const photoOrderMutation = useMutation({
@@ -152,7 +153,7 @@ export const OwnerShopEditPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['owner', 'shops'] });
       showToast('Порядок фотографий сохранён', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось сохранить порядок фотографий', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось сохранить порядок фотографий'), 'error'),
   });
 
   const photoAddMutation = useMutation({
@@ -164,7 +165,7 @@ export const OwnerShopEditPage: React.FC = () => {
       qc.setQueryData(['owner', 'shop', id], response.data);
       showToast('Фото добавлены', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось добавить фото', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось добавить фото'), 'error'),
   });
 
   const photoDeleteMutation = useMutation({
@@ -173,7 +174,7 @@ export const OwnerShopEditPage: React.FC = () => {
       qc.setQueryData(['owner', 'shop', id], response.data);
       showToast('Фото удалены', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось удалить фото', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось удалить фото'), 'error'),
   });
   if (isLoading || !shop) {
     return (

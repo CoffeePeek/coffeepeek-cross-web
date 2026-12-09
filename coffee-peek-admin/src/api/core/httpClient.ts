@@ -28,7 +28,7 @@ class HttpClient {
     const urlWithParams = buildUrlWithParams(endpoint, params);
     const fullUrl = `${this.baseURL}${urlWithParams}`;
 
-    if (!_retry && !skipAuthHeader && !isAuthTokenEndpoint(endpoint)) {
+    if (requiresAuth && !_retry && !skipAuthHeader && !isAuthTokenEndpoint(endpoint)) {
       const refreshed = await ensureFreshAccessTokenResult(this.baseURL);
       // Разлогиниваем только если сервер отверг refresh; сеть/5xx/429 — сессия может быть жива.
       if (refreshed === 'rejected') {
@@ -50,6 +50,7 @@ class HttpClient {
       const response = await fetch(fullUrl, requestOptions);
 
       const canRefresh =
+        requiresAuth &&
         response.status === 401 &&
         !_retry &&
         !skipAuthHeader &&
@@ -106,7 +107,7 @@ class HttpClient {
     if (target.origin !== base.origin && target.origin !== configuredOrigin) throw new Error('Недоступный адрес фотографии');
     const endpoint = target.pathname.startsWith('/backend/') ? target.pathname.slice(8) : target.pathname;
     return (await this.request<Blob>(`${endpoint}${target.search}`, {
-      method: 'GET', binary: true, cache: 'no-store', signal,
+      method: 'GET', binary: true, cache: 'no-store', redirect: 'error', signal,
     })).data;
   }
 

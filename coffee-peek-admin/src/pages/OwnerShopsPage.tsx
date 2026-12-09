@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Link } from 'react-router-dom';
@@ -18,12 +18,12 @@ export const OwnerShopsPage: React.FC = () => {
     queryFn: () => getOwnerShops().then((r) => r.data),
   });
   type OwnerShop = NonNullable<typeof shops>[number];
-  const columns: ColumnDef<OwnerShop>[] = [
+  const columns = useMemo<ColumnDef<OwnerShop>[]>(() => [
     { accessorKey: 'name', header: 'Кофейня' },
     { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={coffeeShopStatusBadgeVariant(row.original.status)}>{COFFEE_SHOP_STATUS_LABELS[row.original.status]}</Badge> },
     { accessorKey: 'createdAtUtc', header: 'Дата', cell: ({ row }) => new Date(row.original.createdAtUtc).toLocaleDateString('ru') },
     { id: 'actions', meta: { className: 'text-right' }, cell: ({ row }) => <Button asChild variant="secondary" size="sm"><Link to={`/my-shops/${row.original.id}`}>Редактировать</Link></Button> },
-  ];
+  ], []);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">

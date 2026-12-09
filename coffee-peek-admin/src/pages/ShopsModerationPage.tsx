@@ -1,7 +1,7 @@
 import { DataTable } from '@/src/components/ui/DataTable';
 import { Input } from '@/src/components/ui/Input';
 import type { ColumnDef } from '@tanstack/react-table';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -137,7 +137,7 @@ export const ShopsModerationPage: React.FC = () => {
   };
   const handleSort = (column: SortKey) => setSort(column, sortKey === column && sortDir === 'asc' ? 'desc' : 'asc');
 
-  const columns: ColumnDef<ModerationShop>[] = [
+  const columns = useMemo<ColumnDef<ModerationShop>[]>(() => [
     {
       id: 'photo',
       header: '',
@@ -162,7 +162,7 @@ export const ShopsModerationPage: React.FC = () => {
       meta: { className: 'w-[7.25rem] align-top' },
       cell: ({ row }) => <div className="ml-auto flex w-[7.25rem] flex-col gap-1.5"><Button asChild variant="primary" size="sm" className="w-full whitespace-nowrap"><Link to={`/shops/${row.original.id}`}>Открыть</Link></Button>{row.original.status === 'Pending' && <><Button variant="success" size="sm" className="w-full whitespace-nowrap" onClick={() => setPendingAction({ id: row.original.id, type: 'approve' })}>Одобрить</Button><Button variant="danger" size="sm" className="w-full whitespace-nowrap" onClick={() => setPendingAction({ id: row.original.id, type: 'reject' })}>Отклонить</Button></>}</div>,
     },
-  ];
+  ], [sortKey, sortDir, handleSort]);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-4">

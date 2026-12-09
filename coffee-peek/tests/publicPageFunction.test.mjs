@@ -364,3 +364,25 @@ test('malformed check-in IDs are 404 without querying the API', async () => {
     assert.equal(calls.length, 0);
   });
 });
+
+test('check-in unsafe image schemes fall back to default image and 200 responses carry CSP and cache headers', async () => {
+  await withMock({
+    isSuccess: true,
+    data: {
+      ...shopCheckIn,
+      photos: [{ fullUrl: 'javascript:alert(1)' }],
+      drinkPhotoUrl: 'data:text/html,<script>alert(1)</script>',
+    },
+  }, async () => {
+    const response = await handler.fetch(checkInRequest());
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+    const csp = response.headers.get('Content-Security-Policy') || '';
+    assert.match(csp, /default-src 'self'/);
+    assert.match(csp, /frame-ancestors 'none'/);
+    const html = await response.text();
+    assert.doesNotMatch(html, /javascript:/i);
+    assert.doesNotMatch(html, /data:text\/html/i);
+    assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/favicon\/android-chrome-512x512\.png"/);
+  });
+});

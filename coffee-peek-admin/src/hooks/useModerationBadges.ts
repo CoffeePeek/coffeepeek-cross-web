@@ -3,7 +3,7 @@ import { getModerationCheckIns, getModerationShops, getShopIssueReports } from '
 import { getCheckInReports } from '../api/checkInReports';
 import { getModerationRoasters } from '../api/roasters';
 import { getShopChangeRequests } from '../api/shopChangeRequests';
-import { moderationQueueRefresh } from '../lib/queryClient';
+import { moderationBadgeRefresh } from '../lib/queryClient';
 
 const firstItem = { page: 1, pageSize: 1 };
 const pending = { ...firstItem, status: 'Pending' } as const;
@@ -53,7 +53,7 @@ const queues: {
 export function useModerationBadges(isAdmin: boolean, isModerator: boolean): Record<string, number> {
   const results = useQueries({
     queries: queues.map(({ key, queryFn, adminOnly }) => ({
-      ...moderationQueueRefresh,
+      ...moderationBadgeRefresh,
       queryKey: [...key, 'pending-count'],
       queryFn,
       enabled: adminOnly ? isAdmin : isModerator,

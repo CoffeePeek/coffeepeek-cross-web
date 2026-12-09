@@ -59,6 +59,12 @@ export function getUserRoles(token: string | null | undefined): string[] {
   return [];
 }
 
+export const STAFF_ROLES = ['Admin', 'Moderator', 'Owner'] as const;
+
+export function hasStaffRole(roles: readonly string[]): boolean {
+  return roles.some((role) => (STAFF_ROLES as readonly string[]).includes(role));
+}
+
 export function getUserEmail(token: string | null | undefined): string | null {
   return parseJWT(token)?.email ?? null;
 }

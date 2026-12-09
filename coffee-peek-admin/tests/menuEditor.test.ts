@@ -11,7 +11,7 @@ test.each([false, true])('menu prices keep focus and save decimal drafts (compac
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' });
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
   const { createRoot } = require('react-dom/client');
-  const { MenuEditor } = require('../src/components/menu/MenuEditor');
+  const { MenuEditor } = require('../src/components/menu/MenuEditor') as typeof import('../src/components/menu/MenuEditor');
   const menu: ShopMenuDto = {
     currency: 'BYN', parseStatus: 'Ready', photos: [],
     items: [

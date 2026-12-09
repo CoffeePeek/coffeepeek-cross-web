@@ -193,11 +193,12 @@ export async function getBrowseCoffeeShops(
 }
 
 export async function getBrowseCoffeeShopBySlug(
-  slug: string
+  slug: string,
+  signal?: AbortSignal
 ): Promise<ApiResponse<BrowseCoffeeShopDetails>> {
   const response = await httpClient.get<Record<string, unknown>>(
     API_ENDPOINTS.COFFEE_SHOP.BY_SLUG(slug),
-    { requiresAuth: false }
+    { requiresAuth: false, signal }
   );
 
   const raw = unwrapShop(response.data ?? {});
@@ -234,7 +235,8 @@ export async function getCoffeeShopsByMapBounds(
   minLat?: number,
   minLon?: number,
   maxLat?: number,
-  maxLon?: number
+  maxLon?: number,
+  signal?: AbortSignal
 ): Promise<ApiResponse<{ shops: MapShop[] }>> {
   const params: Record<string, number> = { zoom: 14 };
   if (minLat !== undefined) params.minLat = minLat;
@@ -245,6 +247,7 @@ export async function getCoffeeShopsByMapBounds(
   const response = await httpClient.get<{ shops?: Array<{ address: { slug: string; canonicalPath: string } | null; latitude: number; longitude: number; title: string }> }>(API_ENDPOINTS.MAP.BASE, {
     params,
     requiresAuth: false,
+    signal,
   });
 
   const shops = (response.data?.shops ?? []).filter((shop) => shop.address?.slug && Number.isFinite(Number(shop.latitude)) && Number.isFinite(Number(shop.longitude))).map((shop) => ({

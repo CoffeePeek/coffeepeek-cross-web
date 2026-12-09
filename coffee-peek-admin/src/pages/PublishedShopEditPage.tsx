@@ -24,6 +24,7 @@ import { uploadShopPhotoFiles } from '../api/photos';
 import { getShopTags } from '../api/catalogs';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { useToast } from '../contexts/ToastContext';
+import { getErrorMessage } from '../utils/errors';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -255,7 +256,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       qc.invalidateQueries({ queryKey: ['admin', 'published-shop', id] });
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),
   });
 
   const focusMutation = useMutation({
@@ -264,7 +265,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       qc.setQueryData(['admin', 'published-shop', id], response.data);
       showToast('Фокус кофейни сохранён', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось сохранить фокус', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось сохранить фокус'), 'error'),
   });
 
   const photoOrderMutation = useMutation({
@@ -274,7 +275,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
       showToast('Порядок фотографий сохранён', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось сохранить порядок фотографий', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось сохранить порядок фотографий'), 'error'),
   });
 
   const photoAddMutation = useMutation({
@@ -287,7 +288,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
       showToast('Фото добавлены', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось добавить фото', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось добавить фото'), 'error'),
   });
 
   const photoDeleteMutation = useMutation({
@@ -297,7 +298,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
       showToast('Фото удалены', 'success');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось удалить фото', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось удалить фото'), 'error'),
   });
 
   const tagsMutation = useMutation({
@@ -317,7 +318,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       showToast('Теги сохранены', 'success');
       qc.invalidateQueries({ queryKey: ['admin', 'published-shop', id] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Не удалось сохранить теги', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось сохранить теги'), 'error'),
   });
 
   const visibilityMutation = useMutation({
@@ -339,11 +340,11 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       qc.invalidateQueries({ queryKey: ['browse'] });
       showToast(hidden ? 'Кофейня скрыта из приложения' : 'Кофейня снова видна в приложении', 'success');
     },
-    onError: (err: any, _hidden, context) => {
+    onError: (err: unknown, _hidden, context) => {
       if (context?.previous) {
         qc.setQueryData(['admin', 'published-shop', id], context.previous);
       }
-      showToast(err?.message ?? 'Не удалось изменить видимость', 'error');
+      showToast(getErrorMessage(err, 'Не удалось изменить видимость'), 'error');
     },
   });
 

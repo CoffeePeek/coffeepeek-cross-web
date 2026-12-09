@@ -20,8 +20,8 @@ const drinks = [
 const original = { id: 'enrichment-fixture', name: 'Coffelion · тестовая карточка', source: 'File', externalId: 'yandex:41070949812',
   address: 'Минск, Игуменский тракт, 14', latitude: 53.847294, longitude: 27.567544,
   phone: '+375291111111', instagram: 'https://www.instagram.com/coffelion_minsk/', openingHours: 'Пн-Пт 08:00–22:00',
-  coffeeFocus: 'coffee_bar', tagSlugs: [], signals: [], queueStatus: 'Pending', research: { yandexMaps: source },
-  menu: { currency: 'BYN', parseStatus: 'Ready', photos: [], items: [{ ...drinks[0], availability: 'Present', price: 3, volumeMl: 30, currency: 'BYN', source: 'Manual' }] },
+  coffeeFocus: 'coffee_bar', tagSlugs: [] as string[], signals: [], queueStatus: 'Pending', research: { yandexMaps: source },
+  menu: { currency: 'BYN', parseStatus: 'Ready', photos: [] as Array<Record<string, unknown>>, items: [{ ...drinks[0], availability: 'Present', price: 3, volumeMl: 30, currency: 'BYN', source: 'Manual' }] },
 };
 let candidate = structuredClone(original), failParse = false, ignoreMenu = false;
 let publishTags: string[] = [], mutations: string[] = [];

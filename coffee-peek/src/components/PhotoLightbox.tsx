@@ -32,9 +32,15 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
 }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const urls = images.map(toUrl).filter((url) => url.length > 0);
-  const [index, setIndex] = React.useState(() =>
-    Math.min(Math.max(initialIndex, 0), Math.max(urls.length - 1, 0))
+  const clampIndex = useCallback(
+    (value: number) => Math.min(Math.max(value, 0), Math.max(urls.length - 1, 0)),
+    [urls.length],
   );
+  const [index, setIndex] = React.useState(() => clampIndex(initialIndex));
+
+  useEffect(() => {
+    setIndex(clampIndex(initialIndex));
+  }, [clampIndex, initialIndex]);
 
   const goPrev = useCallback(() => {
     setIndex((i) => (i <= 0 ? urls.length - 1 : i - 1));
@@ -47,12 +53,12 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   useEffect(() => {
     const element = dialog.current;
     const previousFocus = document.activeElement as HTMLElement | null;
-    element?.showModal();
+    if (element && !element.open) element.showModal();
     element?.querySelector<HTMLButtonElement>('button[aria-label="Закрыть"]')?.focus();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      element?.close();
+      if (element?.open) element.close();
       previousFocus?.focus();
       document.body.style.overflow = prev;
     };
@@ -65,7 +71,7 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, goPrev, goNext]);
+  }, [goPrev, goNext]);
 
   if (urls.length === 0) return null;
 

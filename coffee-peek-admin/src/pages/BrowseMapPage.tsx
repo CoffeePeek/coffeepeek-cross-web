@@ -26,23 +26,28 @@ export const BrowseMapPage: React.FC = () => {
   const [selectedDetails, setSelectedDetails] = useState<BrowseCoffeeShopDetails | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
-  // Monotonic request ids: only the latest response of each kind may update state.
+  // Monotonic request ids + abort controllers: cancel stale/unmounted requests cleanly.
   const boundsRequestIdRef = useRef(0);
   const detailsRequestIdRef = useRef(0);
+  const boundsAbortRef = useRef<AbortController | null>(null);
+  const detailsAbortRef = useRef<AbortController | null>(null);
 
   const loadCoffeeShops = async (map: MapLibreMap): Promise<MapShop[] | null> => {
     const requestId = ++boundsRequestIdRef.current;
+    boundsAbortRef.current?.abort();
+    const controller = new AbortController();
+    boundsAbortRef.current = controller;
     try {
       const { minLat, minLon, maxLat, maxLon } = getMapBoundsBox(map);
-      const response = await getCoffeeShopsByMapBounds(minLat, minLon, maxLat, maxLon);
-      if (requestId !== boundsRequestIdRef.current) return null;
+      const response = await getCoffeeShopsByMapBounds(minLat, minLon, maxLat, maxLon, controller.signal);
+      if (controller.signal.aborted || requestId !== boundsRequestIdRef.current) return null;
       const shopsList = response.data?.shops ?? [];
       setShops(shopsList);
       setShopsLoaded(true);
       setError(null);
       return shopsList;
     } catch {
-      if (requestId !== boundsRequestIdRef.current) return null;
+      if (controller.signal.aborted || requestId !== boundsRequestIdRef.current) return null;
       setShopsLoaded(true);
       setError('Не удалось загрузить кофейни на карте');
       return [];
@@ -51,15 +56,20 @@ export const BrowseMapPage: React.FC = () => {
 
   const loadShopDetails = async (shopId: string) => {
     const requestId = ++detailsRequestIdRef.current;
+    detailsAbortRef.current?.abort();
+    const controller = new AbortController();
+    detailsAbortRef.current = controller;
     setSelectedDetails(null);
     setIsLoadingDetails(true);
     try {
-      const response = await getBrowseCoffeeShopBySlug(shopId);
-      if (requestId === detailsRequestIdRef.current && response.data) setSelectedDetails(response.data);
+      const response = await getBrowseCoffeeShopBySlug(shopId, controller.signal);
+      if (!controller.signal.aborted && requestId === detailsRequestIdRef.current && response.data) {
+        setSelectedDetails(response.data);
+      }
     } catch {
       // Details are optional; the panel falls back to the map summary.
     } finally {
-      if (requestId === detailsRequestIdRef.current) setIsLoadingDetails(false);
+      if (!controller.signal.aborted && requestId === detailsRequestIdRef.current) setIsLoadingDetails(false);
     }
   };
 
@@ -89,7 +99,6 @@ export const BrowseMapPage: React.FC = () => {
           selectedIdRef.current = shop.id;
           setSelectedShop(shop);
           void loadShopDetails(shop.id);
-          paintMarkers(shopsList);
         });
         const marker = new maplibregl.Marker({ element }).setLngLat([shop.longitude, shop.latitude]).addTo(map);
         markersRef.current.push(marker);
@@ -107,9 +116,7 @@ export const BrowseMapPage: React.FC = () => {
     const updateShops = () => {
       clearTimeout(updateTimeout);
       updateTimeout = setTimeout(() => {
-        void loadCoffeeShops(map).then((loaded) => {
-          if (!cancelled && loaded) paintMarkers(loaded);
-        });
+        void loadCoffeeShops(map);
       }, 300);
     };
 
@@ -119,7 +126,10 @@ export const BrowseMapPage: React.FC = () => {
 
     return () => {
       cancelled = true;
+      void cancelled;
       clearTimeout(updateTimeout);
+      boundsAbortRef.current?.abort();
+      detailsAbortRef.current?.abort();
       clearMarkers();
       map.remove();
       mapInstanceRef.current = null;

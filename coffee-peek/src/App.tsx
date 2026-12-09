@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { analyticsUrl } from './lib/analytics';
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ import { getLandingRedirect } from './utils/landingRedirect';
 import ProductAnalytics from './components/ProductAnalytics';
 import { usePageTitle } from './hooks/usePageTitle';
 import WebSessionBoundary from './components/WebSessionBoundary';
+import { ANALYTICS_CONSENT_EVENT, ANALYTICS_CONSENT_KEY, getAnalyticsConsent } from './lib/analyticsConsent';
 
 const RouteMetadata = () => {
   usePageTitle('');
@@ -35,6 +36,21 @@ const AuthRedirect: React.FC = () => {
 };
 
 const AppContent: React.FC = () => {
+  const [analyticsAccepted, setAnalyticsAccepted] = useState(() => getAnalyticsConsent() === 'accepted');
+
+  useEffect(() => {
+    const sync = () => setAnalyticsAccepted(getAnalyticsConsent() === 'accepted');
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ANALYTICS_CONSENT_KEY || event.key === null) sync();
+    };
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(ANALYTICS_CONSENT_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
   return (
     <>
       <RouteMetadata />
@@ -44,8 +60,12 @@ const AppContent: React.FC = () => {
       <AppRoutes />
       <Footer />
       <CookieBanner />
-      <SpeedInsights beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
-      <Analytics beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
+      {analyticsAccepted && (
+        <>
+          <SpeedInsights beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
+          <Analytics beforeSend={event => ({ ...event, url: analyticsUrl(event.url) })} />
+        </>
+      )}
     </>
   );
 };

@@ -1,8 +1,13 @@
 import { updatePageMetadata } from '../src/hooks/usePageTitle';
 
 class HeadElement {
+  tag: string;
+  private elements: HeadElement[];
   attributes: Record<string, string> = {};
-  constructor(public tag: string, private elements: HeadElement[]) {}
+  constructor(tag: string, elements: HeadElement[]) {
+    this.tag = tag;
+    this.elements = elements;
+  }
   setAttribute(name: string, value: string) { this.attributes[name] = value; }
   getAttribute(name: string) { return this.attributes[name] ?? null; }
   remove() { this.elements.splice(this.elements.indexOf(this), 1); }

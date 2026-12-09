@@ -20,6 +20,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
+import { safeHrefUrl, safeHttpUrl } from '../utils/safeUrl';
 
 const distributionKeys = {
   config: ['admin', 'app-distribution', 'config'] as const,
@@ -229,10 +230,15 @@ export const AppDistributionPage: React.FC = () => {
   };
 
   const googlePlayMutation = useMutation({
-    mutationFn: () => updateAndroidGooglePlay({
-      url: googlePlayForm.url.trim() || null,
-      enabled: googlePlayForm.enabled,
-    }),
+    mutationFn: () => {
+      const rawUrl = googlePlayForm.url.trim();
+      const validated = rawUrl ? safeHttpUrl(rawUrl) : null;
+      if (rawUrl && !validated) throw new Error('Введите корректный http(s) URL для Google Play');
+      return updateAndroidGooglePlay({
+        url: validated ?? null,
+        enabled: googlePlayForm.enabled,
+      });
+    },
     onSuccess: async () => {
       showToast('Google Play настройки сохранены', 'success');
       await queryClient.invalidateQueries({ queryKey: distributionKeys.config });
@@ -241,10 +247,15 @@ export const AppDistributionPage: React.FC = () => {
   });
 
   const appStoreMutation = useMutation({
-    mutationFn: () => updateIosAppStore({
-      url: appStoreForm.url.trim() || null,
-      enabled: appStoreForm.enabled,
-    }),
+    mutationFn: () => {
+      const rawUrl = appStoreForm.url.trim();
+      const validated = rawUrl ? safeHttpUrl(rawUrl) : null;
+      if (rawUrl && !validated) throw new Error('Введите корректный http(s) URL для App Store');
+      return updateIosAppStore({
+        url: validated ?? null,
+        enabled: appStoreForm.enabled,
+      });
+    },
     onSuccess: async () => {
       showToast('App Store настройки сохранены', 'success');
       await queryClient.invalidateQueries({ queryKey: distributionKeys.config });
@@ -266,14 +277,17 @@ export const AppDistributionPage: React.FC = () => {
     () => [...(releasesQuery.data ?? [])].sort((a, b) => b.versionCode - a.versionCode),
     [releasesQuery.data]
   );
-  const releaseColumns: ColumnDef<AndroidAppRelease>[] = [
+  const releaseColumns = useMemo<ColumnDef<AndroidAppRelease>[]>(() => [
     { accessorKey: 'version', header: 'Версия', meta: { className: 'font-semibold text-text-main dark:text-white' } },
     { accessorKey: 'versionCode', header: 'Код' },
     {
       header: 'Файл',
-      cell: ({ row }) => row.original.fileUrl
-        ? <a href={row.original.fileUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{row.original.fileName || 'APK'}</a>
-        : row.original.fileName || '—',
+      cell: ({ row }) => {
+        const href = safeHrefUrl(row.original.fileUrl);
+        return href
+          ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{row.original.fileName || 'APK'}</a>
+          : row.original.fileName || '—';
+      },
     },
     { header: 'Размер', cell: ({ row }) => formatBytes(row.original.fileSize) },
     {
@@ -295,7 +309,7 @@ export const AppDistributionPage: React.FC = () => {
       meta: { className: 'text-right', headerClassName: 'text-right' },
       cell: ({ row }) => <Button type="button" variant={row.original.isActive ? 'ghost' : 'secondary'} size="sm" disabled={row.original.isActive} onClick={() => setReleaseToPublish(row.original)}>Сделать production</Button>,
     },
-  ];
+  ], []);
   const production = configQuery.data?.android.apk;
   const activeRelease = releases.find((release) => release.isActive);
   const productionVersion = production?.version ?? activeRelease?.version;

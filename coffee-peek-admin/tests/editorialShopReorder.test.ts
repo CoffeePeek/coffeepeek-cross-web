@@ -1,6 +1,6 @@
 jest.mock('../src/api/editorialCollections', () => ({ findEditorialShops: jest.fn(async () => ({ items: [], nextCursor: null })) }));
 
-import { act, createElement } from 'react';
+import { act, createElement, type ComponentType, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { JSDOM } from 'jsdom';
@@ -11,7 +11,8 @@ const items = ['A', 'B', 'C'].map(name => ({ shopId: name, name, available: true
 const save = jest.fn();
 function Editor({ disabled }: { disabled: boolean }) {
   const form = useForm<EditorialFormValues>({ defaultValues: { ...emptyEditorialForm(), titleRu: 'Подборка', items } });
-  return createElement(FormProvider, { ...form, children: createElement('form', {
+  const FormProviderComponent = FormProvider as unknown as ComponentType<typeof form & { children: ReactNode }>;
+  return createElement(FormProviderComponent, { ...form, children: createElement('form', {
     onSubmit: form.handleSubmit(values => save(editorialDraftFromForm(values))),
   }, createElement(EditorialShopPicker, { disabled }), createElement('button', { type: 'submit' }, 'Save')) });
 }

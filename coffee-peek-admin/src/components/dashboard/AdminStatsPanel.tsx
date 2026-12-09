@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ChevronRight } from 'lucide-react';
@@ -98,10 +98,10 @@ function GrowthMetric({ label, total, today, points, days, unavailable, error, o
 }
 
 const TopShops: React.FC<{ title: string; shops: AdminTopShop[]; countLabel: string; canManageShops: boolean }> = ({ title, shops, countLabel, canManageShops }) => {
-  const columns: ColumnDef<AdminTopShop>[] = [
+  const columns = useMemo<ColumnDef<AdminTopShop>[]>(() => [
     { accessorKey: 'name', header: title, cell: ({ row }) => canManageShops ? <Link to={`/published-shops/${row.original.shopId}`} className="text-text-main hover:text-primary dark:text-stone-200">{row.original.name}</Link> : row.original.name },
     { accessorKey: 'count', header: countLabel, meta: { className: 'text-right', headerClassName: 'text-right' } },
-  ];
+  ], [title, countLabel, canManageShops]);
   return <DataTable columns={columns} data={shops} emptyText="Нет данных" getRowId={shop => shop.shopId} />;
 };
 
@@ -124,12 +124,12 @@ function ModeratorTable({ moderators }: { moderators: Moderator[] }) {
       retry: false,
     })),
   });
-  const columns: ColumnDef<Moderator>[] = [
+  const columns = useMemo<ColumnDef<Moderator>[]>(() => [
     { accessorKey: 'moderatorUserId', header: 'Модератор', cell: ({ row }) => profiles[row.index]?.data?.userName ?? row.original.moderatorUserId },
     { accessorKey: 'total', header: 'Всего' },
     { accessorKey: 'approved', header: 'Одобрено' },
     { accessorKey: 'rejected', header: 'Отклонено' },
-  ];
+  ], [profiles]);
   return <DataTable columns={columns} data={moderators} getRowId={row => row.moderatorUserId} />;
 }
 

@@ -13,6 +13,8 @@ jest.mock('../src/api/checkInReports', () => ({ getCheckInReports: jest.fn().moc
 jest.mock('../src/api/roasters', () => ({ getModerationRoasters: jest.fn().mockResolvedValue({ data: { totalCount: 0 } }) }));
 jest.mock('../src/api/shopChangeRequests', () => ({ getShopChangeRequests: jest.fn().mockResolvedValue({ data: { totalItems: 0 } }) }));
 jest.mock('../src/api/users', () => ({ getUserPublicProfile: jest.fn() }));
+jest.mock('../src/api/auth', () => ({ googleLogin: jest.fn(), login: jest.fn() }));
+jest.mock('../src/lib/googleIdentity', () => ({ getGoogleClientId: () => '', loadGoogleIdentity: jest.fn() }));
 let mockRole = 'Moderator';
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({
   user: { id: 'current-user', email: 'staff@example.com', roles: [mockRole] },
@@ -35,7 +37,7 @@ import { getUserPublicProfile } from '../src/api/users';
 
 const listedUser: api.AdminUser = {
   id: 'listed-user', userName: 'Coffee Lover', email: 'coffee@example.com', roles: ['User'],
-  createdAtUtc: '2026-10-01T10:00:00Z', checkInCount: 5, addedShopsCount: 2, isBlocked: false,
+  createdAtUtc: '2026-10-01T10:00:00Z', lastActiveAtUtc: null, checkInCount: 5, addedShopsCount: 2, isBlocked: false,
 };
 const overview: api.OverviewStats = {
   totalUsers: 42, usersRegisteredToday: 2, activeUsers: 40, blockedUsers: 1, deletedUsers: 1,
@@ -63,7 +65,7 @@ beforeEach(() => {
   dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost', pretendToBeVisual: true });
   Object.assign(globalThis, {
     window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
-    HTMLInputElement: dom.window.HTMLInputElement,
+    HTMLInputElement: dom.window.HTMLInputElement, FormData: dom.window.FormData,
     Element: dom.window.Element, Node: dom.window.Node, NodeFilter: dom.window.NodeFilter, Event: dom.window.Event,
     CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window), IS_REACT_ACT_ENVIRONMENT: true,
@@ -307,11 +309,24 @@ test('an expired session is not shown as active, while the account remains avail
   expect([...panel.querySelectorAll('button')].some((action) => action.textContent === 'Отозвать')).toBe(false);
 });
 
-test.each(['Owner', 'User'])('%s cannot open users or load dashboard statistics', async role => {
-  mockRole = role;
+test('Owner cannot open users or load dashboard statistics', async () => {
+  mockRole = 'Owner';
   await mount('/users');
   expect(document.querySelector('main')!.textContent).toContain('Добро пожаловать');
   expect(document.querySelector('nav a[href="/users"]')).toBeNull();
+  for (const request of [api.getOverviewStats, api.getUsersTimeseries, api.getShopsTimeseries,
+    api.getShopsInsights, api.getModerationInsights, api.getAdminUsers, api.getUserStats]) {
+    expect(request).not.toHaveBeenCalled();
+  }
+  expectNoPrivilegedRequests();
+});
+
+test('non-staff User is blocked from protected admin routes and redirected to login', async () => {
+  mockRole = 'User';
+  await mount('/users');
+  expect(document.querySelector('main')).toBeNull();
+  expect(document.querySelector('nav a[href="/users"]')).toBeNull();
+  expect(document.querySelector('#admin-email')).not.toBeNull();
   for (const request of [api.getOverviewStats, api.getUsersTimeseries, api.getShopsTimeseries,
     api.getShopsInsights, api.getModerationInsights, api.getAdminUsers, api.getUserStats]) {
     expect(request).not.toHaveBeenCalled();

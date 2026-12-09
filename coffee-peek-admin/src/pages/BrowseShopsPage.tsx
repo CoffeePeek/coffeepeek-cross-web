@@ -1,5 +1,5 @@
 import { Input } from '@/src/components/ui/Input';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -31,7 +31,7 @@ export const BrowseShopsPage: React.FC = () => {
     if (key !== 'page') next.delete('page');
     setSearchParams(next);
   };
-  const columns: ColumnDef<BrowseShop>[] = [
+  const columns = useMemo<ColumnDef<BrowseShop>[]>(() => [
     { id: 'photo', header: '', cell: ({ row }) => row.original.imageUrl ? <img src={row.original.imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <span className="text-2xl">☕</span> },
     { accessorKey: 'name', header: 'Название', cell: ({ row }) => <Button asChild variant="ghost" className="px-0"><Link to={row.original.canonicalPath}>{row.original.name}</Link></Button> },
     { accessorKey: 'cityName', header: 'Город', cell: ({ row }) => row.original.cityName || '—' },
@@ -39,7 +39,7 @@ export const BrowseShopsPage: React.FC = () => {
     { accessorKey: 'rating', header: 'Рейтинг', cell: ({ row }) => row.original.rating != null ? `★ ${row.original.rating.toFixed(1)}` : '—' },
     { accessorKey: 'checkInCount', header: 'Чекины', cell: ({ row }) => row.original.checkInCount ?? 0 },
     { id: 'actions', cell: ({ row }) => <Button asChild variant="secondary" size="sm"><Link to={row.original.canonicalPath}>Открыть</Link></Button> },
-  ];
+  ], []);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">

@@ -1,80 +1,55 @@
-# React + TypeScript + Vite
+# CoffeePeek Web Client
+
+Monorepo containing the React 19 + TypeScript + Vite web applications for CoffeePeek.
 
 ## Client API contracts
 
-- [Public addresses, catalogs, filters and moderation](coffee-peek/docs/PUBLIC-ADDRESSES-CONTRACT.md) — the new build's slug-based API contract, updated 2026-09-30.
+- [Public addresses, catalogs, filters and moderation](coffee-peek/docs/PUBLIC-ADDRESSES-CONTRACT.md) — slug-based public API contract.
 - [Check-ins](coffee-peek/docs/CHECK-IN-CONTRACT.md) — creation, pagination and date ranges under the same contract.
+- [Admin backend API specification](coffee-peek-admin/docs/BACKEND-API-SPEC.md) — administrative APIs.
 
-The customer application uses public slugs and inline canonical addresses. Administrative and internal
-APIs retain their internal IDs.
+The customer application uses public slugs and inline canonical addresses. Administrative and internal APIs retain their internal IDs.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Repository Structure
 
-Currently, two official plugins are available:
+- `coffee-peek/` — public website, informational landing/business/legal pages, read-only public shop/check-in/profile viewers, static prerendered pages (`scripts/prerender-home.mjs`), and Vercel Edge/SSR functions (`api/`).
+- `coffee-peek-admin/` — staff and owner administration interface, moderation workflows, analytics, and import tools.
+- `coffee-peek-admin/browser-extension/` — companion Chrome/Chromium browser extension for link import enrichment (`npm run extension:build`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Environment Setup
 
-## React Compiler
+There is no root npm package. Install dependencies and configure local environment variables separately in each app:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+cd coffee-peek
+cp .env.example .env
+npm ci
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+cd ../coffee-peek-admin
+cp .env.example .env
+npm ci
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Keep local `.env` files untracked and never put secrets in `VITE_*` variables.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Scripts
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Run inside `coffee-peek/`:
+
+- `npm run dev` — start Vite dev server on port `5173`.
+- `npm run typecheck` — check `tsconfig.app.json`, `tsconfig.node.json`, and `tsconfig.test.json`.
+- `npm run design:check` — verify `src/design-system/tokens.json` matches TypeScript tokens.
+- `npm test` — run Jest unit/integration tests (`tests/*.test.ts`).
+- `npm run test:ssr` — run Node SSR/function tests (`tests/*.test.mjs`).
+- `npm run build` — run Vite production build and static route prerendering.
+
+Run inside `coffee-peek-admin/`:
+
+- `npm run dev` — build the browser extension and start Vite dev server on port `5174`.
+- `npm run typecheck` — check `tsconfig.app.json` and `tsconfig.test.json`.
+- `npm test` — run Jest unit/integration tests (`tests/*.test.ts`).
+- `npm run build` — run TypeScript check, build browser extension, and create Vite production bundle.
+
+## CI
+
+Pull requests and pushes affecting either app run `.github/workflows/frontend-validation.yml` (`npm ci`, `typecheck`, `design:check` for `coffee-peek`, `test`, `build`, and `test:ssr` for `coffee-peek`).

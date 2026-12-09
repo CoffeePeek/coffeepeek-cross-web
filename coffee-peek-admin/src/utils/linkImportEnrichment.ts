@@ -166,10 +166,49 @@ export function importDrinkUpdates(selected: MatchedImportDrink[], current?: Sho
 }
 
 const CACHE_PREFIX = 'coffeepeek-import-enrichment-v2:';
+const CACHE_INDEX_KEY = 'coffeepeek-import-enrichment-v2:__index';
+const MAX_CACHE_ENTRIES = 80;
 export interface SavedImportEnrichment { enrichment: LinkImportEnrichment; tagSlugs: string[]; sourceUrl?: string }
+
+function readCacheIndex(): string[] {
+  try {
+    const raw = globalThis.localStorage?.getItem(CACHE_INDEX_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export function saveImportEnrichment(key: string, enrichment: LinkImportEnrichment, tagSlugs: string[], sourceUrl?: string): void {
-  localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ enrichment: validateEnrichment(enrichment), tagSlugs,
-    sourceUrl: safeSourceUrl(sourceUrl) ?? loadImportEnrichment(key)?.sourceUrl }));
+  const payload = JSON.stringify({
+    enrichment: validateEnrichment(enrichment),
+    tagSlugs,
+    sourceUrl: safeSourceUrl(sourceUrl) ?? loadImportEnrichment(key)?.sourceUrl,
+  });
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    let index = readCacheIndex().filter((item) => item !== key);
+    index.push(key);
+    while (index.length > MAX_CACHE_ENTRIES) {
+      const evicted = index.shift();
+      if (evicted) storage.removeItem(CACHE_PREFIX + evicted);
+    }
+    try {
+      storage.setItem(CACHE_PREFIX + key, payload);
+    } catch {
+      // Evict oldest half on QuotaExceededError and retry once.
+      const dropCount = Math.max(1, Math.ceil(index.length / 2));
+      for (const evicted of index.splice(0, dropCount)) {
+        if (evicted !== key) storage.removeItem(CACHE_PREFIX + evicted);
+      }
+      storage.setItem(CACHE_PREFIX + key, payload);
+    }
+    storage.setItem(CACHE_INDEX_KEY, JSON.stringify(index));
+  } catch {
+    // Storage quota or restricted browser context must not break link import.
+  }
 }
 export function loadImportEnrichment(...keys: string[]): SavedImportEnrichment | undefined {
   for (const key of keys) {

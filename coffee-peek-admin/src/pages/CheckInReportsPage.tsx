@@ -1,5 +1,5 @@
 import { PublishedShopLink } from '../components/PublishedShopLink';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Flag, MessageSquareText, Star, Trash2, ShieldCheck, X, ArrowUpRight, RefreshCw, Clock } from 'lucide-react';
 import { Badge, type BadgeVariant } from '../components/ui/Badge';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -66,12 +66,12 @@ export function CheckInReportsPage() {
     if (list.data && !list.isFetching && page > 1 && !list.data.items.length) changePage(page - 1);
   }, [list.data, list.isFetching, page]);
   useEffect(() => { setDecision(null); }, [detail.data]);
-  const columns: ColumnDef<CheckInReport>[] = [
+  const columns = useMemo<ColumnDef<CheckInReport>[]>(() => [
     { accessorKey: 'text', header: 'Причина жалобы', cell: ({ row }) => <div className="flex max-w-lg items-start gap-3"><span className="rounded-lg bg-amber-500/10 p-2 text-amber-600"><Flag className="h-4 w-4" /></span><div><p className="line-clamp-2 whitespace-pre-wrap break-words font-medium">{row.original.text}</p><p className="mt-1 text-xs text-text-muted">Чекин #{row.original.checkInId?.slice(0, 8) ?? 'недоступен'}</p></div></div> },
     { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={variants[row.original.status]}>{labels[row.original.status]}</Badge> },
     { accessorKey: 'createdAtUtc', header: 'Получена', cell: ({ row }) => <span className="text-sm text-text-muted">{date(row.original.createdAtUtc)}</span> },
     { id: 'actions', cell: ({ row }) => <Button size="sm" variant={row.original.status === 0 ? 'primary' : 'secondary'} onClick={() => { setSelected(row.original.id); setDecision(null); }}>{row.original.status === 0 ? 'Рассмотреть' : 'Посмотреть'}<ArrowUpRight className="h-4 w-4" /></Button> },
-  ];
+  ], []);
   const report = detail.data?.report;
   const checkIn = detail.data?.checkIn;
   const kind = checkIn ? checkInKind(checkIn) : 'Unknown';

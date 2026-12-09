@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ImportCandidate } from '../../api/import';
 import { Pagination } from '../ui/Pagination';
@@ -27,7 +27,7 @@ export const DossierQueue: React.FC<DossierQueueProps> = ({
   onSelect,
   onPageChange,
 }) => {
-  const columns: ColumnDef<ImportCandidate>[] = [
+  const columns = useMemo<ColumnDef<ImportCandidate>[]>(() => [
     { id: 'name', header: 'Кофейня', cell: ({ row }) => (
       <button
         type="button"
@@ -39,7 +39,7 @@ export const DossierQueue: React.FC<DossierQueueProps> = ({
         <SourceBadge source={row.original.source} importedFromFile={row.original.importedFromFile} />
       </button>
     ) },
-  ];
+  ], [activeId, onSelect]);
   return <aside className="flex flex-col min-h-0 h-full w-full bg-white dark:bg-surface-dark border-r border-border-light dark:border-border-dark">
     <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted px-3.5 pt-3.5 pb-2">
       Очередь

@@ -15,7 +15,7 @@ const checkIn = (id: string, text = id, changes = {}): CheckInDto => ({
   id, text, author: { slug: id }, rating: { coffee: 5, service: 4, place: 3 },
   createdAtUtc: '2026-12-01T10:00:00Z', photos: [], visibility: 'Public', moderationState: 'Approved',
   ...changes,
-} as CheckInDto);
+} as unknown as CheckInDto);
 const props = { shopSlug: 'coffee', coffeeShopName: 'Кофейня', averageRating: 4.3, totalCount: 21 };
 const result = (changes = {}) => ({
   data: { pages: [{ items: [checkIn('one', 'Первый чекин'), checkIn('two', 'Второй чекин')] }] },

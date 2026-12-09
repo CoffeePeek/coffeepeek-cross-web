@@ -8,6 +8,7 @@ let connection: HubConnection | null = null;
 let forceLogoutHandler: ((payload: ForceLogoutPayload) => void | Promise<void>) | null = null;
 let stoppingForLogout = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingStart: Promise<void> | null = null;
 const START_RETRY_MS = 15_000;
 
 function hubUrl(): string {
@@ -64,8 +65,20 @@ export async function startSessionHub(
     logger.log('[Realtime] session hub reconnecting');
   });
 
+  hub.onclose(() => {
+    if (connection === hub) {
+      connection = null;
+      const handler = forceLogoutHandler;
+      if (handler && !stoppingForLogout && !retryTimer) {
+        retryTimer = setTimeout(() => void startSessionHub(handler), START_RETRY_MS);
+      }
+    }
+  });
+
+  const starting = hub.start();
+  pendingStart = starting;
   try {
-    await hub.start();
+    await starting;
   } catch (err) {
     logger.warn('[Realtime] session hub failed to start', err);
     // Хаб мог быть уже заменён новым start — не теряем ссылку на живое соединение.
@@ -75,6 +88,8 @@ export async function startSessionHub(
       const handler = forceLogoutHandler;
       if (handler) retryTimer = setTimeout(() => void startSessionHub(handler), START_RETRY_MS);
     }
+  } finally {
+    if (pendingStart === starting) pendingStart = null;
   }
 }
 
@@ -85,6 +100,7 @@ export async function stopSessionHub(): Promise<void> {
   connection = null;
   forceLogoutHandler = null;
   if (!hub) return;
+  await pendingStart?.catch(() => {});
   if (stoppingForLogout && hub.state === HubConnectionState.Disconnected) return;
   await hub.stop().catch(() => {});
 }

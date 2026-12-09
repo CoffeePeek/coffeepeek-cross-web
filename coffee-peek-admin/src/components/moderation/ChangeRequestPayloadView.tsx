@@ -18,6 +18,7 @@ import type {
   UploadedPhotoDto,
 } from '../../api/shopChangeRequests';
 import { useCatalogs } from '../../hooks/useCatalogs';
+import { safeHrefUrl } from '../../utils/safeUrl';
 
 const AVAIL_LABELS: Record<MenuItemAvailability, string> = {
   Present: 'Есть',
@@ -85,18 +86,19 @@ function formatBytes(size: number): string {
 
 function PhotoPreview({ url, label }: { url?: string | null; label: string }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const safeUrl = safeHrefUrl(url);
 
-  if (!url || url === failedUrl) {
+  if (!safeUrl || safeUrl === failedUrl) {
     return (
       <div className="flex aspect-[3/4] items-center justify-center bg-[#1A1412] px-3 text-center text-xs text-stone-300">
-        {url ? 'Не удалось загрузить фото' : 'Предпросмотр недоступен'}
+        {safeUrl ? 'Не удалось загрузить фото' : 'Предпросмотр недоступен'}
       </div>
     );
   }
 
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="block">
-      <img src={url} alt={label} className="aspect-[3/4] w-full object-cover" onError={() => setFailedUrl(url)} />
+    <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="block">
+      <img src={safeUrl} alt={label} className="aspect-[3/4] w-full object-cover" onError={() => setFailedUrl(safeUrl)} />
     </a>
   );
 }
@@ -223,11 +225,11 @@ function MenuItemsView({
     const current = currentBySlug.get(item.slug);
     return !current || current.availability !== item.availability || (current.price ?? null) !== (item.price ?? null) || (current.volumeMl ?? null) !== (item.volumeMl ?? null);
   };
-  const columns: ColumnDef<MenuItem>[] = [
+  const columns = useMemo<ColumnDef<MenuItem>[]>(() => [
     { header: 'Напиток', cell: ({ row }) => <><p className="font-medium text-text-main dark:text-white">{nameFor(row.original.slug)}</p><p className="text-xs text-text-muted">{row.original.slug}</p></> },
     { header: 'Сейчас', cell: ({ row }) => { const current = currentBySlug.get(row.original.slug); return current ? formatItem(current) : 'нет в текущем меню'; }, meta: { className: 'align-top text-text-muted dark:text-stone-400' } },
     { header: 'В заявке', cell: ({ row }) => formatItem(row.original), meta: { className: 'align-top font-medium text-text-main dark:text-stone-100' } },
-  ];
+  ], [currentBySlug, nameFor]);
 
   return (
     <div className="space-y-3">

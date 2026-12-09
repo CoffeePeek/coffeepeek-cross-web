@@ -9,8 +9,8 @@ afterEach(() => { globalThis.fetch = originalFetch; TokenManager.clearTokens(); 
 
 test('the production missing-cookie response restores a guest and stops redundant refresh requests', async () => {
   globalThis.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Refresh token is required' }), { status: 400 }));
-  const profile = jest.fn();
-  const states: UsernameSessionState<{ userCredentialId: string; userName: string }>[] = [];
+  const profile = jest.fn(async () => ({ userCredentialId: 'cred-1', userName: 'coffee' }));
+  const states: UsernameSessionState<{ userCredentialId?: string; userName: string }>[] = [];
   const session = new UsernameSession({
     token: () => TokenManager.getAccessToken(), clearToken: () => TokenManager.clearTokens(),
     refresh: () => tryRefreshAccessToken('https://api.example'), profile, select: jest.fn(), beginAccount: jest.fn(),

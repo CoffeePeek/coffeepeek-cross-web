@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -133,12 +133,12 @@ export const ImportDuplicatesPage: React.FC = () => {
 
   const items = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
-  const columns: ColumnDef<DuplicateSuggestion>[] = [
+  const columns = useMemo<ColumnDef<DuplicateSuggestion>[]>(() => [
     { accessorKey: 'score', header: 'Score', cell: ({ row }) => <div className="min-w-[120px]"><strong>{Math.round(row.original.score)}</strong>{row.original.distanceMeters != null && <p className="text-xs text-text-muted">{Math.round(row.original.distanceMeters)} м</p>}<div className="mt-1 flex flex-wrap gap-1">{row.original.reasons.map((reason) => <Badge key={reason}>{reason}</Badge>)}</div></div> },
     { id: 'left', header: 'Место A', cell: ({ row }) => <SideCard side={row.original.left} label="A" /> },
     { id: 'right', header: 'Место B', cell: ({ row }) => <SideCard side={row.original.right} label="B" /> },
     { id: 'actions', cell: ({ row }) => { const busy = decidingIds.has(row.original.id); return <div className="flex min-w-max flex-col gap-2"><Button size="sm" disabled={busy} loading={busy} onClick={() => decide(row.original.id, true)}>Это одно место</Button><Button variant="secondary" size="sm" disabled={busy} onClick={() => decide(row.original.id, false)}>Разные места</Button></div>; } },
-  ];
+  ], [decidingIds]);
 
   // Deciding the last pairs of the last page shrinks totalPages — step back instead of showing empty.
   useEffect(() => {

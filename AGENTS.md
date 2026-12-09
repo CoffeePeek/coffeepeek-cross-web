@@ -4,8 +4,8 @@
 
 This repository contains two independent React 19, TypeScript, and Vite apps:
 
-- `coffee-peek/`: customer-facing coffee shop discovery and reviews.
-- `coffee-peek-admin/`: administration interface; backend contracts live in `docs/BACKEND-API-SPEC.md` within this app.
+- `coffee-peek/`: public customer-facing website, informational landing/business/legal pages, read-only public coffee shop/check-in/profile viewers, and Vercel SSR functions (`api/`).
+- `coffee-peek-admin/`: administration interface (`src/`) plus companion `browser-extension/` (built via `npm run extension:build`); backend contracts live in `docs/BACKEND-API-SPEC.md` within this app.
 
 Each app organizes `src/` into `pages/`, `routes/`, `components/`, `api/`, `hooks/`, `contexts/`, and `utils/`. Static assets live in each app’s `public/`; the customer app also has `src/assets/`. Customer UI guidance lives in `coffee-peek/DESIGN-SYSTEM.md` and `src/design-system/`. Keep changes scoped to the relevant app.
 
@@ -14,10 +14,11 @@ Each app organizes `src/` into `pages/`, `routes/`, `components/`, `api/`, `hook
 Run commands inside `coffee-peek/` or `coffee-peek-admin/`; there is no root npm package.
 
 - `npm ci`: install dependencies from the app’s committed lockfile.
-- `npm run dev`: start Vite on port 5173 (customer) or 5174 (admin).
-- `npm run build`: create the production bundle in `dist/`.
+- `npm run dev`: start Vite on port 5173 (customer) or 5174 (admin, also builds the browser extension via `predev`).
+- `npm run build`: create the production bundle in `dist/` (admin also runs `tsc` and `extension:build`; customer also prerenders static HTML routes via `scripts/prerender-home.mjs`).
 - `npm run preview`: serve the production build locally.
-- `npx tsc -p tsconfig.app.json --noEmit`: check application types separately; the build script only runs Vite.
+- `npm run typecheck`: run `tsc --noEmit` across `tsconfig.app.json`, `tsconfig.test.json`, and (`coffee-peek` only) `tsconfig.node.json`.
+- `npm run design:check`: (`coffee-peek` only) verify `src/design-system/tokens.json` matches TypeScript tokens.
 
 ## Coding Style & Naming Conventions
 
@@ -25,13 +26,13 @@ Use TypeScript, functional React components, and two-space indentation. Match su
 
 Reuse Tailwind styles and existing design tokens. Route API requests through `src/api/core/httpClient.ts`; use React Query for server state and React Hook Form with Zod for forms. Vite’s `@` alias points to `src/` in the customer app but the app root in admin.
 
-The customer app includes an ESLint configuration, but its dependencies and lint script are not configured. Neither app configures Prettier.
+Neither app configures ESLint or Prettier in `package.json`; rely on TypeScript (`npm run typecheck`) and Jest suites.
 
 ## Testing Guidelines
 
-No tests, test scripts, or coverage thresholds are currently configured. The customer app declares Jest and Testing Library dependencies. If adding tests, configure a runnable test command and use descriptive `*.test.ts` or `*.test.tsx` names.
+Both apps run unit/integration suites with Jest (`npm test`, `*.test.ts` under `tests/`). `coffee-peek` additionally runs SSR/function tests via `npm run test:ssr` (`node --test tests/*.test.mjs`). Note that Jest mocks `src/api/core/apiConfig` when importing modules that read `import.meta.env`.
 
-For changes, build and type-check the affected app and manually verify relevant routes, authentication, forms, and responsive layouts. Record results and any existing failures in the PR.
+For changes, build, type-check, and run all test suites (`npm run typecheck`, `npm test`, and for `coffee-peek` also `npm run design:check` and `npm run test:ssr`). Manually verify affected routes, authentication, forms, and responsive layouts. Record results in the PR.
 
 ## Commit & Pull Request Guidelines
 
@@ -41,4 +42,4 @@ PRs should identify the affected app, explain behavior changes, link relevant is
 
 ## Security & Configuration
 
-Use local environment files for configuration; admin provides `.env.example` with `VITE_API_URL`. Never commit credentials or put secrets in `VITE_*` variables, which are exposed to the browser.
+Both apps provide `.env.example` with `VITE_*` configuration; keep local `.env` untracked. Never commit credentials or put secrets in `VITE_*` variables, which are exposed to the browser.

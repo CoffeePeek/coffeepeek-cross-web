@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -24,8 +24,14 @@ export const useToast = () => {
 
 export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const removeToast = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -33,10 +39,19 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     (message: string, type: ToastType = 'info') => {
       const id = crypto.randomUUID();
       setToasts((prev) => [...prev, { id, type, message }]);
-      setTimeout(() => removeToast(id), type === 'error' ? 8000 : 5000);
+      const timer = setTimeout(() => removeToast(id), type === 'error' ? 8000 : 5000);
+      timersRef.current.set(id, timer);
     },
     [removeToast]
   );
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
 
   return (
     <ToastContext.Provider value={{ toasts, showToast, removeToast }}>

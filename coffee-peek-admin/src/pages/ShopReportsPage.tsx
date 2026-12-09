@@ -1,5 +1,5 @@
 import { PublishedShopLink } from '../components/PublishedShopLink';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useSearchParams } from 'react-router-dom';
@@ -97,14 +97,14 @@ export const ShopReportsPage: React.FC = () => {
     if (key !== 'page') next.delete('page');
     setSearchParams(next);
   };
-  const columns: ColumnDef<AdminShopIssueReport>[] = [
+  const columns = useMemo<ColumnDef<AdminShopIssueReport>[]>(() => [
     { accessorKey: 'category', header: 'Категория', cell: ({ row }) => CATEGORY_LABELS[row.original.category] },
     { accessorKey: 'shopId', header: 'Кофейня', cell: ({ row }) => <PublishedShopLink shopId={row.original.shopId} className="text-primary hover:underline" /> },
     { accessorKey: 'description', header: 'Описание', cell: ({ row }) => <span className="line-clamp-3 max-w-[420px]">{row.original.description || '—'}</span> },
     { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={STATUS_BADGE[row.original.status]}>{STATUS_LABELS[row.original.status]}</Badge> },
     { accessorKey: 'createdAtUtc', header: 'Дата', cell: ({ row }) => new Date(row.original.createdAtUtc).toLocaleDateString('ru') },
     { id: 'actions', cell: ({ row }) => <div className="flex flex-wrap gap-1">{(Object.keys(ACTION_LABELS) as ActionStatus[]).map((nextStatus) => <Button key={nextStatus} variant={nextStatus === 'Invalid' ? 'danger' : nextStatus === 'Fixed' ? 'success' : 'secondary'} size="sm" className="px-2" disabled={nextStatus === row.original.status || statusMutation.isPending} onClick={() => setPendingAction({ id: row.original.id, status: nextStatus })}>{ACTION_LABELS[nextStatus]}</Button>)}</div> },
-  ];
+  ], [statusMutation.isPending]);
 
   // After acting on the last item of page N>1 the page becomes empty — step back instead of stranding the user.
   useEffect(() => {

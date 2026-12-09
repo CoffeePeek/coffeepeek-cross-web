@@ -15,6 +15,7 @@ import {
   AdminShopSchedule,
 } from '../api/admin';
 import { useToast } from '../contexts/ToastContext';
+import { getErrorMessage } from '../utils/errors';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { Badge, statusToBadgeVariant, statusLabels } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -154,7 +155,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
       qc.invalidateQueries({ queryKey: ['admin', 'shop', id] });
       qc.invalidateQueries({ queryKey: ['admin', 'moderation', 'shops'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка сохранения', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка сохранения'), 'error'),
   });
 
   const approveMutation = useMutation({
@@ -166,7 +167,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
       setPendingAction(null);
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),
   });
 
   const rejectMutation = useMutation({
@@ -177,7 +178,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
       qc.invalidateQueries({ queryKey: ['admin', 'moderation', 'shops'] });
       navigate('/shops');
     },
-    onError: (err: any) => showToast(err?.message ?? 'Ошибка', 'error'),
+    onError: (err: unknown) => showToast(getErrorMessage(err, 'Ошибка'), 'error'),
   });
 
   if (isLoading) {

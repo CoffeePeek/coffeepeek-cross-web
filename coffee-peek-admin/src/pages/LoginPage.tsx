@@ -1,6 +1,6 @@
 import { Input } from '@/src/components/ui/Input';
 import React, { useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,13 +10,11 @@ import { useToast } from '../contexts/ToastContext';
 import { Button } from '../components/ui/Button';
 import LogoMark from '../components/LogoMark';
 import { forceLogoutMessage } from '../realtime/forceLogout';
-import { getUserRoles, isTokenExpired } from '../utils/jwt';
+import { getUserRoles, hasStaffRole, isTokenExpired } from '../utils/jwt';
 import { getErrorMessage } from '../utils/errors';
 import { getGoogleClientId } from '../lib/googleIdentity';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
-
-// Роли, у которых есть страницы в панели (см. ProtectedRoute / Sidebar).
-const STAFF_ROLES = ['Admin', 'Moderator', 'Owner'];
+import { safeInternalRedirect } from '../utils/safeUrl';
 
 const schema = z.object({
   email: z.string().email('Введите корректный email'),
@@ -37,6 +35,7 @@ const EyeIcon = ({ open }: { open: boolean }) => (
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { updateUserFromToken, logout } = useUser();
   const { showToast } = useToast();
@@ -46,6 +45,11 @@ export const LoginPage: React.FC = () => {
   const googleConfigured = Boolean(getGoogleClientId());
   const sessionMessage = forceLogoutMessage(searchParams.get('reason') || undefined);
   const showSessionNotice = Boolean(searchParams.get('reason'));
+  const returnLocation = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+  const redirectTarget = safeInternalRedirect(
+    returnLocation ? `${returnLocation.pathname ?? ''}${returnLocation.search ?? ''}${returnLocation.hash ?? ''}` : null,
+    '/dashboard'
+  );
 
   const {
     register,
@@ -59,14 +63,14 @@ export const LoginPage: React.FC = () => {
       throw new Error('Не удалось получить сессию. Попробуйте войти ещё раз.');
     }
     const roles = getUserRoles(accessToken);
-    if (!roles.some((role) => STAFF_ROLES.includes(role))) {
+    if (!hasStaffRole(roles)) {
       // Не пускаем в панель и отзываем только что созданную сессию.
       await logout();
       showToast('У этого аккаунта нет доступа к панели', 'error');
       return;
     }
     updateUserFromToken(accessToken);
-    navigate('/dashboard', { replace: true });
+    navigate(redirectTarget, { replace: true });
   };
 
   const onSubmit = async (data: FormData) => {

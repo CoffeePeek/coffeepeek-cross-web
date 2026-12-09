@@ -9,7 +9,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import HomeCheckInCard from '../src/components/HomeCheckInCard';
-import { ShopHeader } from '../src/components/coffeeshop/ShopHeader';
 import type { CheckInDto } from '../src/api/coffeeshop';
 
 const item = {
@@ -29,17 +28,6 @@ test.each([false, true])('home post remains readable without owner mutations (de
     expect(html).toContain('aria-label="Поделиться публикацией"');
     expect(html).toContain('Отметок «Нравится»: 3');
   }
-});
-
-test('shop header exposes sharing but ignores legacy check-in, favorite and report callbacks', () => {
-  const html = renderToStaticMarkup(React.createElement(ShopHeader, {
-    shop: { name: 'Кофейня', checkInCount: 2, schedules: [] }, avgRating: 4.5, checkInsTotalCount: 2,
-    textMuted: '', borderColor: '', isFavorite: true, isCheckingFavorite: false,
-    onCheckIn: jest.fn(), onToggleFavorite: jest.fn(), onReportIssue: jest.fn(),
-  } as any));
-  expect(html).toContain('aria-label="Поделиться"');
-  expect(html).toContain('2 чекинов');
-  for (const label of ['Чекиниться', 'Убрать из избранного', 'Добавить в избранное', 'Сообщить о неточности']) expect(html).not.toContain(label);
 });
 
 test.each([

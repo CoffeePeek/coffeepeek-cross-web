@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Link, useParams } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
 import { coffeeWaveLabel } from '../constants/coffeeWave';
+import { safeHttpUrl } from '../utils/safeUrl';
 
 const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -19,10 +20,10 @@ export const BrowseShopPage: React.FC = () => {
     enabled: Boolean(id),
   });
   type ShopSchedule = NonNullable<NonNullable<typeof shop>['schedules']>[number];
-  const scheduleColumns: ColumnDef<ShopSchedule>[] = [
+  const scheduleColumns = useMemo<ColumnDef<ShopSchedule>[]>(() => [
     { accessorKey: 'dayOfWeek', header: 'День', cell: ({ row }) => DAY_NAMES[row.original.dayOfWeek] ?? row.original.dayOfWeek },
     { id: 'hours', header: 'Часы', cell: ({ row }) => row.original.openTime && row.original.closeTime ? `${row.original.openTime} – ${row.original.closeTime}` : '—' },
-  ];
+  ], []);
 
   if (isLoading) {
     return (
@@ -126,13 +127,16 @@ export const BrowseShopPage: React.FC = () => {
               <ul className="space-y-1 text-sm text-text-main dark:text-stone-300">
                 {shop.shopContact.phone && <li>Тел.: {shop.shopContact.phone}</li>}
                 {shop.shopContact.email && <li>Email: {shop.shopContact.email}</li>}
-                {shop.shopContact.website && (
-                  <li>
-                    <a href={shop.shopContact.website} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                      Сайт
-                    </a>
-                  </li>
-                )}
+                {(() => {
+                  const websiteHref = safeHttpUrl(shop.shopContact.website);
+                  return websiteHref ? (
+                    <li>
+                      <a href={websiteHref} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                        Сайт
+                      </a>
+                    </li>
+                  ) : null;
+                })()}
                 {shop.shopContact.instagram && <li>Instagram: {shop.shopContact.instagram}</li>}
               </ul>
             </div>

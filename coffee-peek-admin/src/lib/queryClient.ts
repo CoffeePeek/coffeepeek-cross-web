@@ -9,6 +9,13 @@ export const moderationQueueRefresh = {
   refetchOnWindowFocus: true,
 };
 
+export const moderationBadgeRefresh = {
+  staleTime: 30_000,
+  refetchInterval: 60_000,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+};
+
 const isInternalServerError = (error: unknown): boolean =>
   typeof error === 'object' &&
   error !== null &&

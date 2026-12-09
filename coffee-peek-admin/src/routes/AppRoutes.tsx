@@ -1,51 +1,53 @@
-import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { useUser } from '../contexts/UserContext';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const OwnershipClaimsPage = lazy(() => import('../pages/OwnershipClaimsPage').then(m => ({ default: m.OwnershipClaimsPage })));
-const OwnershipClaimDetailPage = lazy(() => import('../pages/OwnershipClaimDetailPage').then(m => ({ default: m.OwnershipClaimDetailPage })));
-const OwnershipChangesPage = lazy(() => import('../pages/OwnershipChangesPage').then(m => ({ default: m.OwnershipChangesPage })));
-const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
-const OperationalLogsPage = lazy(() => import('../pages/OperationalLogsPage').then((m) => ({ default: m.OperationalLogsPage })));
-const AcquisitionPage = lazy(() => import('../pages/AcquisitionPage'));
-const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
-const ShopsModerationPage = lazy(() => import('../pages/ShopsModerationPage').then((m) => ({ default: m.ShopsModerationPage })));
-const ShopDetailPage = lazy(() => import('../pages/ShopDetailPage').then((m) => ({ default: m.ShopDetailPage })));
-const CheckInsModerationPage = lazy(() => import('../pages/CheckInsModerationPage').then((m) => ({ default: m.CheckInsModerationPage })));
-const ShopReportsPage = lazy(() => import('../pages/ShopReportsPage').then((m) => ({ default: m.ShopReportsPage })));
-const NotificationsPage = lazy(() => import('../pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
-const UsersPage = lazy(() => import('../pages/UsersPage').then((m) => ({ default: m.UsersPage })));
-const AuditModerationPage = lazy(() => import('../pages/AuditModerationPage').then((m) => ({ default: m.AuditModerationPage })));
-const ShopTagsPage = lazy(() => import('../pages/ShopTagsPage').then((m) => ({ default: m.ShopTagsPage })));
-const CatalogManagementPage = lazy(() => import('../pages/CatalogManagementPage').then((m) => ({ default: m.CatalogManagementPage })));
-const PublishedShopsPage = lazy(() => import('../pages/PublishedShopsPage').then((m) => ({ default: m.PublishedShopsPage })));
-const RoastersModerationPage = lazy(() => import('../pages/RoastersModerationPage').then((m) => ({ default: m.RoastersModerationPage })));
-const RoasterModerationDetailPage = lazy(() => import('../pages/RoasterModerationDetailPage').then((m) => ({ default: m.RoasterModerationDetailPage })));
-const RoasterEditPage = lazy(() => import('../pages/RoasterEditPage').then((m) => ({ default: m.RoasterEditPage })));
-const CoffeesPage = lazy(() => import('../pages/CoffeesPage').then(m => ({ default: m.CoffeesPage })));
-const CoffeeEditPage = lazy(() => import('../pages/CoffeeEditPage').then(m => ({ default: m.CoffeeEditPage })));
-const CoffeeImportPage = lazy(() => import('../pages/CoffeeImportPage').then(m => ({ default: m.CoffeeImportPage })));
-const CoffeeDictionariesPage = lazy(() => import('../pages/CoffeeDictionariesPage').then(m => ({ default: m.CoffeeDictionariesPage })));
-const OwnerShopsPage = lazy(() => import('../pages/OwnerShopsPage').then((m) => ({ default: m.OwnerShopsPage })));
-const OwnerShopEditPage = lazy(() => import('../pages/OwnerShopEditPage').then((m) => ({ default: m.OwnerShopEditPage })));
-const BrowseShopsPage = lazy(() => import('../pages/BrowseShopsPage').then((m) => ({ default: m.BrowseShopsPage })));
-const BrowseMapPage = lazy(() => import('../pages/BrowseMapPage').then((m) => ({ default: m.BrowseMapPage })));
-const EditorialCollectionsPage = lazy(() => import('../pages/EditorialCollectionsPage').then(m => ({ default: m.EditorialCollectionsPage })));
-const EditorialCollectionEditorPage = lazy(() => import('../pages/EditorialCollectionEditorPage').then(m => ({ default: m.EditorialCollectionEditorPage })));
-const CoffeeZonesPage = lazy(() => import('../pages/CoffeeZonesPage').then((m) => ({ default: m.CoffeeZonesPage })));
-const CoffeeZoneEditorPage = lazy(() => import('../pages/CoffeeZoneEditorPage').then((m) => ({ default: m.CoffeeZoneEditorPage })));
-const ImportQueuePage = lazy(() => import('../pages/ImportQueuePage').then((m) => ({ default: m.ImportQueuePage })));
-const ImportDuplicatesPage = lazy(() =>
+const OwnershipClaimsPage = lazyWithRetry(() => import('../pages/OwnershipClaimsPage').then(m => ({ default: m.OwnershipClaimsPage })));
+const OwnershipClaimDetailPage = lazyWithRetry(() => import('../pages/OwnershipClaimDetailPage').then(m => ({ default: m.OwnershipClaimDetailPage })));
+const OwnershipChangesPage = lazyWithRetry(() => import('../pages/OwnershipChangesPage').then(m => ({ default: m.OwnershipChangesPage })));
+const LoginPage = lazyWithRetry(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const OperationalLogsPage = lazyWithRetry(() => import('../pages/OperationalLogsPage').then((m) => ({ default: m.OperationalLogsPage })));
+const AcquisitionPage = lazyWithRetry(() => import('../pages/AcquisitionPage'));
+const DashboardPage = lazyWithRetry(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ShopsModerationPage = lazyWithRetry(() => import('../pages/ShopsModerationPage').then((m) => ({ default: m.ShopsModerationPage })));
+const ShopDetailPage = lazyWithRetry(() => import('../pages/ShopDetailPage').then((m) => ({ default: m.ShopDetailPage })));
+const CheckInsModerationPage = lazyWithRetry(() => import('../pages/CheckInsModerationPage').then((m) => ({ default: m.CheckInsModerationPage })));
+const ShopReportsPage = lazyWithRetry(() => import('../pages/ShopReportsPage').then((m) => ({ default: m.ShopReportsPage })));
+const NotificationsPage = lazyWithRetry(() => import('../pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
+const UsersPage = lazyWithRetry(() => import('../pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const AuditModerationPage = lazyWithRetry(() => import('../pages/AuditModerationPage').then((m) => ({ default: m.AuditModerationPage })));
+const ShopTagsPage = lazyWithRetry(() => import('../pages/ShopTagsPage').then((m) => ({ default: m.ShopTagsPage })));
+const CatalogManagementPage = lazyWithRetry(() => import('../pages/CatalogManagementPage').then((m) => ({ default: m.CatalogManagementPage })));
+const PublishedShopsPage = lazyWithRetry(() => import('../pages/PublishedShopsPage').then((m) => ({ default: m.PublishedShopsPage })));
+const RoastersModerationPage = lazyWithRetry(() => import('../pages/RoastersModerationPage').then((m) => ({ default: m.RoastersModerationPage })));
+const RoasterModerationDetailPage = lazyWithRetry(() => import('../pages/RoasterModerationDetailPage').then((m) => ({ default: m.RoasterModerationDetailPage })));
+const RoasterEditPage = lazyWithRetry(() => import('../pages/RoasterEditPage').then((m) => ({ default: m.RoasterEditPage })));
+const CoffeesPage = lazyWithRetry(() => import('../pages/CoffeesPage').then(m => ({ default: m.CoffeesPage })));
+const CoffeeEditPage = lazyWithRetry(() => import('../pages/CoffeeEditPage').then(m => ({ default: m.CoffeeEditPage })));
+const CoffeeImportPage = lazyWithRetry(() => import('../pages/CoffeeImportPage').then(m => ({ default: m.CoffeeImportPage })));
+const CoffeeDictionariesPage = lazyWithRetry(() => import('../pages/CoffeeDictionariesPage').then(m => ({ default: m.CoffeeDictionariesPage })));
+const OwnerShopsPage = lazyWithRetry(() => import('../pages/OwnerShopsPage').then((m) => ({ default: m.OwnerShopsPage })));
+const OwnerShopEditPage = lazyWithRetry(() => import('../pages/OwnerShopEditPage').then((m) => ({ default: m.OwnerShopEditPage })));
+const BrowseShopsPage = lazyWithRetry(() => import('../pages/BrowseShopsPage').then((m) => ({ default: m.BrowseShopsPage })));
+const BrowseMapPage = lazyWithRetry(() => import('../pages/BrowseMapPage').then((m) => ({ default: m.BrowseMapPage })));
+const EditorialCollectionsPage = lazyWithRetry(() => import('../pages/EditorialCollectionsPage').then(m => ({ default: m.EditorialCollectionsPage })));
+const EditorialCollectionEditorPage = lazyWithRetry(() => import('../pages/EditorialCollectionEditorPage').then(m => ({ default: m.EditorialCollectionEditorPage })));
+const CoffeeZonesPage = lazyWithRetry(() => import('../pages/CoffeeZonesPage').then((m) => ({ default: m.CoffeeZonesPage })));
+const CoffeeZoneEditorPage = lazyWithRetry(() => import('../pages/CoffeeZoneEditorPage').then((m) => ({ default: m.CoffeeZoneEditorPage })));
+const ImportQueuePage = lazyWithRetry(() => import('../pages/ImportQueuePage').then((m) => ({ default: m.ImportQueuePage })));
+const ImportDuplicatesPage = lazyWithRetry(() =>
   import('../pages/ImportDuplicatesPage').then((m) => ({ default: m.ImportDuplicatesPage }))
 );
-const AppDistributionPage = lazy(() =>
+const AppDistributionPage = lazyWithRetry(() =>
   import('../pages/AppDistributionPage').then((m) => ({ default: m.AppDistributionPage }))
 );
-const ShopChangeRequestsPage = lazy(() => import('../pages/ShopChangeRequestsPage').then((m) => ({ default: m.ShopChangeRequestsPage })));
-const CheckInReportsPage = lazy(() => import('../pages/CheckInReportsPage').then((m) => ({ default: m.CheckInReportsPage })));
-const ShopChangeRequestDetailPage = lazy(() => import('../pages/ShopChangeRequestDetailPage').then((m) => ({ default: m.ShopChangeRequestDetailPage })));
+const ShopChangeRequestsPage = lazyWithRetry(() => import('../pages/ShopChangeRequestsPage').then((m) => ({ default: m.ShopChangeRequestsPage })));
+const CheckInReportsPage = lazyWithRetry(() => import('../pages/CheckInReportsPage').then((m) => ({ default: m.CheckInReportsPage })));
+const ShopChangeRequestDetailPage = lazyWithRetry(() => import('../pages/ShopChangeRequestDetailPage').then((m) => ({ default: m.ShopChangeRequestDetailPage })));
 
 const Loader = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -68,7 +70,8 @@ const LogoutRoute = () => {
 };
 
 export const AppRoutes: React.FC = () => (
-  <Routes>
+  <ErrorBoundary>
+    <Routes>
     <Route path="/logout" element={<LogoutRoute />} />
     <Route
       path="/login"
@@ -297,4 +300,5 @@ export const AppRoutes: React.FC = () => (
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
+  </ErrorBoundary>
 );

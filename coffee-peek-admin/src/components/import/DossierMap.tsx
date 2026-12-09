@@ -19,7 +19,8 @@ export const DossierMap: React.FC<DossierMapProps> = ({ candidate }) => {
           className="flex-1 w-full min-h-[280px] border-0"
           loading="lazy"
           allowFullScreen
-          referrerPolicy="no-referrer-when-downgrade"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
         />
       ) : (
         <div className="flex-1 min-h-[280px] flex items-center justify-center text-sm text-text-muted">

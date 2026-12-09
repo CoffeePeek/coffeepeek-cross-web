@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { login, resendEmailConfirmationByEmail } from '../api/auth';
-import { parseJWT, isTokenExpired, getUserRoles } from '../utils/jwt';
+import { isTokenExpired } from '../utils/jwt';
 import { useUser } from '../contexts/UserContext';
 import { getErrorMessage } from '../utils/errorHandler';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -95,7 +95,10 @@ const LoginPage: React.FC = () => {
   const location = useLocation();
   const { updateUserFromToken } = useUser();
   const returnLocation = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
-  const from = (returnLocation?.pathname || '/') + (returnLocation?.search || '') + (returnLocation?.hash || '');
+  const rawFrom = (returnLocation?.pathname || '') + (returnLocation?.search || '') + (returnLocation?.hash || '');
+  const from = /^\/(?!\/)/.test(rawFrom) && !rawFrom.includes('\\') && !/^\/(?:login|logout)(?:[/?#]|$)/i.test(rawFrom)
+    ? rawFrom
+    : '/';
   const passedEmail = (location.state as { email?: string } | null)?.email || '';
   const sessionReason = new URLSearchParams(location.search).get('reason');
   const sessionMessage = sessionReason ? forceLogoutMessage(sessionReason) : null;
@@ -150,8 +153,6 @@ const LoginPage: React.FC = () => {
       if (!response.data?.accessToken) throw new Error('Токен не получен от сервера');
       const { accessToken } = response.data;
       if (isTokenExpired(accessToken)) throw new Error('Токен истёк');
-      parseJWT(accessToken);
-      getUserRoles(accessToken);
       TokenManager.setAccessToken(accessToken);
       updateUserFromToken(accessToken);
       captureAnalyticsEvent('sign_in_completed', { method: 'password', entry_point: 'login' });
@@ -347,8 +348,6 @@ const LoginPage: React.FC = () => {
                   setError('Токен истёк');
                   return;
                 }
-                parseJWT(accessToken);
-                getUserRoles(accessToken);
                 updateUserFromToken(accessToken);
                 captureAnalyticsEvent('sign_in_completed', { method: 'google', entry_point: 'login' });
                 navigate(from, { replace: true });

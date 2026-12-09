@@ -9,7 +9,6 @@ import WebSessionBoundary from '../src/components/WebSessionBoundary';
 import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
 import { queryClient } from '../src/lib/queryClient';
-import { DEFAULT_CITY, setSelectedCity } from '../src/lib/localCity';
 import { TokenManager } from '../src/api/core/httpClient';
 import '../index.css';
 
@@ -118,7 +117,6 @@ window.fetch = async (input, init) => {
   });
   throw new Error(`Unexpected fixture request: ${method} ${path}`);
 };
-setSelectedCity(DEFAULT_CITY);
 queryClient.setDefaultOptions({ queries: { retry: false, refetchOnWindowFocus: false } });
 const requestedRoute = fixtureParams.get('route') || '/shops';
 const initialRoute = requestedRoute.startsWith('/') && !requestedRoute.startsWith('//') ? requestedRoute : '/shops';

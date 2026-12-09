@@ -24,7 +24,7 @@ describe('HTTP request analytics', () => {
       configurable: true,
       value: { location: { origin: 'https://coffeepeek.by', pathname: '/feed' }, dispatchEvent: jest.fn() },
     });
-    const sdk = {
+    const sdk: Record<string, unknown> = {
       init: jest.fn(() => sdk), capture,
       identify: jest.fn(), reset: jest.fn(), get_property: () => 'user-1',
       has_opted_out_capturing: () => false, opt_in_capturing: jest.fn(), opt_out_capturing: jest.fn(),

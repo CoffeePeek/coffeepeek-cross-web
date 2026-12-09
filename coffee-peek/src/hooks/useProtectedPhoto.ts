@@ -17,6 +17,29 @@ const photos = new ProtectedPhotoCache((url, signal, etag) => httpClient.getPhot
 });
 subscribePhotoSession(() => photos.clear());
 
+const resumeSubscribers = new Set<() => void>();
+let listenersAttached = false;
+const notifyResume = () => {
+  for (const listener of resumeSubscribers) listener();
+};
+
+function subscribeResume(listener: () => void): () => void {
+  resumeSubscribers.add(listener);
+  if (!listenersAttached && typeof document !== 'undefined' && typeof window !== 'undefined') {
+    document.addEventListener('visibilitychange', notifyResume);
+    window.addEventListener('focus', notifyResume);
+    listenersAttached = true;
+  }
+  return () => {
+    resumeSubscribers.delete(listener);
+    if (resumeSubscribers.size === 0 && listenersAttached && typeof document !== 'undefined' && typeof window !== 'undefined') {
+      document.removeEventListener('visibilitychange', notifyResume);
+      window.removeEventListener('focus', notifyResume);
+      listenersAttached = false;
+    }
+  };
+}
+
 /** Each display owns its URL; the bounded cache owns only encoded bytes and validators. */
 export function useProtectedPhoto(url: string | undefined, enabled: boolean, cacheBinding?: string) {
   const session = useSyncExternalStore(subscribePhotoSession, getPhotoSession, getPhotoSession);
@@ -32,14 +55,12 @@ export function useProtectedPhoto(url: string | undefined, enabled: boolean, cac
       isVisible: () => document.visibilityState !== 'hidden',
       onChange: state => setResult({ url, binding: cacheBinding, session, ...state }),
     });
-    const unsubscribe = subscribePhotoSession(display.stop);
-    document.addEventListener('visibilitychange', display.resume);
-    window.addEventListener('focus', display.resume);
+    const unsubscribeSession = subscribePhotoSession(display.stop);
+    const unsubscribeResume = subscribeResume(display.resume);
     return () => {
-      unsubscribe();
+      unsubscribeSession();
+      unsubscribeResume();
       display.stop();
-      document.removeEventListener('visibilitychange', display.resume);
-      window.removeEventListener('focus', display.resume);
     };
   }, [url, cacheBinding, enabled, session, attempt]);
   const current = enabled && result && result.url === url && result.binding === cacheBinding && result.session === session ? result : undefined;

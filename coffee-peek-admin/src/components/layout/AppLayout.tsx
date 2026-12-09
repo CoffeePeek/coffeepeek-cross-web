@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useUser } from '../../contexts/UserContext';
 import { useModerationBadges } from '../../hooks/useModerationBadges';
+import { ErrorBoundary } from '../ErrorBoundary';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/acquisition': 'Источники и ссылки',
@@ -33,6 +34,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/users': 'Пользователи',
   '/app-distribution': 'Релизы приложений',
   '/notifications': 'Уведомления',
+  '/logs': 'Логи',
   '/my-shops': 'Мои кофейни',
 };
 
@@ -146,15 +148,17 @@ export const AppLayout: React.FC = () => {
               : 'relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]'
           }
         >
-          <Suspense
-            fallback={
-              <div className="flex items-center justify-center py-24">
-                <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full" />
-              </div>
-            }
-          >
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary resetKey={pathname}>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-24">
+                  <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
     </div>

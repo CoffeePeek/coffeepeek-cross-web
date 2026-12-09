@@ -18,6 +18,14 @@ button.addEventListener('click', async () => {
     const adminUrl = new URL(origin);
     const pattern = `${adminUrl.protocol}//${adminUrl.hostname}/*`;
     if (!await chrome.permissions.request({ origins: [pattern] })) throw new Error('Разрешение не выдано');
+    const { adminOrigin: previousOrigin } = await chrome.storage.local.get('adminOrigin');
+    if (previousOrigin && previousOrigin !== origin) {
+      try {
+        const previousUrl = new URL(previousOrigin);
+        const previousPattern = `${previousUrl.protocol}//${previousUrl.hostname}/*`;
+        if (previousPattern !== pattern) await chrome.permissions.remove({ origins: [previousPattern] }).catch(() => {});
+      } catch { /* ignore invalid prior origin */ }
+    }
     const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ['coffeepeek-admin'] });
     if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: ['coffeepeek-admin'] });
     await chrome.scripting.registerContentScripts([{ id: 'coffeepeek-admin', matches: [pattern], js: ['bridge.js'], runAt: 'document_idle' }]);

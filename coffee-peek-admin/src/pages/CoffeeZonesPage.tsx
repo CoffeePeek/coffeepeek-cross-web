@@ -1,5 +1,5 @@
 import { NativeSelect } from '@/src/components/ui/NativeSelect';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -71,9 +71,9 @@ export function CoffeeZonesPage() {
   });
 
   const cities = catalogs?.cities ?? [];
-  const cityNames = new Map(cities.map((city) => [city.id, city.name]));
+  const cityNames = useMemo(() => new Map(cities.map((city) => [city.id, city.name])), [cities]);
   const zones = zonesQuery.data ?? [];
-  const columns: ColumnDef<AdminCoffeeZone>[] = [
+  const columns = useMemo<ColumnDef<AdminCoffeeZone>[]>(() => [
     { accessorKey: 'name', header: 'Название', cell: ({ row }) => <div><Link to={`/coffee-zones/${row.original.id}`} className="font-medium text-text-main hover:text-primary dark:text-white">{row.original.name}</Link>{row.original.description && <p className="mt-0.5 max-w-xs truncate text-xs text-text-muted">{row.original.description}</p>}</div> },
     { accessorKey: 'color', header: 'Цвет', cell: ({ row }) => { const color = row.original.color ?? DEFAULT_COFFEE_ZONE_COLOR; return <span className="flex items-center gap-2 whitespace-nowrap text-xs text-text-muted"><span className="h-5 w-5 rounded border border-border-light dark:border-border-dark" style={{ backgroundColor: color }} aria-hidden="true" />{color.toUpperCase()}</span>; } },
     { accessorKey: 'cityId', header: 'Город', cell: ({ row }) => <span className="whitespace-nowrap text-xs text-text-muted">{cityNames.get(row.original.cityId) ?? '—'}</span> },
@@ -81,7 +81,7 @@ export function CoffeeZonesPage() {
     { id: 'polygon', header: 'Контур', cell: ({ row }) => <PolygonThumbnail zone={row.original} /> },
     { accessorKey: 'shopCount', header: 'Кофейни', cell: ({ row }) => <span className="text-xs text-text-muted">{row.original.shopCount}</span> },
     { id: 'actions', header: 'Действия', cell: ({ row }) => <div className="flex min-w-max flex-wrap gap-1"><Button asChild variant="ghost" size="sm"><Link to={`/coffee-zones/${row.original.id}`}>Изменить</Link></Button>{row.original.status !== 'Published' && <Button variant="ghost" size="sm" className="text-green-500" onClick={() => setPendingAction({ zone: row.original, status: 'Published' })}>Опубликовать</Button>}{row.original.status !== 'Draft' && <Button variant="ghost" size="sm" onClick={() => setPendingAction({ zone: row.original, status: 'Draft' })}>В черновик</Button>}{row.original.status !== 'Archived' && <Button variant="ghost" size="sm" className="text-red-400" onClick={() => setPendingAction({ zone: row.original, status: 'Archived', archive: true })}>Архивировать</Button>}</div> },
-  ];
+  ], [cityNames]);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">

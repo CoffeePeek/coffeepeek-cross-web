@@ -107,14 +107,14 @@ export const ShopChangeRequestsPage: React.FC = () => {
   });
 
   const { shopNames, userNames } = useEntityLabels(data?.items ?? []);
-  const columns: ColumnDef<ShopChangeRequestDto>[] = [
+  const columns = useMemo<ColumnDef<ShopChangeRequestDto>[]>(() => [
     { accessorKey: 'section', header: 'Секция', cell: ({ row }) => sectionLabels[row.original.section] },
     { accessorKey: 'shopId', header: 'Кофейня', cell: ({ row }) => shopNames.get(row.original.shopId) || 'Загружается…' },
     { accessorKey: 'submittedByUserId', header: 'Отправил', cell: ({ row }) => userNames.get(row.original.submittedByUserId) || 'Пользователь…' },
     { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={row.original.status.toLowerCase() as 'pending' | 'approved' | 'rejected'}>{statusLabels[row.original.status]}</Badge> },
     { accessorKey: 'createdAtUtc', header: 'Дата', cell: ({ row }) => new Date(row.original.createdAtUtc).toLocaleString('ru-RU') },
     { id: 'actions', meta: { className: 'text-right' }, cell: ({ row }) => <Button asChild variant="secondary" size="sm"><Link to={`/shop-change-requests/${row.original.id}`}>Открыть</Link></Button> },
-  ];
+  ], [shopNames, userNames]);
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -75,7 +75,7 @@ export function EditorialCollectionsPage() {
   function change(values: Partial<EditorialFilters>) {
     setFilters((current) => ({ ...current, ...values, page: 1 }));
   }
-  const columns: ColumnDef<EditorialSummary>[] = [
+  const columns = useMemo<ColumnDef<EditorialSummary>[]>(() => [
     {
       id: 'cover',
       header: 'Обложка',
@@ -165,7 +165,7 @@ export function EditorialCollectionsPage() {
         </div>
       ),
     },
-  ];
+  ], [mutation]);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">

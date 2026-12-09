@@ -35,7 +35,8 @@ function EditName({ item, onSave, onClose, error, pending }: { item: RecordItem;
 async function activeReferences<T extends Publisher | Campaign>(fetch: (params: Record<string, unknown>, signal?: AbortSignal) => Promise<{ items: T[]; totalPages: number }>, signal?: AbortSignal): Promise<T[]> {
   const first = await fetch({ state: 'active', page: 1, pageSize: 100 }, signal);
   const result = [...first.items];
-  for (let page = 2; page <= first.totalPages; page++) result.push(...(await fetch({ state: 'active', page, pageSize: 100 }, signal)).items);
+  const maxPages = Math.min(first.totalPages, 25);
+  for (let page = 2; page <= maxPages; page++) result.push(...(await fetch({ state: 'active', page, pageSize: 100 }, signal)).items);
   return result;
 }
 

@@ -6,6 +6,9 @@ const DEFAULT_API_URL = 'https://api.coffeepeek.by';
 const DEFAULT_IMAGE = `${SITE_URL}/favicon/android-chrome-512x512.png`;
 const HOME_TITLE = 'CoffeePeek — твой кофейный гид';
 const HOME_DESCRIPTION = 'CoffeePeek — приложение для знакомства с кофейнями и кофе. Адреса, меню, фотографии, оценки и впечатления кофейного сообщества.';
+const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'sha256-aCPMnHqPvxli7o1ymHckA/zT+Xkj7CV9/NivCyL1tF8=' 'sha256-INoOWN76dn3+MsI+OLg6LbqsFUeKjsAhmcnQwHg9+OQ=' https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' https: data: blob:; connect-src 'self' https://api.coffeepeek.by wss://api.coffeepeek.by https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; frame-src 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+const initialFetch = globalThis.fetch;
+const shellCache = new Map();
 
 const escapeHtml = (value = '') => String(value)
   .replaceAll('&', '&amp;')
@@ -17,7 +20,9 @@ const escapeHtml = (value = '') => String(value)
 const stripTrailingSlash = (value) => value.replace(/\/$/, '');
 
 function apiUrl(path) {
-  const configured = process.env.PUBLIC_API_URL || process.env.VITE_API_URL || DEFAULT_API_URL;
+  const candidate = [process.env.PUBLIC_API_URL, process.env.VITE_API_URL]
+    .find(value => typeof value === 'string' && /^https?:\/\//i.test(value.trim()));
+  const configured = candidate ? candidate.trim() : DEFAULT_API_URL;
   return `${stripTrailingSlash(configured)}${path}`;
 }
 
@@ -44,14 +49,32 @@ function entityPath(item, section) {
   return new URL(path, SITE_URL).pathname.startsWith(prefix) ? path : undefined;
 }
 
+function isTrustedShellOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    return url.hostname === 'coffeepeek.by' ||
+      url.hostname.endsWith('.coffeepeek.by') ||
+      url.hostname.endsWith('.vercel.app') ||
+      url.hostname === 'localhost' ||
+      url.hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
 async function loadSpaShell(request) {
   const requestUrl = new URL(request.url);
-  const shellUrl = new URL('/spa-shell.html', requestUrl.origin);
+  const origin = isTrustedShellOrigin(requestUrl.origin) ? requestUrl.origin : SITE_URL;
+  const useCache = globalThis.fetch === initialFetch;
+  if (useCache && shellCache.has(origin)) return shellCache.get(origin);
+  const shellUrl = new URL('/spa-shell.html', origin);
   const response = await fetch(shellUrl, {
     headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error(`SPA shell returned ${response.status}`);
-  return response.text();
+  const html = await response.text();
+  if (useCache) shellCache.set(origin, html);
+  return html;
 }
 
 function replaceMeta(html, { title, description, canonical, type = 'website', image = DEFAULT_IMAGE, imageWidth, imageHeight, structuredData, noindex = false }) {
@@ -175,17 +198,6 @@ function renderEntityNames(items, heading) {
   return names.length ? `<section><h2>${escapeHtml(heading)}</h2><ul>${names.join('')}</ul></section>` : '';
 }
 
-function renderEntityLinks(items, section, heading) {
-  const seen = new Set();
-  const links = (items || []).flatMap(item => {
-    const path = entityPath(item, section);
-    if (!path || seen.has(path)) return [];
-    seen.add(path);
-    return [`<li><a href="${escapeHtml(path)}">${escapeHtml(item.name)}</a></li>`];
-  });
-  return links.length ? `<section><h2>${escapeHtml(heading)}</h2><ul>${links.join('')}</ul></section>` : '';
-}
-
 export function isPublicCheckIn(item) {
   return !!item && CHECK_IN_ID.test(item.id) && item.visibility === 'Public' && item.moderationState === 'Approved';
 }
@@ -224,6 +236,14 @@ export function renderHomePage(shell) {
     },
   });
   return injectContent(html, renderHome());
+}
+
+export function renderStaticSeoPage(shell, { title, description, path }) {
+  return replaceMeta(shell, {
+    title,
+    description,
+    canonical: `${SITE_URL}${path}`,
+  });
 }
 
 export function renderBusinessPage(shell) {
@@ -290,7 +310,10 @@ function checkInImage(checkIn) {
   for (const photo of [...photos, { url: checkIn.drinkPhotoUrl, variants: checkIn.drinkPhotoVariants }]) {
     const variant = photo?.variants?.find(v => v.purpose === 'detail' && v.format === 'jpeg');
     const url = variant?.url || photo?.url;
-    if (url) return { image: new URL(url, apiUrl('/')).href, imageWidth: variant?.width, imageHeight: variant?.height };
+    if (url) {
+      const resolved = safeWebsite(new URL(url, apiUrl('/')).href);
+      if (resolved) return { image: resolved, imageWidth: variant?.width, imageHeight: variant?.height };
+    }
   }
   return { image: DEFAULT_IMAGE };
 }
@@ -379,10 +402,12 @@ export default {
         status,
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'no-store',
+          'Cache-Control': status === 200 ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store',
           ...(location ? { Location: location } : {}),
           ...(retryAfter || status >= 500 ? { 'Retry-After': retryAfter || '60' } : {}),
           'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Content-Security-Policy': CONTENT_SECURITY_POLICY,
           ...(status === 404 ? { 'X-Robots-Tag': 'noindex' } : {}),
         },
       });

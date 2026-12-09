@@ -2,7 +2,7 @@ import { DataTable } from '@/src/components/ui/DataTable';
 import { Input } from '@/src/components/ui/Input';
 import { NativeSelect } from '@/src/components/ui/NativeSelect';
 import { Textarea } from '@/src/components/ui/Textarea';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -33,6 +33,7 @@ import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 import { useCatalogs } from '../hooks/useCatalogs';
+import { getErrorMessage } from '../utils/errors';
 
 const zoneSchema = z.object({
   cityId: z.string().min(1, 'Выберите город'),
@@ -137,7 +138,7 @@ export function CoffeeZoneEditorPage() {
         queryClient.invalidateQueries({ queryKey: ['admin', 'coffee-zone-membership', id] });
       }
     },
-    onError: (error: any) => showToast(error?.message ?? 'Не удалось сохранить зону', 'error'),
+    onError: (error: unknown) => showToast(getErrorMessage(error, 'Не удалось сохранить зону'), 'error'),
   });
 
   const candidatesMutation = useMutation({
@@ -147,7 +148,7 @@ export function CoffeeZoneEditorPage() {
       setCandidates(found);
       showToast(found.length ? `Найдено кандидатов: ${found.length}` : 'Подходящих скоплений не найдено', found.length ? 'success' : 'info');
     },
-    onError: (error: any) => showToast(error?.message ?? 'Не удалось найти скопления', 'error'),
+    onError: (error: unknown) => showToast(getErrorMessage(error, 'Не удалось найти скопления'), 'error'),
   });
 
   const membershipMutation = useMutation({
@@ -159,14 +160,14 @@ export function CoffeeZoneEditorPage() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'coffee-zones'] });
       showToast('Состав зоны обновлён', 'success');
     },
-    onError: (error: any) => showToast(error?.message ?? 'Не удалось изменить состав', 'error'),
+    onError: (error: unknown) => showToast(getErrorMessage(error, 'Не удалось изменить состав'), 'error'),
   });
 
   const cityId = form.watch('cityId');
   const color = form.watch('color');
   const description = form.watch('description');
   const members = membershipQuery.data?.members ?? [];
-  const memberColumns: ColumnDef<CoffeeZoneMember>[] = [
+  const memberColumns = useMemo<ColumnDef<CoffeeZoneMember>[]>(() => [
     {
       header: 'Кофейня',
       cell: ({ row }) => <><p className="font-medium text-text-main dark:text-white">{row.original.name}</p><p className="mt-0.5 text-xs text-text-muted">{row.original.isAutomatic ? 'Внутри контура' : 'Вне контура'}{row.original.isPrimary ? ' · основная' : ''}</p></>,
@@ -177,12 +178,12 @@ export function CoffeeZoneEditorPage() {
       id: 'actions',
       cell: ({ row }) => <div className="flex min-w-max gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId, kind: 'Include' })}>Включить</Button><Button type="button" variant="ghost" size="sm" className="text-red-400" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId, kind: 'Exclude' })}>Исключить</Button><Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId, kind: 'Primary' })}>Основная</Button>{row.original.overrideKind && <Button type="button" variant="ghost" size="sm" onClick={() => membershipMutation.mutate({ shopId: row.original.shopId })}>Сбросить</Button>}</div>,
     },
-  ];
-  const candidateColumns: ColumnDef<CoffeeZoneCandidate>[] = [
+  ], [membershipMutation]);
+  const candidateColumns = useMemo<ColumnDef<CoffeeZoneCandidate>[]>(() => [
     { id: 'index', header: 'Кандидат', cell: ({ row }) => `Кандидат ${row.index + 1}` },
     { accessorKey: 'shopCount', header: 'Кофеен' },
     { id: 'actions', cell: ({ row }) => <Button type="button" variant="secondary" size="sm" onClick={() => selectCandidate(row.original)}>Выбрать</Button> },
-  ];
+  ], [polygon.length]);
   const pointCountValid = polygon.length >= MIN_POINTS && polygon.length <= MAX_POINTS;
   const extentMeters = polygonExtentMeters(polygon);
   const tooLarge = extentMeters > ZONE_MAX_EXTENT_METERS;

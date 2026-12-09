@@ -1,7 +1,6 @@
 jest.mock('../src/api/discovery', () => ({ searchShops: jest.fn(), searchCoffees: jest.fn(), getCoffeeFilterValues: jest.fn() }));
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: jest.fn(() => ({ theme: 'dark' })) }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
-jest.mock('../src/hooks/useLocalCity', () => ({ useLocalCity: jest.fn() }));
 jest.mock('../src/hooks/queries/useCheckIns', () => ({ usePublicCheckIns: jest.fn() }));
 jest.mock('../src/components/Header', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/mobile-app', () => ({ MobileAppDownload: () => null }));
@@ -22,7 +21,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { searchCoffees, searchShops } from '../src/api/discovery';
 import { usePublicCheckIns } from '../src/hooks/queries/useCheckIns';
-import { useLocalCity } from '../src/hooks/useLocalCity';
 import { useTheme } from '../src/contexts/ThemeContext';
 import { usePageTitle } from '../src/hooks/usePageTitle';
 import LandingPage from '../src/pages/LandingPage';
@@ -62,7 +60,6 @@ test('hero offers three inline installation channels instead of generic download
 test('marketing content does not query a city, discovery data, or recent check-ins', () => {
   const html = render();
   expect(useQuery).not.toHaveBeenCalled();
-  expect(useLocalCity).not.toHaveBeenCalled();
   expect(usePublicCheckIns).not.toHaveBeenCalled();
   expect(searchShops).not.toHaveBeenCalled();
   expect(searchCoffees).not.toHaveBeenCalled();

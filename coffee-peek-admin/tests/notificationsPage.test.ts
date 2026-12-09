@@ -76,10 +76,10 @@ test('admin saves templates and retries individual and confirmed broadcast messa
     await submit(broadcast);
     expect(document.querySelector('[role=alertdialog]')!.textContent).toContain('Новости');
     expect(api.sendNotificationBroadcast).not.toHaveBeenCalled();
-    await act(async () => { [...document.querySelectorAll('[role=alertdialog] button')].find(button => button.textContent === 'Отмена')!.click(); });
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>('[role=alertdialog] button')].find(button => button.textContent === 'Отмена')!.click(); });
     expect(api.sendNotificationBroadcast).not.toHaveBeenCalled();
     await submit(broadcast);
-    await act(async () => { [...document.querySelectorAll('[role=alertdialog] button')].find(button => button.textContent === 'Отправить всем')!.click(); });
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>('[role=alertdialog] button')].find(button => button.textContent === 'Отправить всем')!.click(); });
     await flush();
     expect(broadcast.querySelector('fieldset')!.disabled).toBe(true);
     expect(api.sendNotificationBroadcast).toHaveBeenCalledTimes(1);

@@ -4,6 +4,9 @@ import {
   looksLikeNameSearch,
 } from '../constants/catalogIngest';
 import type { ImportCandidate } from '../api/import';
+import { safeHttpUrl, safeYandexEmbedUrl } from './safeUrl';
+
+export { safeHttpUrl };
 
 export type WorkspacePanel = 'map' | 'list' | 'stats';
 
@@ -47,19 +50,8 @@ export function dossierSoftWarning(candidate: ImportCandidate): string | undefin
   return undefined;
 }
 
-/** Returns the URL only if it parses as absolute http:/https:, otherwise undefined. */
-export function safeHttpUrl(url: string | null | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function pickSafeUrl(url: string | undefined, fallback: string): string {
-  const safe = safeHttpUrl(url);
+  const safe = safeYandexEmbedUrl(url);
   if (!safe) return fallback;
   if (looksLikeNameSearch(safe)) return fallback;
   return safe;
