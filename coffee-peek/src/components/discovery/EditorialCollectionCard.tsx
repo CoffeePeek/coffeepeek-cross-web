@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { resolveEditorialCoverUrl, type PublicEditorialSummary } from '../../api/editorialCollections';
+import { useTheme } from '../../contexts/ThemeContext';
+import { brand, getThemeColors } from '../../design-system';
+import { ArrowRight, MapPin } from '../Icon';
+
+function shopsCountLabel(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} кофейня`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} кофейни`;
+  return `${count} кофеен`;
+}
+
+export function EditorialCollectionCard({ item }: { item: PublicEditorialSummary }) {
+  const { theme } = useTheme();
+  const c = getThemeColors(theme);
+  const [imageError, setImageError] = useState(false);
+  const coverUrl = resolveEditorialCoverUrl(item.cover?.url || item.cover?.thumbnailUrl);
+
+  return (
+    <Link to={item.canonicalPath} className="discovery-card group">
+      <div className="discovery-card-media aspect-[3/2] w-full">
+        {coverUrl && !imageError ? (
+          <img
+            src={coverUrl}
+            alt={item.title}
+            loading="lazy"
+            className="discovery-card-photo object-cover"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <div
+            className="flex h-full w-full items-center justify-center p-6 text-center"
+            style={{
+              background: 'linear-gradient(135deg, #2D241F 0%, #1A1412 65%, rgba(234, 179, 8, 0.22) 100%)',
+              color: '#FFFFFF',
+            }}
+          >
+            <span className="font-extended text-xl font-black tracking-tight text-white">{item.title}</span>
+          </div>
+        )}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+          <span className="discovery-pill-glass">
+            <MapPin size={12} weight="fill" color={brand.primary} aria-hidden />
+            {item.cityName || 'Все города'}
+          </span>
+          <span className="discovery-pill-glass">{shopsCountLabel(item.visibleShopCount)}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 flex-1 break-words text-lg font-extrabold leading-snug tracking-tight group-hover:underline sm:text-xl">
+            {item.title}
+          </h3>
+          <ArrowRight size={18} color={brand.primary} className="mt-1 shrink-0" aria-hidden />
+        </div>
+        {item.description?.trim() && (
+          <p className="discovery-line-clamp-2 text-sm leading-relaxed" style={{ color: c.textSecondary }}>
+            {item.description.trim()}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
+}

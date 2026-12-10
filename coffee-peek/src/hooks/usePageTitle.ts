@@ -13,6 +13,11 @@ interface PageMetadata {
 
 const descriptions: Record<string, string> = {
   '/': 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, меню с ценами, фотографии, часы работы и впечатления.',
+  '/picks': 'Тематические и городские подборки кофеен от редакции CoffeePeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.',
+  '/search': 'Поиск кофеен и обжарщиков на CoffeePeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.',
+  '/shops': 'Поиск кофеен и обжарщиков на CoffeePeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.',
+  '/roasters': 'Обжарщики спешелти кофе на CoffeePeek: кофейни, где варят их зерно, особенности обжарки и контакты.',
+  '/map': 'Интерактивная карта кофеен Минска и Беларуси на CoffeePeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.',
   '/privacy': 'Политика конфиденциальности сервиса CoffeePeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',
   '/terms': 'Условия использования сервиса CoffeePeek: правила платформы, пользовательский контент и контакты.',
   '/download': 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, меню, цены, отзывы и чекины.',
@@ -20,17 +25,22 @@ const descriptions: Record<string, string> = {
 };
 
 const BRANDED_TITLE = /(?:[|—]\s*CoffeePeek\s*$|^CoffeePeek\b)/;
+const DISCOVERY_FILTER_KEYS = ['q', 'filters', 'city', 'citySlug', 'tags', 'wave', 'roasterSlug', 'sort', 'lat', 'lon', 'shop', 'page'];
 
-export function updatePageMetadata(title: string, pathname: string, { description, canonicalPath, noindex = false }: PageMetadata = {}): void {
+export function updatePageMetadata(title: string, pathname: string, { description, canonicalPath, search = '', noindex = false }: PageMetadata = {}): void {
   const trimmedTitle = title.trim();
   const fullTitle = pathname === '/business' ? `CoffeePeek | ${business.title}`
     : trimmedTitle ? (BRANDED_TITLE.test(trimmedTitle) ? trimmedTitle : `CoffeePeek | ${trimmedTitle}`) : 'CoffeePeek';
   const rawPath = canonicalPath ?? pathname;
   const resolvedPath = ((canonicalAliases as Record<string, string>)[rawPath] ?? rawPath).replace(/\/$/, '') || '/';
   const canonical = LEGAL.siteUrl + resolvedPath;
+  const isDiscoveryListing = ['/picks', '/search', '/shops', '/roasters', '/map'].includes(pathname);
+  const params = new URLSearchParams(search);
+  const filteredDiscovery = isDiscoveryListing && DISCOVERY_FILTER_KEYS.some(key => params.has(key));
   const indexablePath = ['/', '/business', '/support', '/privacy', '/terms', '/download'].includes(pathname)
-    || (/^\/(?:coffee-shops|shops|users)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new') && !pathname.endsWith('/delete'));
-  const excludeFromIndex = noindex || !indexablePath;
+    || isDiscoveryListing
+    || (/^\/(?:coffee-shops|shops|roasters|picks|users)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new') && !pathname.endsWith('/delete'));
+  const excludeFromIndex = noindex || !indexablePath || filteredDiscovery;
   const pageDescription = description?.trim()
     || (pathname === '/business' ? business.description : undefined)
     || descriptions[pathname]
@@ -51,7 +61,7 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
 
   // Preserve rich server-rendered <title> and description tags during initial route-level mount
   // when the canonical URL matches and the page component has not mounted its specific title yet.
-  const preserveServerMetadata = !trimmedTitle && !noindex && pathname !== '/business' && previous === canonical;
+  const preserveServerMetadata = !trimmedTitle && !excludeFromIndex && pathname !== '/business' && previous === canonical;
   if (preserveServerMetadata) return;
 
   document.title = fullTitle;

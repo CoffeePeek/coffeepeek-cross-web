@@ -77,10 +77,12 @@ test('public cafe exposes mobile content and guest actions without account contr
   expect(html).toContain('href="tel:+375291234567"');
   expect(html).toContain('href="https://example.com/"');
   expect(html).toContain('href="/users/author"');
+  expect(html).toContain('href="/roasters/roaster"');
+  expect(html).toContain('href="/map?lat=53.9&amp;lon=27.56&amp;shop=public-cafe"');
   expect(html).toContain('href="/check-ins/public-visit"');
   expect(html).toContain('250 мл');
   for (const text of ['Личная заметка владельца аккаунта', 'Добавить чекин', 'Написать отзыв', 'Редактировать', 'В избранное', 'Пожаловаться', 'Войти', 'Подписаться']) expect(html).not.toContain(text);
-  expect(html).not.toMatch(/href="\/(?:profile|login|search|map|roasters|coffees)(?:\/|\?|")/);
+  expect(html).not.toMatch(/href="\/(?:profile|login|coffees)(?:\/|\?|")/);
 });
 
 test('missing public content stays absent and unknown rating is not rendered as a zero star score', () => {

@@ -1,10 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { getEditorialCollections } from '../api/editorialCollections';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { useTheme } from '../contexts/ThemeContext';
 import { brand, card, dark, getThemeColors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AppIcon } from '../components/icons';
+import { ArrowRight, Compass, MagnifyingGlass, MapTrifold } from '../components/Icon';
+import { EditorialCollectionCard } from '../components/discovery/EditorialCollectionCard';
+import '../components/discovery/Discovery.css';
 import { MobileAppDownload } from '../components/mobile-app';
 import AppDownloadOptions from '../components/mobile-app/AppDownloadOptions';
 import Header from '../components/Header';
@@ -14,10 +19,31 @@ import './LandingPage.css';
 const appScreenshots = ['shops', 'map', 'feed'] as const;
 const questions = [
   { title: 'Что такое CoffeePeek?', answer: 'CoffeePeek — приложение для тех, кто любит кофе. Находи кофейни на карте, сохраняй любимые места и делись впечатлениями от каждой чашки.' },
-  { title: 'Где искать кофейни и оставлять чекины?', answer: 'В приложении CoffeePeek. Установи его на телефон, чтобы открыть карту, выбрать место и сохранить свой визит.' },
-  { title: 'Можно открыть ссылку без приложения?', answer: 'Да. Ссылки на кофейни, чекины и публичные профили открываются в браузере. Можно посмотреть, чем с тобой поделились, и отправить ссылку друзьям.' },
-  { title: 'Нужна ли регистрация?', answer: 'Открытые страницы по ссылке можно смотреть без аккаунта. Чтобы сохранять любимые места и делиться своими впечатлениями, войди в аккаунт в приложении.' },
+  { title: 'Где искать кофейни и оставлять чекины?', answer: 'На сайте открыты поиск кофеен, обжарщиков, подборки и карта. Чтобы оставлять чекины, сохранять любимые места и вести кофейную полку, установи приложение CoffeePeek.' },
+  { title: 'Можно открыть ссылку без приложения?', answer: 'Да. Ссылки на кофейни, подборки, обжарщиков, чекины и публичные профили открываются в браузере без аккаунта.' },
+  { title: 'Нужна ли регистрация?', answer: 'Открытые страницы и каталоги по ссылке можно смотреть без аккаунта. Чтобы сохранять любимые места и делиться своими впечатлениями, войди в аккаунт в приложении.' },
 ];
+
+const quickExplore = [
+  {
+    to: '/search',
+    title: 'Поиск кофеен и обжарщиков',
+    description: 'Фильтры по городу, волне кофе, цене, способам заваривания и времени работы.',
+    icon: MagnifyingGlass,
+  },
+  {
+    to: '/picks',
+    title: 'Подборки CoffeePeek',
+    description: 'Тематические маршруты и проверенные заведения от редакции.',
+    icon: Compass,
+  },
+  {
+    to: '/map',
+    title: 'Карта кофеен',
+    description: 'Кофейные зоны, ближайшие точки и мгновенный переход к меню и отзывам.',
+    icon: MapTrifold,
+  },
+] as const;
 
 const LandingPage: React.FC = () => {
   useAttributionReady();
@@ -26,6 +52,13 @@ const LandingPage: React.FC = () => {
   });
   const { theme } = useTheme();
   const c = getThemeColors(theme);
+  const picksPreview = useQuery({
+    queryKey: ['landing', 'editorial-picks', 'minsk'],
+    queryFn: ({ signal }) => getEditorialCollections({ citySlug: 'minsk' }, signal),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const previewItems = picksPreview.data?.items.slice(0, 3) ?? [];
 
   return (
     <div className="landing-page min-h-screen" style={{
@@ -33,6 +66,10 @@ const LandingPage: React.FC = () => {
       '--landing-border': c.border, '--landing-muted': c.textSecondary,
       '--landing-accent': brand.primary, '--landing-radius': `${card.borderRadius}px`,
       '--landing-shadow': shadow.card, '--landing-device': dark.background,
+      '--disc-surface': c.surface, '--disc-border': c.border, '--disc-text': c.textPrimary,
+      '--disc-muted': c.textSecondary, '--disc-accent': brand.primary,
+      '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
+      '--disc-shadow': shadow.card, '--disc-shadow-hover': shadow.cardHover,
     } as React.CSSProperties}>
       <Header />
       <main id="main-content">
@@ -54,6 +91,60 @@ const LandingPage: React.FC = () => {
                 loading={screen === 'map' ? undefined : 'lazy'} fetchPriority={screen === 'map' ? undefined : 'low'}
                 decoding="async" className="landing-app-screenshot" />
             </div>)}
+          </div>
+        </section>
+
+        <section id="explore" className="landing-section-border" style={{ borderColor: c.border }} aria-labelledby="explore-title">
+          <div className="landing-container py-12 lg:py-16">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="landing-eyebrow">Открывай на сайте</p>
+                <h2 id="explore-title" className="landing-heading mt-4 font-extended font-bold">
+                  Выбирай место <span className="landing-accent">прямо сейчас.</span>
+                </h2>
+              </div>
+              <Link to="/roasters" className="landing-link text-sm">
+                Все обжарщики <ArrowRight size={17} aria-hidden />
+              </Link>
+            </div>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {quickExplore.map(({ to, title, description, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="discovery-card group flex-col justify-between p-5 sm:p-6"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border"
+                      style={{ borderColor: `${brand.primary}40`, background: `${brand.primary}18`, color: brand.primary }}
+                    >
+                      <Icon size={22} weight="fill" aria-hidden />
+                    </span>
+                    <ArrowRight size={20} color={brand.primary} className="mt-1 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </div>
+                  <div className="mt-5">
+                    <h3 className="text-lg font-extrabold tracking-tight group-hover:underline">{title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: c.textSecondary }}>{description}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {previewItems.length > 0 && (
+              <div className="mt-12">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-xl font-extrabold tracking-tight sm:text-2xl">Подборки CoffeePeek</h3>
+                  <Link to="/picks" className="landing-link text-sm">
+                    Все подборки <ArrowRight size={17} aria-hidden />
+                  </Link>
+                </div>
+                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {previewItems.map(item => <EditorialCollectionCard key={item.slug} item={item} />)}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

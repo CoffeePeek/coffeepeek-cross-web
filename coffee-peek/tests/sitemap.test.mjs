@@ -7,6 +7,24 @@ const publicFetch = async (input, init) => {
   const url = new URL(input);
   assert.equal(url.origin, 'https://api.coffeepeek.by');
   assert.equal(init.headers.Authorization, undefined);
+  if (url.pathname === '/api/Catalogs/cities') {
+    return Response.json({ isSuccess: true, data: [item('/cities/minsk')] });
+  }
+  if (url.pathname === '/api/v1/editorial-collections') {
+    if (url.searchParams.get('citySlug') === 'minsk') {
+      return Response.json({
+        isSuccess: true,
+        data: { items: [{ canonicalPath: '/picks/minsk-first', slug: 'minsk-first', publishedAtUtc: '2026-12-03T10:00:00Z' }] },
+      });
+    }
+    return Response.json({
+      isSuccess: true,
+      data: { items: [{ canonicalPath: '/picks/mova', slug: 'mova', publishedAtUtc: '2026-12-02T10:00:00Z' }] },
+    });
+  }
+  if (url.pathname === '/api/roasters') {
+    return Response.json({ isSuccess: true, data: [item('/roasters/roast'), { address: { canonicalPath: null } }] });
+  }
   assert.equal(url.pathname, '/api/v1/coffee-shops/search');
   assert.equal(init.method, 'POST');
   const body = JSON.parse(init.body);
@@ -31,7 +49,7 @@ async function withFetch(mock, run) {
   try { await run(); } finally { globalThis.fetch = original; }
 }
 
-test('sitemap includes only informational and public coffee-shop pages, deduplicated, XML-escaped and without feed check-ins or profiles', async () => {
+test('sitemap includes informational, discovery hubs, shops, picks, and roasters without check-ins or profiles', async () => {
   const calls = [];
   await withFetch(async (...args) => { calls.push(args); return publicFetch(...args); }, async () => {
     const response = await handler.fetch();
@@ -39,15 +57,18 @@ test('sitemap includes only informational and public coffee-shop pages, deduplic
     assert.equal(response.headers.get('Content-Type'), 'application/xml; charset=utf-8');
     assert.match(response.headers.get('Cache-Control'), /s-maxage=300/);
     const xml = await response.text();
-    assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
-    for (const path of ['/', '/business', '/support', '/privacy', '/terms', '/download', '/coffee-shops/shop-1', '/coffee-shops/shop-2']) {
+    assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+    for (const path of [
+      '/', '/picks', '/search', '/shops', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download',
+      '/coffee-shops/shop-1', '/coffee-shops/shop-2', '/picks/minsk-first', '/picks/mova', '/roasters/roast',
+    ]) {
       assert.ok(xml.includes(`<loc>https://coffeepeek.by${path}</loc>`), path);
     }
     assert.ok(xml.includes('<url><loc>https://coffeepeek.by/coffee-shops/shop-1</loc><lastmod>2026-12-08</lastmod></url>'));
+    assert.ok(xml.includes('<url><loc>https://coffeepeek.by/picks/minsk-first</loc><lastmod>2026-12-03</lastmod></url>'));
     assert.equal(xml.match(/roast&amp;coffee/g)?.length, 1);
-    assert.doesNotMatch(xml, /<loc>https:\/\/coffeepeek.by\/coffees<\/loc>/);
-    assert.doesNotMatch(xml, /\/check-ins\/|\/users\/|\/login|\/settings|\/api\/|\/map<|\/feed<|\/shops<|\/cities\/|\/coffees\/|\/roasters\/|undefined|null/);
-    assert.equal(calls.length, 2);
+    assert.doesNotMatch(xml, /<loc>https:\/\/coffeepeek\.by\/coffees<\/loc>/);
+    assert.doesNotMatch(xml, /\/check-ins\/|\/users\/|\/login|\/settings|\/api\/|\/feed<|\/cities\/|\/coffees\/|undefined|null/);
   });
 });
 
@@ -77,16 +98,16 @@ for (const canonicalPath of [undefined, 'https://other.example/coffee-shops/shop
   });
 }
 
-test('empty public catalogs still produce the 6 public informational URLs without querying feed', async () => {
-  const calls = [];
+test('empty public catalogs still produce the 11 public informational and discovery URLs', async () => {
   await withFetch(async input => {
-    calls.push(String(input));
+    const pathname = new URL(input).pathname;
+    if (pathname === '/api/roasters' || pathname === '/api/Catalogs/cities') {
+      return Response.json({ isSuccess: true, data: [] });
+    }
     return Response.json({ isSuccess: true, data: { totalPages: 0, items: [] } });
   }, async () => {
     const response = await handler.fetch();
     assert.equal(response.status, 200);
-    assert.equal((await response.text()).match(/<loc>/g)?.length, 6);
-    assert.equal(calls.length, 1);
-    assert.doesNotMatch(calls[0], /\/feed/);
+    assert.equal((await response.text()).match(/<loc>/g)?.length, 11);
   });
 });

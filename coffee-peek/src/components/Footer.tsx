@@ -11,8 +11,13 @@ const footerCols = [
   {
     title: 'CoffeePeek',
     items: [
-      { label: 'Главная', href: '/' }, { label: 'Скачать приложение', href: '/download' },
+      { label: 'Главная', href: '/' },
+      { label: 'Поиск кофеен', href: '/search' },
+      { label: 'Подборки', href: '/picks' },
+      { label: 'Карта', href: '/map' },
+      { label: 'Обжарщики', href: '/roasters' },
       { label: 'Для бизнеса', href: '/business' },
+      { label: 'Скачать приложение', href: '/download' },
     ],
   },
   {

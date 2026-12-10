@@ -1,5 +1,5 @@
 import { updatePageMetadata } from '../src/hooks/usePageTitle';
-import { consumeSsrAddressData, consumeSsrCheckInData } from '../src/lib/ssrHydration';
+import { consumeSsrAddressData, consumeSsrCheckInData, consumeSsrPageData } from '../src/lib/ssrHydration';
 
 class HeadElement {
   tag: string;
@@ -50,10 +50,34 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'document');
 });
 
-test.each(['/', '/business', '/support', '/privacy', '/terms', '/download'])('public information page %s remains indexable with its canonical URL', pathname => {
+test.each(['/', '/picks', '/search', '/shops', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download'])('public page %s remains indexable with its canonical URL', pathname => {
   updatePageMetadata('CoffeePeek', pathname);
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(pathname === '/' ? 'https://coffeepeek.by/' : `https://coffeepeek.by${pathname}`);
+});
+
+test('filtered discovery routes become noindex, follow with clean canonical URL', () => {
+  updatePageMetadata('Поиск кофеен', '/search', { search: '?q=v60&city=minsk' });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/search');
+
+  updatePageMetadata('Подборки', '/picks', { search: '?city=minsk' });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/picks');
+
+  updatePageMetadata('Карта кофеен', '/map', { search: '?lat=53.9&lon=27.56' });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/map');
+});
+
+test('editorial pick detail and roaster detail routes remain indexable', () => {
+  updatePageMetadata('Мова і кава — подборка кофеен | CoffeePeek', '/picks/coffeepeek-ee90e594', { canonicalPath: '/picks/coffeepeek-ee90e594' });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/picks/coffeepeek-ee90e594');
+
+  updatePageMetadata('Roast — обжарщик кофе | CoffeePeek', '/roasters/roast', { canonicalPath: '/roasters/roast' });
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
+  expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/roasters/roast');
 });
 
 test('business metadata remains specific and indexable during route-level and page-level effects', () => {
@@ -72,7 +96,6 @@ test('route-level empty title mount preserves server-rendered shop title, descri
   add('meta', { name: 'description', content: 'Спешелти кофейня в центре Минска.' });
   add('script', { type: 'application/ld+json' }, '{"@type":"CafeOrCoffeeShop"}');
 
-  // RouteMetadata runs with title="" before lazy route / hydration finishes.
   updatePageMetadata('', '/coffee-shops/1801');
   expect(document.title).toBe('1801 кофе — Минск, пр. Независимости 95 — меню и цены, часы работы, отзывы | CoffeePeek');
   expect(matching('meta[name="description"]')[0].getAttribute('content')).toBe('Спешелти кофейня в центре Минска.');
@@ -92,7 +115,7 @@ test('home to retired or private route navigation strips previous JSON-LD and ma
   const homeDescription = matching('meta[name="description"]')[0].getAttribute('content');
   add('script', { type: 'application/ld+json' });
 
-  for (const retired of ['/coffees', '/coffees/bean', '/roasters/roast', '/shops', '/cities/minsk', '/collections/123', '/login', '/profile/delete']) {
+  for (const retired of ['/coffees', '/coffees/bean', '/cities/minsk', '/collections/123', '/login', '/profile/delete']) {
     updatePageMetadata('Раздел', retired);
     expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
   }
@@ -117,10 +140,9 @@ test('entity metadata replaces duplicate server tags and uses the resolved canon
   expect(matching('script[type="application/ld+json"]')).toHaveLength(1);
 });
 
-test.each(['/', '/coffee-shops/example', '/users/maria'])('an error on public URL %s is not indexable, and recovery restores indexing', pathname => {
+test.each(['/', '/coffee-shops/example', '/picks/one', '/roasters/roast', '/users/maria'])('an error on public URL %s is not indexable, and recovery restores indexing', pathname => {
   updatePageMetadata('Кофейни', pathname);
   add('script', { type: 'application/ld+json' });
-  // Reproduce the ErrorBoundary or PublicAddressPage error fallback without changing the public URL.
   updatePageMetadata('Что-то пошло не так', pathname, { noindex: true });
   expect(matching('meta[name="robots"]')).toHaveLength(1);
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
@@ -137,7 +159,6 @@ test('shareable check-in links keep canonical and follow links while remaining e
   updatePageMetadata('Публикация', path, { canonicalPath: path, noindex: true });
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(`https://coffeepeek.by${path}`);
-  // Even if noindex: false were passed accidentally, check-in routes stay noindex, follow.
   updatePageMetadata('Публикация', path, { canonicalPath: path, noindex: false });
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
 });
@@ -150,7 +171,7 @@ test('reviewed duplicate uses the same canonical after client navigation as serv
   }
 });
 
-test('SSR hydration consumes matching shop and check-in payloads once and removes the script element', () => {
+test('SSR hydration consumes matching shop, roaster, check-in, and page payloads once and removes the script element', () => {
   const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
   add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
     kind: 'shops', segment: '1801', address, data: { name: '1801 кофе' },
@@ -158,6 +179,19 @@ test('SSR hydration consumes matching shop and check-in payloads once and remove
   expect(consumeSsrAddressData('shops', 'other')).toBeUndefined();
   expect(consumeSsrAddressData('shops', '1801')).toEqual({ address, data: { name: '1801 кофе' } });
   expect(consumeSsrAddressData('shops', '1801')).toBeUndefined();
+
+  const roasterAddr = { slug: 'roast', canonicalPath: '/roasters/roast', revision: 1, isAlias: false };
+  add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
+    kind: 'roasters', segment: 'roast', address: roasterAddr, data: { name: 'Roast' },
+  }));
+  expect(consumeSsrAddressData('roasters', 'roast')).toEqual({ address: roasterAddr, data: { name: 'Roast' } });
+
+  add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
+    kind: 'pick', key: 'mova', data: { slug: 'mova', title: 'Мова і кава', items: [] },
+  }));
+  expect(consumeSsrPageData('pick', 'other')).toBeUndefined();
+  expect(consumeSsrPageData('pick', 'mova')).toMatchObject({ slug: 'mova', title: 'Мова і кава' });
+  expect(consumeSsrPageData('pick', 'mova')).toBeUndefined();
 
   add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
     kind: 'check-in', id: 'post-1', data: { id: 'post-1', visibility: 'Public', moderationState: 'Approved' },

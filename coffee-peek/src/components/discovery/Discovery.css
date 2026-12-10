@@ -1,0 +1,227 @@
+.discovery-page {
+  min-height: 100%;
+}
+
+.discovery-shell {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 20px 16px 56px;
+}
+
+@media (min-width: 640px) {
+  .discovery-shell {
+    padding: 28px 24px 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .discovery-shell {
+    padding: 36px 32px 72px;
+  }
+}
+
+.discovery-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid var(--disc-border);
+  background: var(--disc-surface);
+  color: var(--disc-text);
+  box-shadow: var(--disc-shadow);
+  text-decoration: none;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.discovery-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(234, 179, 8, 0.45);
+  box-shadow: var(--disc-shadow-hover);
+}
+
+.discovery-card:focus-visible {
+  outline: 2px solid var(--disc-accent);
+  outline-offset: 3px;
+}
+
+.discovery-card-media {
+  position: relative;
+  overflow: hidden;
+  background: var(--disc-inset);
+}
+
+.discovery-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 450ms ease;
+}
+
+.discovery-card:hover .discovery-card-media img.discovery-card-photo {
+  transform: scale(1.035);
+}
+
+.discovery-pill-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(26, 20, 18, 0.72);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.discovery-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 4px 2px;
+}
+
+.discovery-pill-row::-webkit-scrollbar {
+  display: none;
+}
+
+.discovery-pill-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--disc-border);
+  background: var(--disc-surface);
+  color: var(--disc-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.discovery-pill-btn:hover {
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.discovery-pill-btn:active {
+  transform: scale(0.98);
+}
+
+.discovery-pill-btn--active {
+  border-color: var(--disc-accent);
+  background: var(--disc-accent);
+  color: #1A1412;
+}
+
+.discovery-pill-btn:focus-visible,
+.discovery-touch-target:focus-visible {
+  outline: 2px solid var(--disc-accent);
+  outline-offset: 2px;
+}
+
+.discovery-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--disc-border);
+  background: var(--disc-inset);
+}
+
+.discovery-segmented-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--disc-muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.discovery-segmented-tab--active {
+  background: var(--disc-accent);
+  color: #1A1412;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.25);
+}
+
+.discovery-segmented-tab:focus-visible {
+  outline: 2px solid var(--disc-accent);
+  outline-offset: 2px;
+}
+
+.discovery-sheet-dialog {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  max-height: min(85dvh, 720px);
+  margin: auto;
+  padding: 0;
+  border-radius: 28px;
+  border: 1px solid var(--disc-border);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.discovery-sheet-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 639px) {
+  .discovery-sheet-dialog {
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    border-radius: 28px 28px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.discovery-line-clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.discovery-line-clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discovery-card,
+  .discovery-card-media img,
+  .discovery-pill-btn,
+  .discovery-segmented-tab {
+    transition: none !important;
+  }
+  .discovery-card:hover {
+    transform: none;
+  }
+  .discovery-card:hover .discovery-card-media img.discovery-card-photo {
+    transform: none;
+  }
+}

@@ -12,6 +12,11 @@ const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
 const BusinessPage = lazyWithRetry(() => import('../pages/BusinessPage'));
 const TrackedLinkPage = lazyWithRetry(() => import('../pages/TrackedLinkPage'));
 const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
+const PicksPage = lazyWithRetry(() => import('../pages/PicksPage'));
+const PickDetailPage = lazyWithRetry(() => import('../pages/PickDetailPage'));
+const DiscoverySearchPage = lazyWithRetry(() => import('../pages/DiscoverySearchPage'));
+const RoasterDetailPage = lazyWithRetry(() => import('../pages/RoasterDetailPage'));
+const MapExplorePage = lazyWithRetry(() => import('../pages/MapExplorePage'));
 const CoffeeShopPage = lazyWithRetry(() => import('../pages/CoffeeShopPage'));
 const CheckInPage = lazyWithRetry(() => import('../pages/CheckInPage'));
 const UserProfilePage = lazyWithRetry(() => import('../pages/UserProfilePage'));
@@ -26,10 +31,10 @@ const ForgotPasswordPage = lazyWithRetry(() => import('../pages/ForgotPasswordPa
 const ResetPasswordPage = lazyWithRetry(() => import('../pages/ResetPasswordPage'));
 
 const retiredRoutes = [
-  '/search', '/map', '/feed', '/shops', '/coffees/*', '/roasters/*', '/cities/*',
+  '/feed', '/coffees/*', '/cities/*',
   '/coffee-zones/*', '/settings/*', '/profile', '/my/*', '/reviews', '/check-ins',
   '/collections/*', '/dashboard', '/coffeeshops', '/shop-change-requests', '/register', '/logout',
-  '/coffee-shops/new', '/shops/new', '/coffee-shops/:shopId/edit', '/shops/:shopId/edit',
+  '/coffee-shops/new', '/shops/new', '/roasters/new', '/coffee-shops/:shopId/edit', '/shops/:shopId/edit',
   '/coffee-shops/:shopId/checkin', '/shops/:shopId/checkin',
   '/coffee-shops/:shopId/check-ins/*', '/shops/:shopId/check-ins/*', '/check-ins/:checkInId/edit',
 ];
@@ -46,6 +51,13 @@ export const AppRoutes: React.FC = () => {
       <Route path="/" element={<LandingPage />} />
       <Route path="/business" element={<BusinessPage />} />
       <Route path="/l/:code" element={<TrackedLinkPage />} />
+      <Route path="/picks" element={<AuthenticatedLayout><PicksPage /></AuthenticatedLayout>} />
+      <Route path="/picks/:slug" element={<AuthenticatedLayout><PickDetailPage /></AuthenticatedLayout>} />
+      <Route path="/search" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="shops" /></AuthenticatedLayout>} />
+      <Route path="/shops" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="shops" /></AuthenticatedLayout>} />
+      <Route path="/roasters" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="roasters" /></AuthenticatedLayout>} />
+      <Route path="/roasters/:roasterId" element={<AuthenticatedLayout><PublicAddressPage kind="roasters" param="roasterId"><RoasterDetailPage /></PublicAddressPage></AuthenticatedLayout>} />
+      <Route path="/map" element={<AuthenticatedLayout><MapExplorePage /></AuthenticatedLayout>} />
       <Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
       <Route path="/shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
       <Route path="/check-ins/:checkInId" element={<AuthenticatedLayout><CheckInPage /></AuthenticatedLayout>} />

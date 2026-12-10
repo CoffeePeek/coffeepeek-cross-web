@@ -54,6 +54,7 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             'vendor-router': ['react-router-dom'],
             'vendor-query': ['@tanstack/react-query'],
+            'vendor-map': ['maplibre-gl'],
           },
         },
       },

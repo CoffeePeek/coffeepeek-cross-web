@@ -1,6 +1,6 @@
 import { usePublicResolution } from '../components/PublicAddressPage';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import type { DetailedCoffeeShop } from '../api/coffeeshop';
 import { ContactButtons } from '../components/coffeeshop/ContactButtons';
 import { PhotoGallery } from '../components/coffeeshop/PhotoGallery';
@@ -129,6 +129,16 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
             <a ref={directionsRef} href={map.directions} target="_blank" rel="noopener noreferrer" className="shop-route-button" onClick={() => captureAnalyticsEvent('shop_action_clicked', { action: 'directions', entry_point: 'mobile_actions' })}><NavigationArrow size={20} weight="fill" />Маршрут</a>
             <button type="button" className="shop-share-button" onClick={() => void share()}><ShareNetwork size={20} />Поделиться</button>
           </div>
+          {map.hasCoordinates && typeof latitude === 'number' && typeof longitude === 'number' && (
+            <Link
+              to={`/map?lat=${latitude}&lon=${longitude}&shop=${encodeURIComponent(shopSlug)}`}
+              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+              style={{ color: brand.goldWarm }}
+            >
+              <MapPin size={16} weight="fill" aria-hidden />
+              Показать на карте CoffeePeek
+            </Link>
+          )}
         </div>;
   const hours = <ShopHours shop={shop} now={now} expanded={hoursExpanded} onToggle={() => setHoursExpanded(value => !value)} />;
   const contacts = <ContactButtons shop={shop} textMain={classes.text.primary} textMuted={classes.text.secondary} cardBg={classes.bg.card} borderColor={classes.border.default} />;

@@ -18,10 +18,12 @@ const render = () => renderToStaticMarkup(React.createElement(MemoryRouter, {}, 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  downloads.mockReturnValue({ data: {
-    android: { googlePlay: { available: true, url: 'https://play.google.com/store/apps/details?id=by.coffeepeek' } },
-    ios: { appStore: { available: false } },
-  } });
+  downloads.mockReturnValue({
+    data: {
+      android: { googlePlay: { available: true, url: 'https://play.google.com/store/apps/details?id=by.coffeepeek' } },
+      ios: { appStore: { available: false } },
+    },
+  });
 });
 
 test('same footer renders all four sections in the app and on standalone support', () => {
@@ -39,13 +41,13 @@ test('same footer renders all four sections in the app and on standalone support
   expect(Link).not.toHaveBeenCalled();
 });
 
-test('app links keep client navigation except server downloads and support', () => {
+test('app links keep client navigation for discovery and info pages except server downloads and support', () => {
   render();
   const links = (Link as unknown as jest.Mock).mock.calls.map(([props]) => props);
-  for (const to of ['/', '/business', '/terms', '/privacy', '/privacy#analytics-settings', '/download']) {
+  for (const to of ['/', '/search', '/picks', '/map', '/roasters', '/business', '/terms', '/privacy', '/privacy#analytics-settings', '/download']) {
     expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false }));
   }
-  for (const to of ['/shops', '/search', '/map', '/roasters', '/feed', '/coffee-shops/new', '/coffees', '/profile', '/settings', '/login', '/register']) {
+  for (const to of ['/feed', '/coffee-shops/new', '/coffees', '/profile', '/settings', '/login', '/register']) {
     expect(links).not.toContainEqual(expect.objectContaining({ to }));
   }
   for (const to of ['/download/android', '/support']) {

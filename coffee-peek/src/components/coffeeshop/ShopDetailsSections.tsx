@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { getPhotoUrl, type DetailedCoffeeShop } from '../../api/coffeeshop';
 import { AppIcon, BeanPriceMarks } from '../icons';
 import { CaretDown, Check, Clock, Coffee, X } from '../Icon';
@@ -27,10 +28,14 @@ export function ShopCoffeeDetails({ shop }: { shop: DetailedCoffeeShop }) {
     {!!shop.roasters?.length && <section className="shop-roasters-section"><h2 className="shop-section-heading">Обжарщики</h2>
       <div className="shop-detail-card shop-roasters">{shop.roasters.map(roaster => {
         const photo = roaster.coverPhoto ? getPhotoUrl(roaster.coverPhoto, 'thumbnail') : roaster.photoUrl;
-        return <div key={roaster.id} className="shop-roaster-row">
+        const roasterPath = roaster.publicAddress?.canonicalPath || (roaster.id ? `/roasters/${encodeURIComponent(roaster.id)}` : '');
+        const content = <>
           {photo ? <img src={photo} alt="" loading="lazy" /> : <span className="shop-roaster-placeholder"><Coffee size={26} /></span>}
           <span>{roaster.name}</span>
-        </div>;
+        </>;
+        return roasterPath
+          ? <Link key={roaster.id} to={roasterPath} className="shop-roaster-row hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]">{content}</Link>
+          : <div key={roaster.id} className="shop-roaster-row">{content}</div>;
       })}</div>
     </section>}
     {([['Зёрна', shop.beans], ['Оборудование', shop.equipments]] as const).map(([title, items]) => items?.length ? <section key={title}>
