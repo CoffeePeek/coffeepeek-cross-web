@@ -21,9 +21,10 @@ import {
   setPublishedShopVisibility,
 } from '../api/admin';
 import { uploadShopPhotoFiles } from '../api/photos';
-import { getShopTags } from '../api/catalogs';
+import { getAdminShopTags } from '../api/catalogs';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { useToast } from '../contexts/ToastContext';
+import { getUnavailableShopTags, resolveActiveShopTagIds } from '../utils/shopTags';
 import { getErrorMessage } from '../utils/errors';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -142,13 +143,14 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
   });
 
   const { data: catalogTags = [], isPending: catalogTagsLoading, isError: catalogTagsError } = useQuery({
-    queryKey: ['catalogs', 'shop-tags'],
-    queryFn: () => getShopTags().then((r) => r.data ?? []),
+    queryKey: ['admin', 'catalogs', 'shop-tags'],
+    queryFn: () => getAdminShopTags().then((r) => r.data ?? []),
     staleTime: 5 * 60 * 1000,
   });
 
   const shopTagsAvailable = shop?.tags !== undefined || shop?.tagSlugs !== undefined || shop?.tagIds !== undefined;
   const selectedTagSlugs = tagSelection && tagSelection.shopId === id ? tagSelection.slugs : [];
+  const unavailableTags = getUnavailableShopTags(selectedTagSlugs, catalogTags);
   const tagsReady = Boolean(tagSelection && tagSelection.shopId === id) && !catalogTagsLoading && !catalogTagsError;
 
   // The tag catalog can arrive after the shop. Initialize separately from the form,
@@ -307,12 +309,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       if (!tagsReady || catalogTags.length === 0) {
         throw new Error('Каталог тегов не загружен — теги не сохранены');
       }
-      const slugToId = new Map(catalogTags.map((tag) => [tag.slug, tag.id]));
-      const missing = slugs.filter((slug) => !slugToId.has(slug));
-      if (missing.length) {
-        throw new Error(`Теги не найдены в каталоге: ${missing.join(', ')} — сохранение отменено`);
-      }
-      return assignShopTags(id!, slugs.map((slug) => slugToId.get(slug)!));
+      return assignShopTags(id!, resolveActiveShopTagIds(slugs, catalogTags));
     },
     onSuccess: () => {
       showToast('Теги сохранены', 'success');
@@ -362,6 +359,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
 
   const tagOptions = useMemo(() => {
     const fromApi = catalogTags
+      .filter((tag) => tag.isActive !== false)
       .slice()
       .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'ru'))
       .map((tag) => ({ slug: tag.slug, label: catalogTagLabel(tag.slug, tag.name) }));
@@ -538,6 +536,19 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
               <EditorSection title="Теги">
                 {catalogTagsLoading ? <p role="status" className="mb-3 text-xs text-text-muted">Загрузка тегов…</p> : catalogTagsError || !shopTagsAvailable ? <p role="alert" className="mb-3 text-xs text-red-600 dark:text-red-400">Не удалось загрузить назначенные теги. Сохранение недоступно.</p> : null}
                 <CatalogTagChips value={selectedTagSlugs} onChange={handleTagChange} options={tagOptions} disabled={!tagsReady || tagsMutation.isPending} />
+                {unavailableTags.length > 0 && (
+                  <div className="mt-3 space-y-2" role="group" aria-label="Недоступные назначенные теги">
+                    <p className="text-xs text-text-muted">Снимите отключённые или отсутствующие теги перед сохранением.</p>
+                    {unavailableTags.map((tag) => (
+                      <div key={tag.value} className="flex items-center justify-between gap-2 rounded-lg border border-border-light p-2 dark:border-border-dark">
+                        <span className="text-sm">{tag.name} <span className="text-xs text-text-muted">({tag.reason})</span></span>
+                        <Button variant="secondary" size="sm" disabled={!tagsReady || tagsMutation.isPending}
+                          aria-label={`Снять тег «${tag.name}»`}
+                          onClick={() => handleTagChange(selectedTagSlugs.filter((slug) => slug !== tag.value))}>Снять</Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <p className="mt-3 text-xs text-text-muted">Можно выбрать до {MAX_SHOP_TAGS} тегов.</p>
                 <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" loading={tagsMutation.isPending} disabled={!tagsReady || catalogTags.length === 0} onClick={() => tagsMutation.mutate(selectedTagSlugs)}>Сохранить теги</Button>
               </EditorSection>

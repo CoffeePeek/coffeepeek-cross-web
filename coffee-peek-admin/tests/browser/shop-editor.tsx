@@ -48,6 +48,10 @@ let shop = {
   equipmentIds: [uuid(11)], beanIds: [uuid(21)], roasterIds: [uuid(31)], brewMethodIds: [uuid(41), uuid(42)],
   tagIds: [uuid(51), uuid(52)], tags: catalogs.tags.slice(0, 2), photos: [photo(301, 'interior.png'), photo(302, 'coffee.png'), photo(303, 'terrace.png')],
 };
+if (params.has('inactiveTags')) {
+  catalogs.tags.push({ id: uuid(54), slug: 'alternative_brewing', name: 'Альтернативное заваривание', sortOrder: 4, isActive: false });
+  shop.tagIds.push(uuid(54));
+}
 let source = {
   id: sourceId, name: 'Кофейня у парка', address: 'Минск, Парковая улица, 10', cityId: uuid(1),
   description: 'Исходная заявка от представителя кофейни.', moderationStatus: params.has('moderation') ? 'Pending' : 'Approved',
