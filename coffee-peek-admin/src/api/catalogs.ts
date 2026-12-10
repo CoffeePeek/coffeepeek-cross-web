@@ -146,11 +146,14 @@ export async function getCatalogBrewMethods(): Promise<ApiResponse<CatalogBrewMe
   return { ...response, data: unwrapList<CatalogBrewMethod>(response.data, 'brewMethods') };
 }
 
-export async function getShopTags(): Promise<ApiResponse<CatalogShopTag[]>> {
+export async function getAdminShopTags(): Promise<ApiResponse<CatalogShopTag[]>> {
   const response = await httpClient.get<unknown>(API_ENDPOINTS.ADMIN.SHOP_TAGS);
-  // Admin list also returns deactivated tags; keep the public catalog's active-only semantics.
-  const tags = unwrapList<CatalogShopTag>(response.data, 'tags', 'shopTags', 'items');
-  return { ...response, data: tags.filter((tag) => tag.isActive !== false) };
+  return { ...response, data: unwrapList<CatalogShopTag>(response.data, 'tags', 'shopTags', 'items') };
+}
+
+export async function getShopTags(): Promise<ApiResponse<CatalogShopTag[]>> {
+  const response = await getAdminShopTags();
+  return { ...response, data: (response.data ?? []).filter((tag) => tag.isActive !== false) };
 }
 
 export async function getAllCatalogs(): Promise<CatalogsBundle> {
