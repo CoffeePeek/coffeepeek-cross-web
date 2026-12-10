@@ -43,7 +43,7 @@ export function RoasterDiscoveryCard({ roaster }: { roaster: RoasterCard }) {
             {tags.map((tag, index) => (
               <li
                 key={tag.slug || `${tag.name}-${index}`}
-                className="rounded-full border px-2.5 py-1 text-xs font-medium"
+                className="max-w-full break-words rounded-full border px-2.5 py-1 text-xs font-medium leading-snug"
                 style={{ borderColor: c.border, color: c.textSecondary }}
               >
                 {tag.name}

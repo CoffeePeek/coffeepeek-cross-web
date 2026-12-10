@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
-  getCities,
   getCoffeeShopBySlug,
   getMapSearch,
   getPhotoUrl,
@@ -33,7 +32,7 @@ import {
   zoomToMapBounds,
 } from '../map/osmMap';
 import { DEFAULT_CITY_SLUG, getCityCenter, getCityZoom } from '../utils/cityGeography';
-import { COFFEE_WAVES, getCoffeeWaveLabel, type CoffeeWave } from '../utils/coffeeWave';
+import { COFFEE_WAVES, getCoffeeWaveLabel, getCoffeeWaveRoman, type CoffeeWave } from '../utils/coffeeWave';
 import { getDeviceLocation } from '../utils/geolocation';
 import { getShopMapLinks, getShopSchedule } from '../utils/shopDetail';
 import {
@@ -72,7 +71,7 @@ export default function MapExplorePage() {
   const c = getThemeColors(theme);
   const dark = theme === 'dark';
   const reducedMotion = usePrefersReducedMotion();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   usePageTitle('Карта кофеен Минска и Беларуси — CoffeePeek', {
     description: 'Интерактивная карта кофеен Минска и Беларуси на CoffeePeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.',
@@ -90,7 +89,6 @@ export default function MapExplorePage() {
     ? (initialWaveNum as CoffeeWave)
     : undefined;
 
-  const [citySlug, setCitySlug] = useState(initialCity);
   const [waveFilter, setWaveFilter] = useState<CoffeeWave | undefined>(initialWave);
   const [showZones, setShowZones] = useState(true);
   const [selectedShopSlug, setSelectedShopSlug] = useState<string | null>(() => searchParams.get('shop'));
@@ -114,20 +112,13 @@ export default function MapExplorePage() {
   const darkRef = useRef(dark);
   darkRef.current = dark;
 
-  const citiesQuery = useQuery({
-    queryKey: ['catalogs', 'cities'],
-    queryFn: async () => (await getCities()).data ?? [],
-    staleTime: 10 * 60_000,
-    retry: false,
-  });
-
   const searchQuery = useQuery({
-    queryKey: ['map', 'quick-search', searchText.trim(), citySlug],
+    queryKey: ['map', 'quick-search', searchText.trim()],
     queryFn: ({ signal }) =>
       searchShops(
         {
           q: searchText.trim(),
-          filters: citySlug ? { city: citySlug } : {},
+          filters: {},
           sort: 'relevance',
           page: 1,
           pageSize: 6,
@@ -316,23 +307,6 @@ export default function MapExplorePage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedShopSlug]);
 
-  const selectCity = (nextSlug: string) => {
-    setCitySlug(nextSlug);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete('lat');
-    nextParams.delete('lon');
-    nextParams.delete('shop');
-    if (nextSlug && nextSlug !== DEFAULT_CITY_SLUG) nextParams.set('city', nextSlug);
-    else nextParams.delete('city');
-    setSearchParams(nextParams, { replace: true });
-    const center = getCityCenter(nextSlug) ?? MINSK_CENTER;
-    mapRef.current?.easeTo({
-      center,
-      zoom: getCityZoom(nextSlug),
-      duration: reducedMotion ? 0 : 450,
-    });
-  };
-
   const selectSearchResult = async (card: ShopCard) => {
     setSearchFocused(false);
     setSearchText(card.name);
@@ -365,7 +339,6 @@ export default function MapExplorePage() {
     });
   };
 
-  const cities = (citiesQuery.data ?? []).filter(city => city.id && city.name);
   const searchResults = searchQuery.data?.items ?? [];
   const previewShop: DetailedCoffeeShop | undefined = selectedShopQuery.data;
 
@@ -383,23 +356,11 @@ export default function MapExplorePage() {
 
       <div className="map-explore-topbar">
         <div className="map-explore-topbar-group flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label htmlFor="map-city-select" className="sr-only">Выбрать город на карте</label>
-          <select
-            id="map-city-select"
-            value={citySlug}
-            onChange={event => selectCity(event.target.value)}
-            className="map-explore-glass min-h-11 rounded-full px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
-          >
-            {cities.length > 0
-              ? cities.map(city => <option key={city.id} value={city.id}>{city.name}</option>)
-              : <option value="minsk">Минск</option>}
-          </select>
-
-          <div className="relative min-w-0 sm:w-72">
+          <div className="relative min-w-0 sm:w-80">
             <MagnifyingGlass
               size={18}
               color={c.textSecondary}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2"
               aria-hidden
             />
             <input
@@ -420,7 +381,7 @@ export default function MapExplorePage() {
                 type="button"
                 aria-label="Очистить поиск на карте"
                 onClick={() => setSearchText('')}
-                className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full"
+                className="absolute right-0.5 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full p-0"
                 style={{ color: c.textSecondary }}
               >
                 <X size={16} aria-hidden />
@@ -458,28 +419,32 @@ export default function MapExplorePage() {
           </div>
         </div>
 
-        <div className="map-explore-topbar-group flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="map-explore-topbar-group map-explore-waves" role="group" aria-label="Фильтр по волне кофе">
           <button
             type="button"
             aria-pressed={waveFilter === undefined}
+            aria-label="Все волны кофе"
             onClick={() => setWaveFilter(undefined)}
-            className="map-explore-glass min-h-11 shrink-0 rounded-full px-3.5 text-xs font-bold"
+            className="map-explore-glass min-h-11 shrink-0 rounded-full px-4 text-xs font-bold"
             style={waveFilter === undefined ? { background: brand.primary, borderColor: brand.primary, color: '#1A1412' } : undefined}
           >
-            Все волны
+            Все
           </button>
           {COFFEE_WAVES.map(wave => {
             const active = waveFilter === wave;
+            const waveLabel = getCoffeeWaveLabel(wave) ?? undefined;
             return (
               <button
                 key={wave}
                 type="button"
                 aria-pressed={active}
+                aria-label={waveLabel}
+                title={waveLabel}
                 onClick={() => setWaveFilter(active ? undefined : wave)}
-                className="map-explore-glass min-h-11 shrink-0 rounded-full px-3.5 text-xs font-bold"
+                className="map-explore-glass min-h-11 min-w-11 shrink-0 rounded-full px-3.5 text-xs font-bold"
                 style={active ? { background: brand.primary, borderColor: brand.primary, color: '#1A1412' } : undefined}
               >
-                {getCoffeeWaveLabel(wave)}
+                {getCoffeeWaveRoman(wave)}
               </button>
             );
           })}
@@ -556,7 +521,7 @@ export default function MapExplorePage() {
                   type="button"
                   aria-label="Закрыть карточку"
                   onClick={() => setSelectedShopSlug(null)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0"
                 >
                   <X size={18} aria-hidden />
                 </button>
@@ -593,6 +558,7 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
   const mapLinks = getShopMapLinks(shop);
   const schedule = getShopSchedule(shop);
   const waveLabel = getCoffeeWaveLabel(shop.coffeeWave);
+  const waveRoman = getCoffeeWaveRoman(shop.coffeeWave);
   const hasRating = Number.isFinite(shop.rating) && shop.rating >= 1 && shop.checkInCount > 0;
 
   return (
@@ -618,7 +584,11 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
                 {shop.rating.toFixed(1)}
               </span>
             )}
-            {waveLabel && <span style={{ color: brand.goldWarm }}>{waveLabel}</span>}
+            {waveRoman && (
+              <span style={{ color: brand.goldWarm }} title={waveLabel ?? undefined} aria-label={waveLabel ?? undefined}>
+                {waveRoman}
+              </span>
+            )}
             {schedule.label && <span style={{ color: schedule.isOpen ? '#22C55E' : c.textSecondary }}>{schedule.label}</span>}
           </div>
         </div>
@@ -626,7 +596,7 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
           type="button"
           aria-label="Закрыть карточку"
           onClick={onClose}
-          className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+          className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
           style={{ color: c.textSecondary }}
         >
           <X size={18} aria-hidden />

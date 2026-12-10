@@ -121,7 +121,7 @@ export default function Header() {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-dialog"
             onClick={() => setMenuOpen(true)}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EAB308] lg:hidden ${
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border p-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EAB308] lg:hidden ${
               dark
                 ? 'border-[#3D2F28] bg-[#2D241F]/80 text-white hover:border-[#EAB308]'
                 : 'border-stone-200 bg-white text-stone-900 hover:border-[#EAB308]'
@@ -158,7 +158,7 @@ export default function Header() {
             type="button"
             aria-label="Закрыть меню"
             onClick={() => setMenuOpen(false)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
             style={{ borderColor: c.border, color: c.textPrimary }}
           >
             <X size={20} aria-hidden />

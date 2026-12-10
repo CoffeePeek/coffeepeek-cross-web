@@ -120,6 +120,8 @@ test('PicksPage renders editorial collection cards and city filter pills without
 
   const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/picks'] }, React.createElement(PicksPage)));
   expect(html).toContain('Подборки кофеен');
+  expect(html).not.toContain('>Поиск кофеен</a>');
+  expect(html).not.toContain('>На карте</a>');
   expect(html).toContain('Все города');
   expect(html).toContain('Минск');
   expect(html).toContain('Первый кофе в Минске');

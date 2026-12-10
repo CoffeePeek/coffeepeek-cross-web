@@ -107,14 +107,6 @@ export default function PicksPage() {
                 Проверенные кофейные маршруты, тематические коллекции и авторские рекомендации в Минске и других городах.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Link to="/search" className="discovery-pill-btn">
-                Поиск кофеен
-              </Link>
-              <Link to="/map" className="discovery-pill-btn">
-                На карте
-              </Link>
-            </div>
           </div>
 
           <nav aria-label="Фильтр подборок по городу" className="discovery-pill-row">
