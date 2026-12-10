@@ -1,5 +1,6 @@
 import React from 'react';
 import { logger } from '../utils/logger';
+import { updatePageMetadata } from '../hooks/usePageTitle';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -26,6 +27,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     logger.error('[ErrorBoundary]', error, info.componentStack);
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.head) {
+      updatePageMetadata('Что-то пошло не так', window.location?.pathname || '/', { noindex: true });
+    }
   }
 
   render() {

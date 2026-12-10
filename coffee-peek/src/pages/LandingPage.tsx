@@ -21,8 +21,8 @@ const questions = [
 
 const LandingPage: React.FC = () => {
   useAttributionReady();
-  usePageTitle('Кофейный гид и впечатления о кофе', {
-    description: 'CoffeePeek — приложение для поиска кофеен и сохранения кофейных впечатлений. Любимые места, карта города и чекины — всегда под рукой.',
+  usePageTitle('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы', {
+    description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, меню с ценами, фотографии, часы работы и впечатления.',
   });
   const { theme } = useTheme();
   const c = getThemeColors(theme);

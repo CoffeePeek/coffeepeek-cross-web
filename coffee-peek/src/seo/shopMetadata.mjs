@@ -20,12 +20,49 @@ const days = [
   ['Saturday', 'Суббота'],
   ['Sunday', 'Воскресенье'],
 ];
+const priceTiers = {
+  Cheap: '< 8 BYN',
+  Budget: '< 8 BYN',
+  1: '< 8 BYN',
+  Moderate: '8 BYN',
+  2: '8 BYN',
+  Expensive: '> 8 BYN',
+  Premium: '> 8 BYN',
+  3: '> 8 BYN',
+  Luxury: '> 8 BYN',
+  4: '> 8 BYN',
+};
 const ratingFormatter = new Intl.NumberFormat('ru-BY', { maximumFractionDigits: 2 });
 const listFormatter = new Intl.ListFormat('ru-BY');
 const minutesPerDay = 24 * 60;
 
 function text(value) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+}
+
+function safeHttpUrl(value) {
+  const candidate = text(value);
+  if (!candidate) return undefined;
+  try {
+    const url = new URL(candidate);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeInstagramUrl(value) {
+  const raw = text(value);
+  if (!raw) return undefined;
+  if (/^https?:\/\//i.test(raw)) return safeHttpUrl(raw);
+  const handle = raw.replace(/^@+/, '').replace(/\/+$/, '');
+  return /^[A-Za-z0-9._]{1,30}$/.test(handle) ? `https://www.instagram.com/${handle}/` : undefined;
+}
+
+function resolvePriceRangeLabel(priceRange) {
+  if (priceRange === undefined || priceRange === null || priceRange === '') return undefined;
+  const key = String(priceRange).trim();
+  return Object.hasOwn(priceTiers, key) ? priceTiers[key] : undefined;
 }
 
 function citySlug(shop) {
@@ -128,38 +165,97 @@ export function renderShopOpeningHours(shop, escapeHtml) {
   return `<section><h2>Часы работы</h2><dl>${rows}</dl></section>`;
 }
 
+function buildMenuSchema(menu) {
+  const items = Array.isArray(menu?.items)
+    ? menu.items.filter(item => item?.availability === 'Present' && (text(item.nameRu) || text(item.nameEn) || text(item.slug))).slice(0, 20)
+    : [];
+  if (!items.length) return undefined;
+  const fallbackCurrency = text(menu?.currency) || 'BYN';
+  return {
+    '@type': 'Menu',
+    hasMenuItem: items.map(item => {
+      const name = text(item.nameRu) || text(item.nameEn) || text(item.slug);
+      const hasPrice = typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0;
+      return {
+        '@type': 'MenuItem',
+        name,
+        ...(hasPrice ? {
+          offers: {
+            '@type': 'Offer',
+            price: item.price,
+            priceCurrency: text(item.currency) || fallbackCurrency,
+          },
+        } : {}),
+      };
+    }),
+  };
+}
+
 export function buildShopMetadata(shop, canonical) {
   const name = text(shop.name) || 'Кофейня';
-  const title = getShopTitle(shop);
+  const heading = getShopTitle(shop);
   const city = cityInfo(shop);
   const address = shopAddress(shop);
   const streetAddress = text(shop.location?.address) || text(shop.address);
   const images = (shop.photos ?? []).map(photo => text(photo?.urls?.detail) || text(photo?.fullUrl)).filter(Boolean);
   const hours = getShopOpeningHours(shop);
-  const menuAvailable = shop.menu?.items?.some(item => item?.availability === 'Present')
-    || shop.menu?.photos?.some(photo => photo?.fullUrl);
+  const presentMenuItems = Array.isArray(shop.menu?.items)
+    ? shop.menu.items.filter(item => item?.availability === 'Present')
+    : [];
+  const menuAvailable = presentMenuItems.length > 0 || Boolean(shop.menu?.photos?.some(photo => photo?.fullUrl));
+  const menuHasPrices = presentMenuItems.some(item => typeof item.price === 'number' && Number.isFinite(item.price));
+  const priceLabel = resolvePriceRangeLabel(shop.priceRange);
   const rating = shop.rating;
   const hasRating = Number.isFinite(rating) && rating >= 1 && rating <= 5 && shop.checkInCount > 0;
+  const intentParts = [
+    menuAvailable ? (menuHasPrices ? 'меню и цены' : 'меню') : 'адрес',
+    hours.length ? 'часы работы' : (images.length ? 'фото' : ''),
+    'отзывы',
+  ].filter(Boolean);
+  const title = `${heading} — ${intentParts.join(', ')} | CoffeePeek`;
+
   const details = [
     images.length ? 'фото' : '',
-    menuAvailable ? 'меню' : '',
+    menuAvailable ? (menuHasPrices ? 'меню с ценами' : 'меню') : '',
     hours.length ? 'часы работы' : '',
+    'чекины посетителей',
   ].filter(Boolean);
+  const tagNames = Array.isArray(shop.tags)
+    ? shop.tags.map(tag => text(tag?.name)).filter(Boolean).slice(0, 3)
+    : [];
   const fallback = [
     `Кофейня «${name}».`,
     address ? `Адрес: ${address}.` : '',
     hasRating ? `Оценка посетителей: ${ratingFormatter.format(rating)} из 5.` : '',
+    priceLabel ? `Капучино: ${priceLabel}.` : '',
+    tagNames.length ? `Особенности: ${tagNames.join(', ')}.` : '',
     details.length ? `${listFormatter.format(details).replace(/^./u, first => first.toUpperCase())} на CoffeePeek.` : '',
   ].filter(Boolean).join(' ');
-  const description = text(shop.description) || fallback;
+  const customDescription = text(shop.description);
+  const description = customDescription
+    ? [customDescription.replace(/[.!?]+$/, '') + '.', address ? `Адрес: ${address}.` : '', hasRating ? `Оценка: ${ratingFormatter.format(rating)} из 5.` : ''].filter(Boolean).join(' ')
+    : fallback;
+
   const { latitude, longitude } = shop.location ?? {};
   const hasGeo = Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
+  const contact = shop.shopContact ?? {};
+  const telephone = text(contact.phone) || text(contact.phoneNumber) || undefined;
+  const website = safeHttpUrl(contact.website || contact.siteLink);
+  const instagram = normalizeInstagramUrl(contact.instagramLink || contact.instagram);
+  const sameAs = [...new Set([website, instagram].filter(Boolean))];
+  const menuSchema = buildMenuSchema(shop.menu);
+  const hasRatingCount = Number.isInteger(shop.ratingCount) && shop.ratingCount > 0;
+
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'CafeOrCoffeeShop',
     name,
     description,
     url: canonical,
+    servesCuisine: 'Кофе',
+    priceRange: priceLabel,
+    telephone,
+    sameAs: sameAs.length ? sameAs : undefined,
     image: images.length ? images : undefined,
     address: streetAddress || city ? {
       '@type': 'PostalAddress',
@@ -174,7 +270,23 @@ export function buildShopMetadata(shop, canonical) {
       opens,
       closes,
     })) : undefined,
-    // checkInCount includes unrated and repeat visits; the API has no rating count.
+    hasMenu: menuSchema,
+    // checkInCount includes unrated and repeat visits; emit AggregateRating only when ratingCount is supplied.
+    aggregateRating: hasRating && hasRatingCount ? {
+      '@type': 'AggregateRating',
+      ratingValue: Number(rating.toFixed(2)),
+      ratingCount: shop.ratingCount,
+      bestRating: 5,
+      worstRating: 1,
+    } : undefined,
   };
-  return { title, description, structuredData };
+  const breadcrumbData = canonical ? {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'CoffeePeek', item: 'https://coffeepeek.by/' },
+      { '@type': 'ListItem', position: 2, name: heading, item: canonical },
+    ],
+  } : undefined;
+  return { title, heading, description, structuredData, breadcrumbData };
 }

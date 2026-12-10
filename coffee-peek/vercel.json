@@ -23,15 +23,11 @@
       "source": "/downloads/:path*",
       "destination": "https://api.coffeepeek.by/downloads/:path*",
       "permanent": false
-    },
-    {
-      "source": "/coffee-zones/:slug",
-      "destination": "/",
-      "permanent": true
     }
   ],
   "rewrites": [
     {"source": "/l/:code", "destination": "https://api.coffeepeek.by/l/:code"},
+    {"source": "/coffee-zones/:slug", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/collections/:id", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/robots.txt", "destination": "/robots.txt"},
     {"source": "/sitemap.xml", "destination": "/api/sitemap"},

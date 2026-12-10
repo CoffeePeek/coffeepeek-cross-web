@@ -382,7 +382,7 @@ const PrivacyPolicyPage: React.FC = () => {
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
             Для удаления аккаунта откройте{' '}
-            <a className={linkClass} href="/profile/delete">страницу удаления аккаунта</a>,
+            <a className={linkClass} href="/profile/delete" rel="nofollow">страницу удаления аккаунта</a>,
             войдите, запросите письмо и подтвердите удаление по ссылке из письма.
             До подтверждения запрос можно отменить. Отправка письма сама по себе
             не удаляет аккаунт.

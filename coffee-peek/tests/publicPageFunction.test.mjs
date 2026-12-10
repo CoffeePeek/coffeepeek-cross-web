@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import handler, { renderBusinessPage, renderHomePage, renderPublicPage } from '../api/public-page.mjs';
+import handler, { HOME_TITLE, renderBusinessPage, renderHomePage, renderPublicPage, renderStaticSeoPage } from '../api/public-page.mjs';
 import business from '../src/content/business.json' with { type: 'json' };
 import vercelConfig from '../vercel.json' with { type: 'json' };
+
 const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
 const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
-const shop = { address, name: '1801 кофе', description: 'Спешелти кофейня', rating: 4.9, checkInCount: 20,
+const shop = {
+  address, name: '1801 кофе', description: 'Спешелти кофейня', rating: 4.9, checkInCount: 20,
   location: { address: 'пр. Независимости 95', latitude: 53.9, longitude: 27.6 },
   photos: [{ fullUrl: 'https://media.example/shop.jpg' }],
   menu: { currency: 'BYN', items: [{ nameRu: 'Капучино', availability: 'Present', price: 7 }] },
 };
+
 async function withMock(body, run, status = 200) {
   const original = globalThis.fetch;
   const calls = [];
@@ -24,21 +27,46 @@ async function withMock(body, run, status = 200) {
   };
   try { await run(calls); } finally { globalThis.fetch = original; }
 }
-test('home is an indexable informational landing without catalog links or data requests', () => {
+
+test('home is an indexable informational landing with geo-focused title, FAQPage schema, and no catalog links', () => {
   const html = renderHomePage(shell);
-  assert.match(html, /<title>CoffeePeek — твой кофейный гид<\/title>/);
+  assert.ok(html.includes(`<title>${HOME_TITLE}</title>`));
+  assert.match(html, /Минска и Беларуси/);
   assert.match(html, /name="robots" content="index, follow"/);
   assert.match(html, /"@type":"WebSite"/);
+  assert.match(html, /"@type":"FAQPage"/);
+  assert.match(html, /Что такое CoffeePeek\?/);
   assert.match(html, /Скачать приложение/);
   for (const path of ['/business', '/download', '/support', '/privacy', '/terms']) assert.ok(html.includes(`href="${path}"`));
   assert.doesNotMatch(html, /href="\/(?:shops|map|feed|roasters|coffees|cities|collections)(?:[/?"])/);
 });
 
-test('business ships meaningful indexable HTML, access instructions and the support contact without JavaScript', () => {
+test('static SEO prerender pages ship readable server-rendered body content and clean metadata', () => {
+  const html = renderStaticSeoPage(
+    shell.replace('</head>', '<meta name="robots" content="noindex, follow"></head>'),
+    {
+      title: 'CoffeePeek | Политика конфиденциальности',
+      description: 'Описание политики.',
+      path: '/privacy',
+      heading: 'Политика конфиденциальности CoffeePeek',
+      intro: 'Краткое введение.',
+      body: '<p>Текст раздела</p>',
+    },
+  );
+  assert.match(html, /name="robots" content="index, follow"/);
+  assert.doesNotMatch(html, /noindex/);
+  assert.match(html, /rel="canonical" href="https:\/\/coffeepeek\.by\/privacy"/);
+  assert.match(html, /id="server-rendered-content"/);
+  assert.match(html, /<h1[^>]*>Политика конфиденциальности CoffeePeek<\/h1>/);
+  assert.match(html, /Текст раздела/);
+});
+
+test('business ships meaningful indexable HTML, FAQPage schema, access instructions and support contact without JavaScript', () => {
   const html = renderBusinessPage(shell.replace('</head>', '<meta name="robots" content="noindex, follow"><link rel="canonical" href="https://coffeepeek.by/"></head>'));
   assert.ok(html.includes(`<title>CoffeePeek | ${business.title}</title>`));
   assert.ok(html.includes(`<meta name="description" content="${business.description}">`));
   assert.match(html, /name="robots" content="index, follow"/);
+  assert.match(html, /"@type":"FAQPage"/);
   assert.doesNotMatch(html, /noindex/);
   assert.equal(html.match(/rel="canonical"/g)?.length, 1);
   assert.match(html, /rel="canonical" href="https:\/\/coffeepeek.by\/business"/);
@@ -59,7 +87,7 @@ test('business public-page handler returns HTTP 200 without business API request
   });
 });
 
-test('all removed discovery and editing entrypoints redirect home without shell or API reads', async () => {
+test('all removed discovery and editing entrypoints return HTTP 410 Gone with noindex and without shell or API reads', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = () => { throw new Error('Removed web pages must not fetch'); };
   try {
@@ -67,22 +95,30 @@ test('all removed discovery and editing entrypoints redirect home without shell 
       'view=catalog&kind=coffees', 'view=catalog&kind=roasters', 'page=shops', 'page=minsk', 'page=minsk-topic&topic=specialty',
       'page=city-redirect&slug=minsk', 'page=collection&id=123', 'page=address&kind=coffees&segment=bean', 'page=address&kind=roasters&segment=roast']) {
       const response = await handler.fetch(new Request(`https://coffeepeek.by/api/public-page?${query}&q=old&page=2`));
-      assert.equal(response.status, 301, query);
-      assert.equal(response.headers.get('Location'), '/');
-      assert.equal(await response.text(), '');
+      assert.equal(response.status, 410, query);
+      assert.equal(response.headers.get('Location'), null);
+      assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+      const html = await response.text();
+      assert.match(html, /name="robots" content="noindex, follow"/);
+      assert.match(html, /href="\/download"/);
+      assert.match(html, /href="\/"/);
     }
   } finally { globalThis.fetch = original; }
-  for (const source of ['/shops', '/coffees', '/roasters', '/profile', '/settings', '/collections/:id']) {
-    assert.equal(vercelConfig.rewrites.find(rule => rule.source === source)?.destination, '/api/public-page?view=removed-web-page');
+  for (const source of ['/shops', '/coffees', '/roasters', '/profile', '/settings', '/collections/:id', '/coffee-zones/:slug']) {
+    assert.equal(vercelConfig.rewrites.find(rule => rule.source === source)?.destination, '/api/public-page?view=removed-web-page', source);
   }
+  assert.ok(!vercelConfig.redirects.some(rule => rule.source === '/coffee-zones/:slug'));
   assert.ok(vercelConfig.rewrites.find(rule => rule.source === '/users/:userId')?.destination.includes('kind=users'));
   assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/profile/delete')?.destination, '/spa-shell.html');
   assert.ok(vercelConfig.rewrites.some(rule => rule.source.includes('confirm-account-deletion') && rule.destination === '/spa-shell.html'));
 });
 
-test('shop details are directly in data; menu, photos and structured metadata render', async () => {
-  const detail = { ...shop, description: '', city: { slug: 'minsk' }, type: 'Specialty',
-    tags: [{ slug: 'laptop-friendly' }],
+test('shop details render search-intent title, rich CafeOrCoffeeShop + BreadcrumbList JSON-LD, and sanitized SSR hydration payload', async () => {
+  const detail = {
+    ...shop, description: '', city: { slug: 'minsk' }, type: 'Specialty', priceRange: 'Moderate',
+    shopContact: { phone: '+375 29 111-22-33', website: 'https://1801.example', instagram: '@1801coffee' },
+    tags: [{ slug: 'laptop-friendly', name: 'С ноутбуком' }],
+    userCheckIns: [{ id: 'private-id', text: 'Личная заметка', visibility: 'Private' }],
     menu: { ...shop.menu, items: [...shop.menu.items, { nameRu: 'Неподтверждённый напиток', availability: 'Unknown' }] },
     schedules: [
       { dayOfWeek: 'Monday', intervals: [{ openTime: '05:00:00', closeTime: '20:00:00' }] },
@@ -94,23 +130,51 @@ test('shop details are directly in data; menu, photos and structured metadata re
     assert.equal(result.status, 200);
     assert.match(result.html, /Капучино — 7 BYN/);
     assert.doesNotMatch(result.html, /Неподтверждённый напиток/);
+    assert.doesNotMatch(result.html, /Личная заметка/);
     assert.match(result.html, /property="og:image"/);
     assert.match(result.html, /CafeOrCoffeeShop/);
-    assert.match(result.html, /<title>CoffeePeek \| 1801 кофе — Минск, пр\. Независимости 95<\/title>/);
+    assert.match(result.html, /<title>1801 кофе — Минск, пр\. Независимости 95 — меню и цены, часы работы, отзывы \| CoffeePeek<\/title>/);
     assert.match(result.html, /meta name="description" content="[^"]*Оценка посетителей: 4,9 из 5/);
     assert.match(result.html, /<h2>Часы работы<\/h2>/);
     assert.match(result.html, /<time datetime="08:00">08:00<\/time>–<time datetime="23:00">23:00<\/time>/);
     assert.doesNotMatch(result.html, /href="\/cities\//);
-    const schema = JSON.parse(result.html.match(/type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    const ldScripts = [...result.html.matchAll(/type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+    assert.equal(ldScripts.length, 2);
+    const [schema, breadcrumb] = ldScripts;
     assert.equal(schema.address.addressLocality, 'Минск');
     assert.equal(schema.address.addressCountry, 'BY');
+    assert.equal(schema.priceRange, '8 BYN');
+    assert.equal(schema.telephone, '+375 29 111-22-33');
+    assert.deepEqual(schema.sameAs, ['https://1801.example/', 'https://www.instagram.com/1801coffee/']);
+    assert.equal(schema.hasMenu.hasMenuItem[0].name, 'Капучино');
+    assert.equal(schema.hasMenu.hasMenuItem[0].offers.price, 7);
     assert.equal(schema.aggregateRating, undefined);
     assert.deepEqual(schema.openingHoursSpecification, [
       { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Monday', opens: '08:00', closes: '23:00' },
     ]);
+    assert.equal(breadcrumb['@type'], 'BreadcrumbList');
+    const ssrPayload = JSON.parse(result.html.match(/id="coffeepeek-ssr-data" type="application\/json">(.*?)<\/script>/)[1]);
+    assert.equal(ssrPayload.kind, 'shops');
+    assert.equal(ssrPayload.segment, '1801');
+    assert.equal(ssrPayload.data.userCheckIns, undefined);
     assert.equal(calls.length, 1);
   });
 });
+
+test('shop AggregateRating JSON-LD is emitted when upstream supplies ratingCount', async () => {
+  await withMock({ isSuccess: true, data: { ...shop, ratingCount: 14 } }, async () => {
+    const { html } = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
+    const schema = JSON.parse(html.match(/type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    assert.deepEqual(schema.aggregateRating, {
+      '@type': 'AggregateRating',
+      ratingValue: 4.9,
+      ratingCount: 14,
+      bestRating: 5,
+      worstRating: 1,
+    });
+  });
+});
+
 test('an empty shop description still shares its address and rating', async () => {
   await withMock({ isSuccess: true, data: { ...shop, description: '  ' } }, async () => {
     const { html } = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
@@ -146,7 +210,7 @@ test('shops without photos get an absolute public fallback image and no invented
 });
 test('shell defaults are replaced rather than competing with shop metadata', async () => {
   const original = globalThis.fetch;
-  const defaults = shell.replace('</head>', '<meta name="description" content="Default"><meta property="og:image" content="https://example.com/default.png"><meta name="twitter:card" content="summary"><link rel="canonical" href="https://example.com/"></head>');
+  const defaults = shell.replace('</head>', '<meta name="description" content="Default"><meta property="og:image" content="https://example.com/default.png"><meta name="twitter:card" content="summary"><link rel="canonical" href="https://example.com/"><script type="application/ld+json">{"old":true}</script></head>');
   globalThis.fetch = async input => String(input).endsWith('/spa-shell.html')
     ? new Response(defaults) : Response.json({ isSuccess: true, data: shop });
   try {
@@ -154,7 +218,7 @@ test('shell defaults are replaced rather than competing with shop metadata', asy
     for (const tag of ['name="description"', 'property="og:image"', 'name="twitter:card"', 'rel="canonical"']) {
       assert.equal(html.split(tag).length - 1, 1, tag);
     }
-    assert.doesNotMatch(html, /example.com\/default|content="Default"/);
+    assert.doesNotMatch(html, /example.com\/default|content="Default"|"old":true/);
   } finally { globalThis.fetch = original; }
 });
 for (const kind of ['shops', 'users']) {
@@ -200,7 +264,7 @@ test('unknown routes return readable 404 HTML and noindex without querying the A
   });
 });
 
-test('public profile is indexable and reads only its own public posts, never private settings or shelves', async () => {
+test('public profile with content is indexable and reads only its own public posts, while empty or blocked profiles are noindex', async () => {
   const userAddress = { slug: 'maria', canonicalPath: '/users/maria' };
   await withMock(url => {
     if (url.pathname === '/api/Users/by-slug/maria') return Response.json({ data: {
@@ -224,12 +288,25 @@ test('public profile is indexable and reads only its own public posts, never pri
     assert.doesNotMatch(result.html, /Private text|Other author|href="\/(?:coffees|roasters|collections|feed|profile|settings)(?:[/?"])/);
     assert.equal(calls.length, 2);
   });
+
+  await withMock(url => url.pathname === '/api/Users/by-slug/empty'
+    ? Response.json({ data: { userName: 'EmptyUser', about: '', checkInCount: 0 }, address: { slug: 'empty', canonicalPath: '/users/empty' } })
+    : Response.json({ isSuccess: true, data: { items: [], nextCursor: null } }), async () => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=users&segment=empty&path=/users/empty'));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
+    const html = await response.text();
+    assert.match(html, /name="robots" content="noindex, follow"/);
+    assert.match(html, /meta name="description" content="Публичный профиль EmptyUser в CoffeePeek\."/);
+  });
 });
 
-test('blocked public profiles never request posts or other profile data', async () => {
+test('blocked public profiles never request posts or other profile data and carry noindex', async () => {
   await withMock({ data: { userName: 'Hidden', isBlockedByViewer: true }, address: { slug: 'hidden', canonicalPath: '/users/hidden' } }, async calls => {
     const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=address&kind=users&segment=hidden&path=/users/hidden'));
     assert.equal(result.status, 200);
+    assert.equal(result.noindex, true);
+    assert.match(result.html, /name="robots" content="noindex, follow"/);
     assert.equal(calls.length, 1);
   });
 });
@@ -274,7 +351,7 @@ test('shop HTML exposes public check-ins and features without leaking private or
   });
 });
 
-test('a non-public check-in returned by upstream is never served as an indexable public post', async () => {
+test('a non-public check-in returned by upstream is never served as a public post', async () => {
   await withMock({ isSuccess: true, data: { ...shopCheckIn, visibility: 'Private' } }, async () => {
     const response = await handler.fetch(checkInRequest());
     assert.equal(response.status, 404);
@@ -284,12 +361,15 @@ test('a non-public check-in returned by upstream is never served as an indexable
   });
 });
 
-test('shop check-in shares its text, absolute JPEG photo and links before JavaScript', async () => {
+test('shop check-in keeps OpenGraph previews and followable shop links while marked noindex, follow', async () => {
   await withMock({ isSuccess: true, data: shopCheckIn }, async calls => {
-    const result = await renderPublicPage(checkInRequest());
-    const head = result.html.split('</head>')[0];
-    assert.equal(result.status, 200);
+    const response = await handler.fetch(checkInRequest());
+    const html = await response.text();
+    const head = html.split('</head>')[0];
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
     assert.deepEqual(calls.map(call => call.url), [`https://api.coffeepeek.by/api/v1/check-ins/${checkInId}`]);
+    assert.match(head, /name="robots" content="noindex, follow"/);
     assert.match(head, /<title>Maria в «Memories» — CoffeePeek<\/title>/);
     assert.match(head, /property="og:description" content="Пробовала тут воронку. Пока мой фаворит"/);
     assert.match(head, /property="og:type" content="article"/);
@@ -297,10 +377,10 @@ test('shop check-in shares its text, absolute JPEG photo and links before JavaSc
     assert.match(head, new RegExp(`property="og:image" content="https://api.coffeepeek.by${checkInPhoto}/variants/v/1/detail.jpeg"`));
     assert.match(head, /property="og:image:width" content="1200"/);
     assert.match(head, /property="og:image:height" content="1600"/);
-    assert.match(result.html, /href="\/coffee-shops\/memories"/);
-    assert.match(result.html, /href="\/users\/maria"/);
-    assert.doesNotMatch(result.html, /href="\/download\//);
-    assert.match(result.html, /href="\/" aria-label="На главную"/);
+    assert.match(html, /href="\/coffee-shops\/memories"/);
+    assert.match(html, /href="\/users\/maria"/);
+    assert.doesNotMatch(html, /href="\/download\//);
+    assert.match(html, /href="\/" aria-label="На главную"/);
   });
 });
 

@@ -74,7 +74,10 @@ test('FAQ describes app features and direct public viewing without claiming a we
   expect(html).toContain('В приложении CoffeePeek.');
   expect(html).toContain('Ссылки на кофейни, чекины и публичные профили открываются в браузере.');
   expect(html).toContain('Открытые страницы по ссылке можно смотреть без аккаунта.');
-  expect(usePageTitle).toHaveBeenCalledWith('Кофейный гид и впечатления о кофе', expect.objectContaining({ description: expect.stringContaining('приложение') }));
+  expect(usePageTitle).toHaveBeenCalledWith(
+    'CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы',
+    expect.objectContaining({ description: expect.stringContaining('Минска и Беларуси') }),
+  );
 });
 
 test.each(['dark', 'light'] as const)('static app screenshots and illustrations follow the %s theme without interactive previews', theme => {

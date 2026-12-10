@@ -41,7 +41,11 @@ export default function CoffeeShopPage() {
     ? { shop: resolution.data as DetailedCoffeeShop, isLoading: false, error: null }
     : legacyShop;
   const metadata = shop ? buildShopMetadata(shop) : undefined;
-  usePageTitle(metadata?.title || 'Кофейня', { description: metadata?.description, canonicalPath: shop?.publicAddress?.canonicalPath });
+  usePageTitle(metadata?.title || 'Кофейня', {
+    description: metadata?.description,
+    canonicalPath: shop?.publicAddress?.canonicalPath,
+    noindex: Boolean(!isLoading && (error || !shop || !shopId)),
+  });
   useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
   if (isLoading) return <ShopDetailSkeleton />;
   if (error || !shop || !shopId) return <main className={`shop-detail-error ${getThemeClasses(theme).text.primary}`}>

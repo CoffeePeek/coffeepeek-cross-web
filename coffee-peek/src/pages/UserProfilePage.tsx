@@ -38,7 +38,13 @@ export default function UserProfilePage() {
   });
   const profile: PublicUserProfile | undefined = resolution ? { ...resolution.data, id: resolution.id } : query.data;
   useAttributionReady(!!profile && !query.isError);
-  usePageTitle(profile?.userName || 'Профиль пользователя', { description: profile?.about, canonicalPath: profile?.canonicalPath });
+  const about = profile?.about?.trim();
+  const profileTitle = profile?.userName || 'Профиль пользователя';
+  const profileDescription = profile
+    ? (about || `Публичный профиль ${profileTitle} в CoffeePeek${(profile.checkInCount ?? 0) > 0 ? `: чекинов — ${profile.checkInCount}` : ''}.`)
+    : undefined;
+  const excludeProfile = query.isError || Boolean(profile && (profile.isBlockedByViewer || (!about && !(profile.checkInCount && profile.checkInCount > 0))));
+  usePageTitle(profileTitle, { description: profileDescription, canonicalPath: profile?.canonicalPath, noindex: excludeProfile });
   const colors = theme === 'dark' ? dark : light;
   return <main className="public-profile min-h-screen" style={{
     '--profile-bg': colors.background,

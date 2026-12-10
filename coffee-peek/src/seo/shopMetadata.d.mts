@@ -29,6 +29,8 @@ export function getShopUtcOffsetMinutes(shop: ShopLocation): number | undefined;
 
 export function buildShopMetadata(shop: Parameters<typeof getShopTitle>[0], canonical?: string): {
   title: string;
+  heading: string;
   description: string;
   structuredData: Record<string, unknown>;
+  breadcrumbData?: Record<string, unknown>;
 };

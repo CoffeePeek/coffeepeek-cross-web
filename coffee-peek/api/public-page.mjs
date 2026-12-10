@@ -4,8 +4,14 @@ import business from '../src/content/business.json' with { type: 'json' };
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
 const DEFAULT_IMAGE = `${SITE_URL}/favicon/android-chrome-512x512.png`;
-const HOME_TITLE = 'CoffeePeek — твой кофейный гид';
-const HOME_DESCRIPTION = 'CoffeePeek — приложение для знакомства с кофейнями и кофе. Адреса, меню, фотографии, оценки и впечатления кофейного сообщества.';
+export const HOME_TITLE = 'CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы';
+export const HOME_DESCRIPTION = 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, меню с ценами, фотографии, часы работы и впечатления.';
+const HOME_QUESTIONS = [
+  { title: 'Что такое CoffeePeek?', answer: 'CoffeePeek — приложение для тех, кто любит кофе. Находи кофейни на карте, сохраняй любимые места и делись впечатлениями от каждой чашки.' },
+  { title: 'Где искать кофейни и оставлять чекины?', answer: 'В приложении CoffeePeek. Установи его на телефон, чтобы открыть карту, выбрать место и сохранить свой визит.' },
+  { title: 'Можно открыть ссылку без приложения?', answer: 'Да. Ссылки на кофейни, чекины и публичные профили открываются в браузере. Можно посмотреть, чем с тобой поделились, и отправить ссылку друзьям.' },
+  { title: 'Нужна ли регистрация?', answer: 'Открытые страницы по ссылке можно смотреть без аккаунта. Чтобы сохранять любимые места и делиться своими впечатлениями, войди в аккаунт в приложении.' },
+];
 const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'sha256-aCPMnHqPvxli7o1ymHckA/zT+Xkj7CV9/NivCyL1tF8=' 'sha256-INoOWN76dn3+MsI+OLg6LbqsFUeKjsAhmcnQwHg9+OQ=' https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' https: data: blob:; connect-src 'self' https://api.coffeepeek.by wss://api.coffeepeek.by https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; frame-src 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 const initialFetch = globalThis.fetch;
 const shellCache = new Map();
@@ -77,6 +83,46 @@ async function loadSpaShell(request) {
   return html;
 }
 
+function serializeJsonScript(value) {
+  return JSON.stringify(value)
+    .replaceAll('<', '\\u003c')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029');
+}
+
+function jsonLd(value) {
+  const items = Array.isArray(value) ? value.filter(Boolean) : [value].filter(Boolean);
+  return items.map(entry => `<script type="application/ld+json">${serializeJsonScript(entry)}</script>`).join('\n    ');
+}
+
+function faqSchema(questions) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: questions.map(({ title, answer }) => ({
+      '@type': 'Question',
+      name: title,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  };
+}
+
+const UNSAFE_SCHEME = /^\s*(?:javascript|data|vbscript):/i;
+
+function sanitizeSsrValue(value) {
+  if (typeof value === 'string') return UNSAFE_SCHEME.test(value) ? null : value;
+  if (Array.isArray(value)) return value.map(sanitizeSsrValue);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sanitizeSsrValue(item)]));
+}
+
+function injectSsrPayload(html, payload) {
+  const tag = `<script id="coffeepeek-ssr-data" type="application/json">${serializeJsonScript(sanitizeSsrValue(payload))}</script>`;
+  return html
+    .replace(/<script\b[^>]*id=["']coffeepeek-ssr-data["'][^>]*>[\s\S]*?<\/script>\s*/gi, '')
+    .replace('</head>', () => `    ${tag}\n</head>`);
+}
+
 function replaceMeta(html, { title, description, canonical, type = 'website', image = DEFAULT_IMAGE, imageWidth, imageHeight, structuredData, noindex = false }) {
   const tags = [
     `<meta name="robots" content="${noindex ? 'noindex' : 'index'}, follow">`,
@@ -109,6 +155,7 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
   return html
     .replace(/<meta\b[^>]*(?:name|property)=["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'][^>]*>\s*/gi, '')
     .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>\s*/gi, '')
+    .replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`)
     .replace('</head>', () => `    ${tags}\n</head>`);
 }
@@ -134,11 +181,38 @@ function pageLayout(title, intro, body) {
   </main>`;
 }
 
+function renderGonePage() {
+  const body = pageLayout(
+    'Раздел переехал в приложение CoffeePeek',
+    'Каталог кофеен, карта, обжарщики и подборки теперь доступны в мобильном приложении CoffeePeek.',
+    `<p style="display:flex;flex-wrap:wrap;gap:16px;margin:24px 0 0">
+      <a href="/download" style="background:#EAB308;color:#1A1412;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Скачать приложение</a>
+      <a href="/" style="color:#EAB308;padding:12px 6px;text-decoration:underline;font-weight:600">На главную</a>
+    </p>`,
+  );
+  return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, follow">
+  <title>Раздел в приложении — CoffeePeek</title>
+</head>
+<body style="margin:0;min-height:100vh;background:#1A1412;color:#fff;font-family:'Manrope',system-ui,sans-serif">
+  <header style="border-bottom:1px solid #3D2F28;padding:16px clamp(20px,5vw,64px)"><a href="/" style="color:#fff;text-decoration:none;font-size:20px;font-weight:700">Coffee<span style="color:#EAB308">Peek</span></a></header>
+  ${body}
+</body>
+</html>`;
+}
+
 function renderHome() {
+  const faq = HOME_QUESTIONS.map(question =>
+    `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('');
   return pageLayout(
-    'CoffeePeek — твой кофейный гид',
-    'Находите кофейни, узнавайте о кофе и делитесь впечатлениями в приложении CoffeePeek.',
-    `<section><h2>Кофейный город в одном приложении</h2><p>Карта кофеен, меню, фотографии, оценки и чекины помогают выбрать место для следующей чашки.</p></section>
+    'Хороший кофе. В твоём городе.',
+    'Находите кофейни Минска и Беларуси, смотрите адреса, меню с ценами, фотографии и делитесь впечатлениями в приложении CoffeePeek.',
+    `<section><h2>Кофейный город в одном приложении</h2><p>Карта кофеен, меню, фотографии, часы работы, оценки и чекины помогают выбрать место для следующей чашки.</p></section>
+    <section><h2>Вопросы и ответы</h2>${faq}</section>
     <nav aria-label="Информация о CoffeePeek"><ul>
       <li><a href="/download">Скачать приложение</a></li>
       <li><a href="/business">Для бизнеса</a></li>
@@ -202,6 +276,21 @@ export function isPublicCheckIn(item) {
   return !!item && CHECK_IN_ID.test(item.id) && item.visibility === 'Public' && item.moderationState === 'Approved';
 }
 
+function sanitizePublicShopData(shop) {
+  if (!shop || typeof shop !== 'object') return shop;
+  const { userCheckIns: _userCheckIns, ...rest } = shop;
+  return {
+    ...rest,
+    ...(shop.menu && typeof shop.menu === 'object' ? {
+      menu: {
+        ...shop.menu,
+        ...(Array.isArray(shop.menu.items) ? { items: shop.menu.items.filter(item => item?.availability === 'Present') } : {}),
+      },
+    } : {}),
+    ...(Array.isArray(shop.checkIns) ? { checkIns: shop.checkIns.filter(isPublicCheckIn) } : {}),
+  };
+}
+
 function renderPublicCheckIns(items) {
   const cards = (items || []).filter(isPublicCheckIn).slice(0, 20).map(item => `<li>
     <h3><a href="/check-ins/${encodeURIComponent(item.id)}">${escapeHtml(checkInTitle(item))}</a></h3>
@@ -223,27 +312,27 @@ function renderUnavailable() {
   return pageLayout('Страница временно недоступна', 'Не удалось загрузить данные CoffeePeek. Попробуйте ещё раз позже.', '<p><a href="/" style="color:#EAB308">На главную</a></p>');
 }
 
-function jsonLd(value) {
-  return `<script type="application/ld+json">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`;
-}
-
 export function renderHomePage(shell) {
   const html = replaceMeta(shell, {
     title: HOME_TITLE, description: HOME_DESCRIPTION, canonical: `${SITE_URL}/`,
-    structuredData: {
-      '@context': 'https://schema.org', '@type': 'WebSite', name: 'CoffeePeek',
-      url: `${SITE_URL}/`, description: HOME_DESCRIPTION, inLanguage: 'ru-BY', image: DEFAULT_IMAGE,
-    },
+    structuredData: [
+      {
+        '@context': 'https://schema.org', '@type': 'WebSite', name: 'CoffeePeek',
+        url: `${SITE_URL}/`, description: HOME_DESCRIPTION, inLanguage: 'ru-BY', image: DEFAULT_IMAGE,
+      },
+      faqSchema(HOME_QUESTIONS),
+    ],
   });
   return injectContent(html, renderHome());
 }
 
-export function renderStaticSeoPage(shell, { title, description, path }) {
-  return replaceMeta(shell, {
+export function renderStaticSeoPage(shell, { title, description, path, heading, intro, body = '' }) {
+  const html = replaceMeta(shell, {
     title,
     description,
     canonical: `${SITE_URL}${path}`,
   });
+  return heading ? injectContent(html, pageLayout(heading, intro, body)) : html;
 }
 
 export function renderBusinessPage(shell) {
@@ -264,7 +353,10 @@ export function renderBusinessPage(shell) {
       `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('')}</section>
     <nav aria-label="Информация о CoffeePeek"><a href="/" style="color:#EAB308">Главная</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`);
   return injectContent(replaceMeta(shell, {
-    title: `CoffeePeek | ${business.title}`, description: business.description, canonical: `${SITE_URL}/business`,
+    title: `CoffeePeek | ${business.title}`,
+    description: business.description,
+    canonical: `${SITE_URL}/business`,
+    structuredData: faqSchema(business.questions),
   }), content);
 }
 
@@ -285,12 +377,12 @@ function excerpt(text, limit = 200) {
   return value.length > limit ? `${value.slice(0, limit - 1).trimEnd()}…` : value;
 }
 
-function checkInTitle(checkIn) {
+export function checkInTitle(checkIn) {
   const author = checkIn.username || 'Пользователь';
   return checkIn.kind === 'Home' ? `Кофе дома — ${author}` : `${author} в «${checkIn.shopName || 'кофейне'}»`;
 }
 
-function checkInDescription(checkIn, title) {
+export function checkInDescription(checkIn, title = checkInTitle(checkIn)) {
   const text = excerpt(checkIn.text);
   if (text) return text;
   const score = checkIn.kind === 'Home' ? checkIn.home?.tasteScore
@@ -343,14 +435,14 @@ export async function renderPublicPage(request) {
   const kind = page === 'shop' ? 'shops' : url.searchParams.get('kind');
   const excluded = ['removed-web-page', 'coffee-catalog-redirect', 'catalog', 'shops', 'minsk', 'minsk-topic', 'city-redirect', 'collection'];
   if (excluded.includes(page) || (page === 'address' && !['shops', 'users'].includes(kind))) {
-    return { html: '', status: 301, location: '/' };
+    return { html: renderGonePage(), status: 410, noindex: true };
   }
   const shell = await loadSpaShell(request);
   if (page === 'home') return { html: renderHomePage(shell), status: 200 };
   if (page === 'business') return { html: renderBusinessPage(shell), status: 200 };
   if (page === 'not-found') {
     const html = replaceMeta(shell, { title: 'Страница не найдена — CoffeePeek', description: 'Запрашиваемая страница не существует.', canonical: `${SITE_URL}${url.searchParams.get('path') || '/'}`, noindex: true });
-    return { html: injectContent(html, renderNotFound()), status: 404 };
+    return { html: injectContent(html, renderNotFound()), status: 404, noindex: true };
   }
   if (page === 'check-in') {
     const id = url.searchParams.get('id') || '';
@@ -360,13 +452,16 @@ export async function renderPublicPage(request) {
     if (!result.ok || !checkIn || !isPublicCheckIn(checkIn)) {
       const status = result.ok ? checkIn ? 404 : 503 : result.status;
       const content = status === 404 ? renderCheckInNotFound() : renderUnavailable();
-      return { html: injectContent(replaceMeta(shell, { title: 'Публикация недоступна — CoffeePeek', description: 'Публикация CoffeePeek недоступна.', canonical, noindex: true }), content), status, retryAfter: result.retryAfter };
+      return { html: injectContent(replaceMeta(shell, { title: 'Публикация недоступна — CoffeePeek', description: 'Публикация CoffeePeek недоступна.', canonical, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
     }
     const title = checkInTitle(checkIn);
     const description = checkInDescription(checkIn, title);
     const image = checkInImage(checkIn);
-    const html = replaceMeta(shell, { title: `${title} — CoffeePeek`, description, canonical, type: 'article', ...image });
-    return { html: injectContent(html, renderCheckIn(checkIn, title, description, image.image)), status: 200 };
+    const html = injectSsrPayload(
+      replaceMeta(shell, { title: `${title} — CoffeePeek`, description, canonical, type: 'article', noindex: true, ...image }),
+      { kind: 'check-in', id, data: checkIn },
+    );
+    return { html: injectContent(html, renderCheckIn(checkIn, title, description, image.image)), status: 200, noindex: true };
   }
   if (!['shop', 'address'].includes(page) || !['shops', 'users'].includes(kind)) return { html: '', status: 400 };
   const segment = page === 'shop' ? url.searchParams.get('shopId') || '' : url.searchParams.get('segment') || '';
@@ -378,26 +473,48 @@ export async function renderPublicPage(request) {
   if (!result.ok || !data || !address || !entityPath({ address }, prefix)) {
     const status = result.ok ? 503 : result.status;
     const content = status === 404 ? renderNotFound() : renderUnavailable();
-    return { html: injectContent(replaceMeta(shell, { title: 'CoffeePeek', description: 'Публичная страница CoffeePeek', canonical: `${SITE_URL}${path}`, noindex: true }), content), status, retryAfter: result.retryAfter };
+    return { html: injectContent(replaceMeta(shell, { title: 'CoffeePeek', description: 'Публичная страница CoffeePeek', canonical: `${SITE_URL}${path}`, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
   }
   if (path !== address.canonicalPath) return { html: '', status: 301, location: address.canonicalPath };
   const canonical = SITE_URL + address.canonicalPath;
   const image = pageImage(data);
   if (kind === 'shops') {
-    const { title, description, structuredData } = buildShopMetadata(data, canonical);
-    const html = replaceMeta(shell, { title: 'CoffeePeek | ' + title, description, canonical, type: 'business.business', image, structuredData: { ...structuredData, image } });
+    const { title, description, structuredData, breadcrumbData } = buildShopMetadata(data, canonical);
+    const publicShop = sanitizePublicShopData(data);
+    const html = injectSsrPayload(
+      replaceMeta(shell, {
+        title,
+        description,
+        canonical,
+        type: 'business.business',
+        image,
+        structuredData: [{ ...structuredData, image }, breadcrumbData],
+      }),
+      { kind: 'shops', segment: address.slug, address, data: publicShop },
+    );
     return { html: injectContent(html, renderShopDetails(data)), status: 200 };
   }
   const title = data.userName || 'CoffeePeek';
+  const about = typeof data.about === 'string' ? data.about.trim() : '';
+  const description = about || `Публичный профиль ${title} в CoffeePeek${data.checkInCount > 0 ? `: чекинов — ${data.checkInCount}` : ''}.`;
+  const thinProfile = Boolean(data.isBlockedByViewer) || (!about && !(data.checkInCount > 0));
   const checkIns = data.isBlockedByViewer ? '' : await renderProfileCheckIns(address.slug);
-  const html = replaceMeta(shell, { title: `${title} — CoffeePeek`, description: data.about || title, canonical, image });
-  return { html: injectContent(html, pageLayout(title, data.about, `${image !== DEFAULT_IMAGE ? renderPhoto(image, title) : ''}<p>Чекинов: ${escapeHtml(data.checkInCount)}</p>${checkIns}`)), status: 200 };
+  const html = injectSsrPayload(
+    replaceMeta(shell, { title: `${title} — CoffeePeek`, description, canonical, image, noindex: thinProfile }),
+    { kind: 'users', segment: address.slug, address, data },
+  );
+  return {
+    html: injectContent(html, pageLayout(title, about || description, `${image !== DEFAULT_IMAGE ? renderPhoto(image, title) : ''}<p>Чекинов: ${escapeHtml(data.checkInCount)}</p>${checkIns}`)),
+    status: 200,
+    noindex: thinProfile,
+  };
 }
 
 export default {
   async fetch(request) {
     try {
-      const { html, status, location, retryAfter } = await renderPublicPage(request);
+      const { html, status, location, retryAfter, noindex } = await renderPublicPage(request);
+      const robotsHeader = status === 404 || status === 410 ? 'noindex' : noindex ? 'noindex, follow' : undefined;
       return new Response(html, {
         status,
         headers: {
@@ -408,7 +525,7 @@ export default {
           'X-Content-Type-Options': 'nosniff',
           'X-Frame-Options': 'DENY',
           'Content-Security-Policy': CONTENT_SECURITY_POLICY,
-          ...(status === 404 ? { 'X-Robots-Tag': 'noindex' } : {}),
+          ...(robotsHeader ? { 'X-Robots-Tag': robotsHeader } : {}),
         },
       });
     } catch {

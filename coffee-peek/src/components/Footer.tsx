@@ -42,9 +42,14 @@ const footerCols = [
 function FooterLink({ href, children, className }: { href: string; children: ReactNode; className: string }) {
   const inRouter = useInRouterContext();
   const external = href.startsWith('https://');
-  const props = { className, target: external ? '_blank' : undefined, rel: external ? 'noopener noreferrer' : undefined };
+  const blockedRedirect = href.startsWith('/download/');
+  const props = {
+    className,
+    target: external ? '_blank' : undefined,
+    rel: external ? 'noopener noreferrer' : blockedRedirect ? 'nofollow' : undefined,
+  };
   return inRouter
-    ? <Link to={href} reloadDocument={href.startsWith('/download/') || href === '/support'} {...props}>{children}</Link>
+    ? <Link to={href} reloadDocument={blockedRedirect || href === '/support'} {...props}>{children}</Link>
     : <a href={href} {...props}>{children}</a>;
 }
 
