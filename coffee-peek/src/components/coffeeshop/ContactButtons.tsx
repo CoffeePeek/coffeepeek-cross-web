@@ -6,12 +6,29 @@ import { AppIcon } from '../icons';
 import { captureAnalyticsEvent } from '../../lib/analytics';
 import { useFeatureExposure } from '../../hooks/useFeatureExposure';
 
+export interface ContactLinksData {
+  phone?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  email?: string | null;
+}
+
 interface ContactButtonsProps {
   shop: DetailedCoffeeShop;
   cardBg: string;
   borderColor: string;
   textMain: string;
   textMuted: string;
+}
+
+type ContactAnalyticsEntryPoint = 'shop_detail' | 'shop_contacts' | 'mobile_actions' | 'shop_header';
+
+export interface ContactLinksCardProps {
+  contact?: ContactLinksData | null;
+  heading?: string;
+  ariaLabel?: string;
+  analyticsEntryPoint?: ContactAnalyticsEntryPoint;
+  sectionRef?: React.Ref<HTMLElement>;
 }
 
 type ContactLink = { href: string; label: string; icon: string; action: 'website' | 'instagram' | 'email'; external?: boolean };
@@ -50,18 +67,22 @@ async function copyText(text: string): Promise<boolean> {
 
 const linkClass = 'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--shop-accent)]';
 
-const ContactRow: React.FC<{ link: ContactLink }> = ({ link }) => <a href={link.href}
-  target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}
-  onClick={() => captureAnalyticsEvent('shop_action_clicked', { action: link.action, entry_point: 'shop_contacts' })}
-  className={linkClass} style={{ color: 'var(--shop-text)' }}>
-  <AppIcon name={link.icon} size={24} className="shrink-0" color="var(--shop-accent)" />
-  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{link.label}</span>
-  <AppIcon name="chevron_right" size={18} className="shrink-0" color="var(--shop-muted)" />
-</a>;
+const ContactRow: React.FC<{ link: ContactLink; analyticsEntryPoint?: ContactAnalyticsEntryPoint }> = ({ link, analyticsEntryPoint }) => (
+  <a
+    href={link.href}
+    target={link.external ? '_blank' : undefined}
+    rel={link.external ? 'noopener noreferrer' : undefined}
+    onClick={analyticsEntryPoint ? () => captureAnalyticsEvent('shop_action_clicked', { action: link.action, entry_point: analyticsEntryPoint }) : undefined}
+    className={linkClass}
+    style={{ color: 'var(--shop-text)' }}
+  >
+    <AppIcon name={link.icon} size={24} className="shrink-0" color="var(--shop-accent)" />
+    <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{link.label}</span>
+    <AppIcon name="chevron_right" size={18} className="shrink-0" color="var(--shop-muted)" />
+  </a>
+);
 
-export const ContactButtons: React.FC<ContactButtonsProps> = ({ shop }) => {
-  const { showToast } = useToast();
-  const contact = shop.shopContact;
+function buildContactState(contact?: ContactLinksData | null) {
   const phone = contact?.phone?.trim();
   const digits = phone?.replace(/[\s().-]/g, '');
   const phoneHref = digits && /^\+?\d{3,15}$/.test(digits) ? `tel:${digits}` : null;
@@ -75,30 +96,87 @@ export const ContactButtons: React.FC<ContactButtonsProps> = ({ shop }) => {
     ...(website ? [{ href: website, label: website.replace(/^https?:\/\//, '').replace(/\/$/, ''), icon: 'public', action: 'website' as const, external: true }] : []),
     ...(emailHref ? [{ href: emailHref, label: email!, icon: 'mail', action: 'email' as const }] : []),
   ];
-  const hasContent = !!phoneHref || links.length > 0;
-  const exposureRef = useFeatureExposure<HTMLElement>('shop_contacts', 'shop_detail', hasContent);
+  return { phone, phoneHref, links, hasContent: !!phoneHref || links.length > 0 };
+}
+
+export const ContactLinksCard: React.FC<ContactLinksCardProps> = ({
+  contact,
+  heading = 'Контакты',
+  ariaLabel = 'Контакты',
+  analyticsEntryPoint,
+  sectionRef,
+}) => {
+  const { showToast } = useToast();
+  const { phone, phoneHref, links, hasContent } = buildContactState(contact);
   if (!hasContent) return null;
 
   const copyPhone = async () => {
     if (!phone) return;
-    captureAnalyticsEvent('shop_action_clicked', { action: 'phone_copy', entry_point: 'shop_contacts' });
+    if (analyticsEntryPoint) {
+      captureAnalyticsEvent('shop_action_clicked', { action: 'phone_copy', entry_point: analyticsEntryPoint });
+    }
     const copied = await copyText(phone);
     showToast(copied ? 'Номер скопирован' : 'Не удалось скопировать номер', copied ? 'success' : 'error');
   };
 
-  return <section ref={exposureRef} className="min-w-0" aria-label="Контакты кофейни">
-    <h2 className="shop-section-heading">Контакты</h2>
-    <div className="shop-detail-card min-w-0 overflow-hidden">
-      {phoneHref && <div className="flex min-w-0 items-center pr-2">
-        <a href={phoneHref} aria-label={`Позвонить: ${phone}`} className={linkClass} style={{ color: 'var(--shop-text)' }}>
-          <AppIcon name="call" size={24} className="shrink-0" color="var(--shop-accent)" />
-          <span className="min-w-0 flex-1 break-words select-text">{phone}</span>
-        </a>
-        <button type="button" onClick={() => void copyPhone()} aria-label="Скопировать номер телефона" title="Скопировать номер"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shop-accent)]"
-          style={{ color: 'var(--shop-muted)' }}><AppIcon name="content_copy" size={20} /></button>
-      </div>}
-      {links.map((link, index) => <div key={link.action} className={phoneHref || index ? 'border-t' : ''} style={{ borderColor: 'var(--shop-border)' }}><ContactRow link={link} /></div>)}
-    </div>
-  </section>;
+  return (
+    <section ref={sectionRef} className="min-w-0" aria-label={ariaLabel}>
+      {heading && (
+        <h2
+          className="shop-section-heading mb-3 text-[21px] font-bold leading-tight tracking-tight"
+          style={{ color: 'var(--shop-text)' }}
+        >
+          {heading}
+        </h2>
+      )}
+      <div
+        className="shop-detail-card min-w-0 overflow-hidden rounded-[24px] border"
+        style={{
+          borderColor: 'var(--shop-border)',
+          background: 'var(--shop-surface)',
+          color: 'var(--shop-text)',
+        }}
+      >
+        {phoneHref && (
+          <div className="flex min-w-0 items-center pr-2">
+            <a href={phoneHref} aria-label={`Позвонить: ${phone}`} className={linkClass} style={{ color: 'var(--shop-text)' }}>
+              <AppIcon name="call" size={24} className="shrink-0" color="var(--shop-accent)" />
+              <span className="min-w-0 flex-1 break-words select-text">{phone}</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => void copyPhone()}
+              aria-label="Скопировать номер телефона"
+              title="Скопировать номер"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shop-accent)]"
+              style={{ color: 'var(--shop-muted)' }}
+            >
+              <AppIcon name="content_copy" size={20} />
+            </button>
+          </div>
+        )}
+        {links.map((link, index) => (
+          <div key={link.action} className={phoneHref || index ? 'border-t' : ''} style={{ borderColor: 'var(--shop-border)' }}>
+            <ContactRow link={link} analyticsEntryPoint={analyticsEntryPoint} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+export const ContactButtons: React.FC<ContactButtonsProps> = ({ shop }) => {
+  const { hasContent } = buildContactState(shop.shopContact);
+  const exposureRef = useFeatureExposure<HTMLElement>('shop_contacts', 'shop_detail', hasContent);
+  if (!hasContent) return null;
+
+  return (
+    <ContactLinksCard
+      contact={shop.shopContact}
+      heading="Контакты"
+      ariaLabel="Контакты кофейни"
+      analyticsEntryPoint="shop_contacts"
+      sectionRef={exposureRef}
+    />
+  );
 };

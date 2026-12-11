@@ -58,7 +58,7 @@ const LandingPage: React.FC = () => {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const previewItems = picksPreview.data?.items.slice(0, 3) ?? [];
+  const previewItems = picksPreview.data?.items.slice(0, 6) ?? [];
 
   return (
     <div className="landing-page min-h-screen" style={{
@@ -140,7 +140,7 @@ const LandingPage: React.FC = () => {
                     Все подборки <ArrowRight size={17} aria-hidden />
                   </Link>
                 </div>
-                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="discovery-picks-strip mt-5">
                   {previewItems.map(item => <EditorialCollectionCard key={item.slug} item={item} />)}
                 </div>
               </div>

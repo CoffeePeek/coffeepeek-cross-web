@@ -307,7 +307,7 @@ export default function PickDetailPage() {
                 Все подборки <ArrowRight size={16} aria-hidden />
               </Link>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="discovery-picks-strip">
               {relatedPicks.map(item => (
                 <EditorialCollectionCard key={item.slug} item={item} />
               ))}

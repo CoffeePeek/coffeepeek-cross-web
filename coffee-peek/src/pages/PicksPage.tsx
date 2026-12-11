@@ -180,7 +180,7 @@ export default function PicksPage() {
             )}
           </div>
         ) : (
-          <section aria-label="Список подборок" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <section aria-label="Список подборок" className="discovery-picks-strip">
             {items.map(item => (
               <EditorialCollectionCard key={item.slug} item={item} />
             ))}
