@@ -41,7 +41,7 @@ export default function PickDetailPage() {
 
   const pick = pickQuery.data;
   const pageTitle = pick
-    ? `${pick.title}${pick.cityName ? ` — ${pick.cityName}` : ''} — подборка кофеен | CoffeePeek`
+    ? `${pick.title.trim()} — подборка кофеен | CoffeePeek`
     : 'Подборка кофеен';
   const pageDescription = pick?.description?.trim()
     || (pick ? `Подборка кофеен «${pick.title}» на CoffeePeek: ${pick.visibleShopCount} заведений с адресами, фото и отзывами.` : undefined);

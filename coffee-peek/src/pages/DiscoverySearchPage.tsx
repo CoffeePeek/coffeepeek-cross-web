@@ -14,6 +14,9 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { consumeSsrPageData } from '../lib/ssrHydration';
 import { filterRoasters, normalizeQuery, shopFiltersSchema, type ShopFilters } from '../utils/catalogSearch';
 import { COFFEE_WAVES, getCoffeeWaveLabel, getCoffeeWaveRoman } from '../utils/coffeeWave';
+import cityCatalog from '../seo/cityCatalog.json';
+import shopCatalog from '../seo/shopCatalog.json';
+import minsk from '../constants/minskCatalog.json';
 import { MagnifyingGlass, SlidersHorizontal, Storefront, X } from '../components/Icon';
 
 type TabKind = 'shops' | 'roasters';
@@ -31,7 +34,7 @@ const PRICE_OPTIONS: Array<{ value: NonNullable<ShopFilters['priceRange']>; labe
   { value: 'expensive', label: '> 8 BYN' },
 ];
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = shopCatalog.pageSize;
 
 function parseFiltersParam(params: URLSearchParams): ShopFilters {
   const raw = params.get('filters');
@@ -97,11 +100,27 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab: TabKind = pathname === '/roasters' ? 'roasters' : initialTab;
 
-  const [ssrShops] = useState(() => consumeSsrPageData<Page<ShopCard>>('shops-list', 'default'));
+  const [, segment] = pathname.match(/\/page\/([^/]+)$/) ?? [];
+  const pageNumber = Number(segment ?? 1);
+  const basePath = segment ? pathname.slice(0, pathname.lastIndexOf('/page/')) : pathname;
+  const cityTopic = Object.values(minsk.collections).find(topic => topic.path === basePath);
+  const selectedCity = cityCatalog.find(city => basePath === `/cities/${city.slug}`
+    || (city.slug === 'minsk' && Boolean(cityTopic)));
+  const isCatalog = basePath === '/shops' || Boolean(selectedCity);
+  const usePagination = isCatalog && !shopCatalog.filterKeys.some(key => searchParams.has(key));
+  const paginationPath = (page: number) => page === 1 ? basePath : `${basePath}/page/${page}`;
+  const validPage = (!segment || /^[1-9]\d*$/.test(segment)) && Number.isSafeInteger(pageNumber) && pageNumber >= 1 && pageNumber <= shopCatalog.maxPage;
+
+  const [ssrShops] = useState(() => consumeSsrPageData<Page<ShopCard>>('shops-list', pathname));
   const [ssrRoasters] = useState(() => consumeSsrPageData<RoasterCard[]>('roasters-list', 'all'));
 
   const q = normalizeQuery(searchParams.get('q') ?? '');
-  const shopFilters = useMemo(() => parseFiltersParam(searchParams), [searchParams]);
+  const shopFilters = useMemo((): ShopFilters => ({
+    ...parseFiltersParam(searchParams),
+    ...(selectedCity ? { city: selectedCity.slug } : {}),
+    ...(cityTopic && 'type' in cityTopic.filters ? { type: 'specialty' } : {}),
+    ...(cityTopic && 'tags' in cityTopic.filters ? { tags: cityTopic.filters.tags } : {}),
+  }), [searchParams, selectedCity, cityTopic]);
   const roasterTagsSelected = useMemo(() => searchParams.getAll('tags').filter(Boolean), [searchParams]);
   const roasterSort: RoasterSort = searchParams.get('sort') === 'assortment_desc' ? 'assortment_desc' : 'name_asc';
 
@@ -134,26 +153,26 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     if (dialog.open && typeof dialog.close === 'function') dialog.close();
   }, [sheetOpen]);
 
+  const heading = cityTopic?.heading || (selectedCity ? `Кофейни ${selectedCity.genitive}` : shopCatalog.heading);
+  const cityDescription = selectedCity ? `Кофейни ${selectedCity.genitive}: адреса, фото, меню и отзывы. ${selectedCity.guide}` : undefined;
+  const catalogTitle = cityTopic?.title || (selectedCity ? `${heading} — адреса, меню и отзывы` : shopCatalog.title);
   const title = activeTab === 'roasters'
     ? 'Обжарщики кофе — ассортимент, кофейни и контакты | CoffeePeek'
-    : pathname === '/shops'
-      ? 'Кофейни Минска и Беларуси — адреса, меню, фото и отзывы | CoffeePeek'
+    : isCatalog
+      ? `${catalogTitle}${pageNumber > 1 ? ` — страница ${pageNumber}` : ''} | CoffeePeek`
       : 'Поиск кофеен и обжарщиков Минска и Беларуси | CoffeePeek';
   const description = activeTab === 'roasters'
     ? 'Обжарщики спешелти кофе на CoffeePeek: кофейни, где варят их зерно, особенности обжарки и контакты.'
-    : 'Поиск кофеен и обжарщиков на CoffeePeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.';
-
-  usePageTitle(title, {
-    description,
-    canonicalPath: activeTab === 'roasters' ? '/roasters' : pathname === '/shops' ? '/shops' : '/search',
-  });
+    : cityTopic?.description || cityDescription || shopCatalog.description;
 
   useEffect(() => {
     const normalized = normalizeQuery(input);
     if (normalized === q) return;
     const timer = window.setTimeout(() => {
       if (activeTab === 'shops') {
-        setSearchParams(writeShopSearchParams(normalized, shopFilters), { replace: true });
+        const next = writeShopSearchParams(normalized, shopFilters);
+        if (isCatalog) navigate({ pathname: '/search', search: next.toString() }, { replace: false });
+        else setSearchParams(next, { replace: true });
       } else {
         const next = new URLSearchParams();
         if (normalized) next.set('q', normalized);
@@ -163,10 +182,10 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
       }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [input, q, activeTab, shopFilters, roasterTagsSelected, roasterSort, setSearchParams]);
+  }, [input, q, activeTab, shopFilters, roasterTagsSelected, roasterSort, setSearchParams, isCatalog, navigate]);
 
   const activeFiltersCount = countActiveShopFilters(shopFilters);
-  const isDefaultShopsView = activeTab === 'shops' && !q && activeFiltersCount === 0;
+  const isDefaultShopsView = activeTab === 'shops' && !shopCatalog.filterKeys.some(key => searchParams.has(key));
 
   const citiesQuery = useQuery({
     queryKey: ['catalogs', 'cities'],
@@ -192,8 +211,8 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   });
 
   const shopsQuery = useInfiniteQuery({
-    queryKey: ['discovery', 'shops', { q, shopFilters }],
-    initialPageParam: 1,
+    queryKey: ['discovery', 'shops', { q, shopFilters, pageNumber, usePagination }],
+    initialPageParam: pageNumber,
     queryFn: ({ pageParam, signal }) =>
       searchShops(
         {
@@ -206,13 +225,24 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
         signal,
       ),
     getNextPageParam: lastPage =>
-      lastPage.currentPage < lastPage.totalPages ? lastPage.currentPage + 1 : undefined,
+      !usePagination && lastPage.currentPage < lastPage.totalPages ? lastPage.currentPage + 1 : undefined,
     initialData: isDefaultShopsView && ssrShops
-      ? { pages: [ssrShops], pageParams: [1] }
+      ? { pages: [ssrShops], pageParams: [pageNumber] }
       : undefined,
-    enabled: activeTab === 'shops',
+    enabled: activeTab === 'shops' && validPage,
     staleTime: 60_000,
     retry: false,
+  });
+
+  const totalPages = Math.min(shopsQuery.data?.pages[0]?.totalPages ?? 0, shopCatalog.maxPage);
+  const invalidCatalogPage = isCatalog && (!validPage || Boolean(shopsQuery.data && (
+    (pageNumber > 1 && (pageNumber > totalPages || !shopsQuery.data.pages[0]?.items.length))
+      || (selectedCity && !shopsQuery.data.pages[0]?.items.length)
+  )));
+  usePageTitle(title, {
+    description,
+    canonicalPath: activeTab === 'roasters' ? '/roasters' : isCatalog ? pathname : '/search',
+    noindex: invalidCatalogPage || (activeTab === 'shops' && shopsQuery.isError),
   });
 
   const loadMoreRef = useLoadMoreOnScroll(
@@ -258,7 +288,9 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   }, [roastersQuery.data, q, roasterTagsSelected, roasterSort]);
 
   const updateShops = (nextQ: string, nextFilters: ShopFilters) => {
-    setSearchParams(writeShopSearchParams(nextQ, nextFilters), { replace: false });
+    const next = writeShopSearchParams(nextQ, nextFilters);
+    if (isCatalog) navigate({ pathname: '/search', search: next.toString() });
+    else setSearchParams(next, { replace: false });
   };
 
   const toggleQuickTag = (slug: string) => {
@@ -333,12 +365,12 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="font-extended text-3xl font-black tracking-tight sm:text-4xl">
-                {activeTab === 'roasters' ? 'Обжарщики кофе' : 'Поиск кофеен'}
+                {activeTab === 'roasters' ? 'Обжарщики кофе' : isCatalog ? heading : 'Поиск кофеен'}
               </h1>
               <p className="mt-1 text-sm sm:text-base" style={{ color: c.textSecondary }}>
                 {activeTab === 'roasters'
                   ? 'Обжарщики спешелти кофе и заведения, где заваривают их зерно.'
-                  : 'Находите кофейни по городу, волне, цене и способам заваривания.'}
+                  : cityTopic?.guide || cityDescription || 'Находите кофейни по городу, волне, цене и способам заваривания.'}
               </p>
             </div>
 
@@ -593,10 +625,24 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
               </div>
             </div>
           )}
+          {isCatalog && (
+            <nav aria-label="Кофейни по городам" className="flex flex-wrap gap-2">
+              <a className="discovery-pill-btn" href="/shops">Все кофейни</a>
+              {cityCatalog.map(city => <a className="discovery-pill-btn" key={city.slug} href={`/cities/${city.slug}`}>{city.name}</a>)}
+              {selectedCity?.slug === 'minsk' && Object.values(minsk.collections).map(topic => (
+                <a className="discovery-pill-btn" key={topic.path} href={topic.path}>{topic.heading}</a>
+              ))}
+            </nav>
+          )}
         </header>
 
         {activeTab === 'shops' ? (
-          shopsQuery.isPending ? (
+          invalidCatalogPage ? (
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold">Страница каталога не найдена</h2>
+              <a className="discovery-pill-btn" href={basePath}>К списку кофеен</a>
+            </section>
+          ) : shopsQuery.isPending ? (
             <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <span className="sr-only">Загружаем кофейни</span>
               <ShopCardSkeleton count={6} />
@@ -645,7 +691,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             <section aria-label="Результаты поиска кофеен" className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm" style={{ color: c.textSecondary }}>
                 <span>Найдено кофеен: {totalShops}</span>
-                {shopItems.length < totalShops && (
+                {!usePagination && shopItems.length < totalShops && (
                   <span>Показано {shopItems.length} из {totalShops}</span>
                 )}
               </div>
@@ -678,7 +724,15 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                 </div>
               )}
 
-              <div ref={loadMoreRef} aria-hidden className="h-1" />
+              {usePagination && totalPages > 1 && (
+                <nav aria-label="Страницы каталога" className="flex flex-wrap items-center justify-center gap-3">
+                  {pageNumber > 1 && <a className="discovery-pill-btn" href={paginationPath(pageNumber - 1)}>Назад</a>}
+                  <span>Страница {pageNumber} из {totalPages}</span>
+                  {pageNumber < totalPages && <a className="discovery-pill-btn" href={paginationPath(pageNumber + 1)}>Далее</a>}
+                  {pageNumber > 2 && <a className="discovery-pill-btn" href={basePath}>На первую</a>}
+                </nav>
+              )}
+              {!usePagination && <div ref={loadMoreRef} aria-hidden className="h-1" />}
             </section>
           )
         ) : roastersQuery.isPending ? (

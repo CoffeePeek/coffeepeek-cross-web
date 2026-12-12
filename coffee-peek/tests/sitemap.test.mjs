@@ -28,6 +28,10 @@ const publicFetch = async (input, init) => {
   assert.equal(url.pathname, '/api/v1/coffee-shops/search');
   assert.equal(init.method, 'POST');
   const body = JSON.parse(init.body);
+  if (body.filters.type === 'specialty') {
+    assert.deepEqual(body, { filters: { city: 'minsk', type: 'specialty' }, page: 1, pageSize: 1 });
+    return Response.json({ isSuccess: true, data: { items: [item('/coffee-shops/shop-1')] } });
+  }
   assert.deepEqual(body, { filters: {}, page: body.page, pageSize: 100 });
   const path = `/coffee-shops/shop-${body.page}`;
   return Response.json({
@@ -35,7 +39,7 @@ const publicFetch = async (input, init) => {
     data: {
       totalPages: 2,
       items: [
-        item(path, body.page === 1 ? { updatedAtUtc: '2026-12-08T14:20:00Z' } : {}),
+        item(path, body.page === 1 ? { city: { slug: 'minsk' }, tags: [{ slug: 'laptop-friendly' }], updatedAtUtc: '2026-12-08T14:20:00Z' } : {}),
         item(path),
         item('/coffee-shops/roast&coffee'),
       ],
@@ -59,7 +63,7 @@ test('sitemap includes informational, discovery hubs, shops, picks, and roasters
     const xml = await response.text();
     assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
     for (const path of [
-      '/', '/picks', '/search', '/shops', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download',
+      '/', '/picks', '/shops', '/cities/minsk', '/cities/minsk/specialty', '/cities/minsk/laptop-friendly', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download',
       '/coffee-shops/shop-1', '/coffee-shops/shop-2', '/picks/minsk-first', '/picks/mova', '/roasters/roast',
     ]) {
       assert.ok(xml.includes(`<loc>https://coffeepeek.by${path}</loc>`), path);
@@ -68,7 +72,7 @@ test('sitemap includes informational, discovery hubs, shops, picks, and roasters
     assert.ok(xml.includes('<url><loc>https://coffeepeek.by/picks/minsk-first</loc><lastmod>2026-12-03</lastmod></url>'));
     assert.equal(xml.match(/roast&amp;coffee/g)?.length, 1);
     assert.doesNotMatch(xml, /<loc>https:\/\/coffeepeek\.by\/coffees<\/loc>/);
-    assert.doesNotMatch(xml, /\/check-ins\/|\/users\/|\/login|\/settings|\/api\/|\/feed<|\/cities\/|\/coffees\/|undefined|null/);
+    assert.doesNotMatch(xml, /\/check-ins\/|\/users\/|\/login|\/settings|\/api\/|\/feed<|\/search<|\/coffees\/|undefined|null/);
   });
 });
 
@@ -98,7 +102,7 @@ for (const canonicalPath of [undefined, 'https://other.example/coffee-shops/shop
   });
 }
 
-test('empty public catalogs still produce the 11 public informational and discovery URLs', async () => {
+test('empty public catalogs still produce the 10 public informational and discovery URLs', async () => {
   await withFetch(async input => {
     const pathname = new URL(input).pathname;
     if (pathname === '/api/roasters' || pathname === '/api/Catalogs/cities') {
@@ -108,6 +112,6 @@ test('empty public catalogs still produce the 11 public informational and discov
   }, async () => {
     const response = await handler.fetch();
     assert.equal(response.status, 200);
-    assert.equal((await response.text()).match(/<loc>/g)?.length, 11);
+    assert.equal((await response.text()).match(/<loc>/g)?.length, 10);
   });
 });

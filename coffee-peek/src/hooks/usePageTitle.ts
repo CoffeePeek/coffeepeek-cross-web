@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LEGAL } from '../constants/legal';
 import canonicalAliases from '../seo/canonicalAliases.json';
+import minsk from '../constants/minskCatalog.json';
+import cityCatalog from '../seo/cityCatalog.json';
+import shopCatalog from '../seo/shopCatalog.json';
 import business from '../content/business.json';
 
 interface PageMetadata {
@@ -25,7 +28,7 @@ const descriptions: Record<string, string> = {
 };
 
 const BRANDED_TITLE = /(?:[|—]\s*CoffeePeek\s*$|^CoffeePeek\b)/;
-const DISCOVERY_FILTER_KEYS = ['q', 'filters', 'city', 'citySlug', 'tags', 'wave', 'roasterSlug', 'sort', 'lat', 'lon', 'shop', 'page'];
+const DISCOVERY_FILTER_KEYS = [...shopCatalog.filterKeys, 'lat', 'lon', 'shop'];
 
 export function updatePageMetadata(title: string, pathname: string, { description, canonicalPath, search = '', noindex = false }: PageMetadata = {}): void {
   const trimmedTitle = title.trim();
@@ -34,13 +37,18 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const rawPath = canonicalPath ?? pathname;
   const resolvedPath = ((canonicalAliases as Record<string, string>)[rawPath] ?? rawPath).replace(/\/$/, '') || '/';
   const canonical = LEGAL.siteUrl + resolvedPath;
-  const isDiscoveryListing = ['/picks', '/search', '/shops', '/roasters', '/map'].includes(pathname);
+  const catalogPath = pathname.replace(/\/page\/[1-9]\d*$/, '');
+  const match = pathname.match(/\/page\/([1-9]\d*)$/);
+  const knownPage = !match || Number(match[1]) <= shopCatalog.maxPage;
+  const isCatalog = knownPage && (catalogPath === '/shops' || Object.values(minsk.collections).some(topic => topic.path === catalogPath)
+    || cityCatalog.some(city => catalogPath === `/cities/${city.slug}`));
+  const isDiscoveryListing = isCatalog || ['/picks', '/search', '/roasters', '/map'].includes(pathname);
   const params = new URLSearchParams(search);
   const filteredDiscovery = isDiscoveryListing && DISCOVERY_FILTER_KEYS.some(key => params.has(key));
   const indexablePath = ['/', '/business', '/support', '/privacy', '/terms', '/download'].includes(pathname)
     || isDiscoveryListing
     || (/^\/(?:coffee-shops|shops|roasters|picks|users)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new') && !pathname.endsWith('/delete'));
-  const excludeFromIndex = noindex || !indexablePath || filteredDiscovery;
+  const excludeFromIndex = noindex || !indexablePath || filteredDiscovery || pathname === '/search';
   const pageDescription = description?.trim()
     || (pathname === '/business' ? business.description : undefined)
     || descriptions[pathname]

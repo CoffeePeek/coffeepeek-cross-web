@@ -1,4 +1,7 @@
 import { buildShopMetadata, getShopTitle, renderShopOpeningHours } from '../src/seo/shopMetadata.mjs';
+import cityCatalog from '../src/seo/cityCatalog.json' with { type: 'json' };
+import shopCatalog from '../src/seo/shopCatalog.json' with { type: 'json' };
+import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
 import business from '../src/content/business.json' with { type: 'json' };
 
 const SITE_URL = 'https://coffeepeek.by';
@@ -220,6 +223,22 @@ function renderGonePage() {
 </html>`;
 }
 
+function renderCityLinks() {
+  return `<nav aria-label="Кофейни по городам"><h2>Кофейни по городам</h2><ul>${cityCatalog.map(city =>
+    `<li><a href="/cities/${city.slug}">Кофейни ${city.genitive}</a></li>`).join('')}${Object.values(minsk.collections).map(topic => `<li><a href="${topic.path}">${topic.heading}</a></li>`).join('')}</ul></nav>`;
+}
+
+function renderCatalogPagination(path, current, total) {
+  const href = n => n === 1 ? path : `${path}/page/${n}`;
+  if (total <= 1) return '';
+  return `<nav aria-label="Страницы каталога">
+    ${current > 1 ? `<a href="${href(current - 1)}">Назад</a>` : ''}
+    <span>Страница ${current} из ${total}</span>
+    ${current < total ? `<a href="${href(current + 1)}">Далее</a>` : ''}
+    ${current > 2 ? `<a href="${path}">На первую</a>` : ''}
+  </nav>`;
+}
+
 function renderHome() {
   const faq = HOME_QUESTIONS.map(question =>
     `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('');
@@ -228,6 +247,7 @@ function renderHome() {
     'Находите кофейни Минска и Беларуси, смотрите адреса, меню с ценами, фотографии и делитесь впечатлениями в приложении CoffeePeek.',
     `<section><h2>Кофейный город в одном приложении</h2><p>Карта кофеен, редакционные подборки, поиск кофеен и обжарщиков, меню, фотографии, часы работы, оценки и чекины помогают выбрать место для следующей чашки.</p></section>
     <nav aria-label="Разделы CoffeePeek"><ul>
+      <li><a href="/shops">Каталог кофеен</a></li>
       <li><a href="/search">Поиск кофеен и обжарщиков</a></li>
       <li><a href="/picks">Подборки кофеен</a></li>
       <li><a href="/map">Карта кофеен</a></li>
@@ -238,6 +258,7 @@ function renderHome() {
       <li><a href="/privacy">Политика конфиденциальности</a></li>
       <li><a href="/terms">Условия использования</a></li>
     </ul></nav>
+    ${renderCityLinks()}
     <section><h2>Вопросы и ответы</h2>${faq}</section>`,
   );
 }
@@ -621,7 +642,7 @@ export async function renderPublicPage(request) {
       return { html: '', status: 301, location: data.canonicalPath };
     }
     const canonical = `${SITE_URL}${data.canonicalPath || path}`;
-    const title = `${data.title}${data.cityName ? ` — ${data.cityName}` : ''} — подборка кофеен | CoffeePeek`;
+    const title = `${data.title.trim()} — подборка кофеен | CoffeePeek`;
     const description = excerpt(data.description)
       || `Подборка кофеен «${data.title}» на CoffeePeek: ${data.visibleShopCount ?? data.items.length} заведений с адресами, фото и отзывами.`;
     const image = resolveApiMediaUrl(data.cover?.url) || DEFAULT_IMAGE;
@@ -651,51 +672,81 @@ export async function renderPublicPage(request) {
     );
     return { html: injectContent(html, pageLayout(data.title, data.description, renderPickDetail(data))), status: 200 };
   }
-  if (page === 'search' || page === 'shops' || (page === 'catalog' && kind === 'shops')) {
-    const isShopsRoute = page === 'shops' || (page === 'catalog' && kind === 'shops');
-    const canonicalPath = isShopsRoute ? '/shops' : '/search';
+  if (page === 'search' || page === 'city' || page === 'shops' || (page === 'catalog' && kind === 'shops')) {
+    const isSearch = page === 'search';
+    const city = page === 'city' ? cityCatalog.find(entry => entry.slug === url.searchParams.get('catalogCity')) : undefined;
+    const topic = url.searchParams.get('catalogTopic');
+    const cityTopic = city?.slug === 'minsk' && Object.hasOwn(minsk.collections, topic) ? minsk.collections[topic] : undefined;
+    const basePath = isSearch ? '/search' : cityTopic?.path || (city ? `/cities/${city.slug}` : '/shops');
+    const rawPage = isSearch ? '1' : url.searchParams.get('catalogPage') ?? '1';
+    const current = Number(rawPage);
+    const validPage = /^[1-9]\d*$/.test(rawPage) && Number.isSafeInteger(current) && current <= shopCatalog.maxPage;
+    const canonicalPath = validPage && current > 1 ? `${basePath}/page/${current}` : basePath;
     const canonical = `${SITE_URL}${canonicalPath}`;
-    const pageParam = url.searchParams.get('page') || '';
-    const hasFilter = ['q', 'filters', 'city', 'citySlug', 'roasterSlug', 'wave', 'tags', 'sort', 'priceRange', 'type', 'isOpen', 'brewMethods']
-      .some(key => url.searchParams.has(key)) || /^\d+$/.test(pageParam);
-    const result = await fetchJson('/api/v1/coffee-shops/search', { body: { filters: {}, page: 1, pageSize: 20 } });
-    const data = result.body?.data;
-    if (!result.ok || !Array.isArray(data?.items)) {
-      return {
-        html: injectContent(replaceMeta(shell, { title: 'Поиск кофеен — CoffeePeek', description: 'Каталог кофеен временно недоступен.', canonical, noindex: true }), renderUnavailable()),
-        status: result.status || 503,
-        retryAfter: result.retryAfter,
-      };
+    const errorPage = (status, retryAfter) => {
+      const title = status === 404 ? 'Страница не найдена' : 'Каталог временно недоступен';
+      return { html: injectContent(replaceMeta(shell, { title: `${title} — CoffeePeek`, description: title, canonical, noindex: true }),
+        status === 404 ? renderNotFound() : renderUnavailable()), status, noindex: true, retryAfter };
+    };
+    if (!validPage || (page === 'city' && (!city || (topic && !cityTopic)))) return errorPage(404);
+    const pageParam = url.searchParams.get('page');
+    if (!isSearch && pageParam && /^[1-9]\d*$/.test(pageParam) && !url.searchParams.has('catalogPage')
+        && !shopCatalog.filterKeys.some(key => key !== 'page' && url.searchParams.has(key))) {
+      const legacyPage = Number(pageParam);
+      if (legacyPage > shopCatalog.maxPage) return errorPage(404);
+      const tracking = new URLSearchParams([...url.searchParams].filter(([key]) => key.startsWith('utm_')));
+      const target = legacyPage === 1 ? basePath : `${basePath}/page/${legacyPage}`;
+      return { html: '', status: 308, location: tracking.size ? `${target}?${tracking}` : target };
     }
-    const title = isShopsRoute
-      ? 'Кофейни Минска и Беларуси — адреса, меню, фото и отзывы | CoffeePeek'
-      : 'Поиск кофеен и обжарщиков Минска и Беларуси | CoffeePeek';
-    const description = 'Поиск кофеен и обжарщиков на CoffeePeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.';
-    const listItems = data.items.flatMap((shop, index) => {
-      const shopPath = entityPath(shop, 'coffee-shops');
-      return shopPath ? [{ '@type': 'ListItem', position: index + 1, name: shop.name, url: `${SITE_URL}${shopPath}` }] : [];
+    const hasFilter = shopCatalog.filterKeys.some(key => url.searchParams.has(key) && !(key === 'page' && pageParam === page));
+    if (!isSearch && url.searchParams.get('catalogPage') === '1' && !hasFilter) {
+      return { html: '', status: 308, location: basePath };
+    }
+    const filters = city ? { city: city.slug, ...cityTopic?.filters } : {};
+    const result = await fetchJson('/api/v1/coffee-shops/search', {
+      body: { filters, sort: 'recommended', page: current, pageSize: shopCatalog.pageSize },
     });
-    const structuredData = [
+    const data = result.body?.data;
+    if (!result.ok || !Array.isArray(data?.items) || !Number.isInteger(data.totalPages) || data.totalPages < 0) {
+      return errorPage(result.status >= 500 ? result.status : 503, result.retryAfter);
+    }
+    if ((current > 1 && (current > data.totalPages || !data.items.length)) || (city && !data.items.length)) return errorPage(404);
+    const cityHeading = city ? `Кофейни ${city.genitive}` : '';
+    const heading = isSearch ? 'Поиск кофеен и обжарщиков' : cityTopic?.heading || cityHeading || shopCatalog.heading;
+    const baseTitle = isSearch ? 'Поиск кофеен и обжарщиков Минска и Беларуси'
+      : cityTopic?.title || (city ? `${cityHeading} — адреса, меню и отзывы` : shopCatalog.title);
+    const title = `${baseTitle}${current > 1 ? ` — страница ${current}` : ''} | CoffeePeek`;
+    const description = cityTopic?.description || (city ? `${cityHeading}: адреса, фото, меню и отзывы. ${city.guide}` : shopCatalog.description);
+    const noindex = isSearch || hasFilter;
+    const shops = data.items.flatMap(shop => {
+      const path = entityPath(shop, 'coffee-shops');
+      return path ? [{ shop, path }] : [];
+    });
+    const structuredData = noindex ? undefined : [
       {
-        '@context': 'https://schema.org',
-        '@type': 'CollectionPage',
-        name: title,
-        description,
-        url: canonical,
-        mainEntity: { '@type': 'ItemList', itemListElement: listItems },
+        '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: canonical,
+        mainEntity: { '@type': 'ItemList', itemListElement: shops.map(({ shop, path }, index) => ({
+          '@type': 'ListItem', position: (current - 1) * shopCatalog.pageSize + index + 1, name: shop.name, url: `${SITE_URL}${path}`,
+        })) },
       },
-      breadcrumbSchema([{ name: 'CoffeePeek', item: `${SITE_URL}/` }, { name: isShopsRoute ? 'Кофейни' : 'Поиск', item: canonical }]),
+      breadcrumbSchema([
+        { name: 'CoffeePeek', item: `${SITE_URL}/` },
+        ...(basePath !== '/shops' ? [{ name: 'Каталог кофеен', item: `${SITE_URL}/shops` }] : []),
+        ...(cityTopic ? [{ name: cityHeading, item: `${SITE_URL}/cities/${city.slug}` }] : []),
+        { name: heading, item: `${SITE_URL}${basePath}` },
+        ...(current > 1 ? [{ name: `Страница ${current}`, item: canonical }] : []),
+      ]),
     ];
-    const shopLinks = data.items.flatMap(shop => {
-      const shopPath = entityPath(shop, 'coffee-shops');
-      if (!shopPath) return [];
-      return [`<li><a href="${escapeHtml(shopPath)}" style="color:#EAB308">${escapeHtml(shop.name)}</a>${shop.addressLine ? ` — ${escapeHtml(shop.addressLine)}` : ''}</li>`];
-    }).join('');
-    const body = `<nav aria-label="Разделы поиска"><a href="/picks" style="color:#EAB308">Подборки</a> · <a href="/roasters" style="color:#EAB308">Обжарщики</a> · <a href="/map" style="color:#EAB308">Карта кофеен</a></nav>
-      <section><h2>Кофейни</h2>${shopLinks ? `<ul>${shopLinks}</ul>` : '<p>Список кофеен обновляется.</p>'}</section>`;
-    let html = replaceMeta(shell, { title, description, canonical, noindex: hasFilter, structuredData });
-    if (!hasFilter) html = injectSsrPayload(html, { kind: 'shops-list', key: 'default', data });
-    return { html: injectContent(html, pageLayout(isShopsRoute ? 'Кофейни' : 'Поиск кофеен и обжарщиков', description, body)), status: 200, noindex: hasFilter };
+    const shopLinks = shops.map(({ shop, path }) =>
+      `<li><a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(shop.name)}</a>${shop.addressLine ? ` — ${escapeHtml(shop.addressLine)}` : ''}</li>`).join('');
+    const body = `<nav aria-label="Разделы каталога"><a href="/shops">Каталог</a> · <a href="/picks">Подборки</a> · <a href="/roasters">Обжарщики</a> · <a href="/map">Карта кофеен</a></nav>
+      ${cityTopic ? `<p>${escapeHtml(cityTopic.guide)}</p>` : ''}
+      <section><h2>Адреса кофеен</h2>${shopLinks ? `<ul>${shopLinks}</ul>` : '<p>Список кофеен обновляется.</p>'}</section>
+      ${isSearch ? '' : renderCatalogPagination(basePath, current, Math.min(data.totalPages, shopCatalog.maxPage))}
+      ${renderCityLinks()}`;
+    let html = replaceMeta(shell, { title, description, canonical, noindex, structuredData });
+    if (!hasFilter) html = injectSsrPayload(html, { kind: 'shops-list', key: canonicalPath, data });
+    return { html: injectContent(html, pageLayout(heading, description, body)), status: 200, noindex };
   }
   if (page === 'roasters' || (page === 'catalog' && kind === 'roasters')) {
     const canonical = `${SITE_URL}/roasters`;
@@ -837,7 +888,7 @@ export async function renderPublicPage(request) {
   const title = data.userName || 'CoffeePeek';
   const about = typeof data.about === 'string' ? data.about.trim() : '';
   const description = about || `Публичный профиль ${title} в CoffeePeek${data.checkInCount > 0 ? `: чекинов — ${data.checkInCount}` : ''}.`;
-  const thinProfile = Boolean(data.isBlockedByViewer) || (!about && !(data.checkInCount > 0));
+  const thinProfile = Boolean(data.isBlockedByViewer) || !(data.checkInCount > 1);
   const checkIns = data.isBlockedByViewer ? '' : await renderProfileCheckIns(address.slug);
   const html = injectSsrPayload(
     replaceMeta(shell, { title: `${title} — CoffeePeek`, description, canonical, image, noindex: thinProfile }),

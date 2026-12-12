@@ -43,7 +43,7 @@ export default function UserProfilePage() {
   const profileDescription = profile
     ? (about || `Публичный профиль ${profileTitle} в CoffeePeek${(profile.checkInCount ?? 0) > 0 ? `: чекинов — ${profile.checkInCount}` : ''}.`)
     : undefined;
-  const excludeProfile = query.isError || Boolean(profile && (profile.isBlockedByViewer || (!about && !(profile.checkInCount && profile.checkInCount > 0))));
+  const excludeProfile = query.isError || Boolean(profile && (profile.isBlockedByViewer || !((profile.checkInCount ?? 0) > 1)));
   usePageTitle(profileTitle, { description: profileDescription, canonicalPath: profile?.canonicalPath, noindex: excludeProfile });
   const colors = theme === 'dark' ? dark : light;
   return <main className="public-profile min-h-screen" style={{

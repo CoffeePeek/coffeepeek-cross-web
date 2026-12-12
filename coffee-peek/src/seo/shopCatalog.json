@@ -1,0 +1,22 @@
+{
+  "pageSize": 24,
+  "maxPage": 500,
+  "filterKeys": [
+    "q",
+    "filters",
+    "city",
+    "citySlug",
+    "roasterSlug",
+    "wave",
+    "tags",
+    "sort",
+    "priceRange",
+    "type",
+    "isOpen",
+    "brewMethods",
+    "page"
+  ],
+  "heading": "Кофейни Минска и Беларуси",
+  "title": "Кофейни Минска и Беларуси — адреса, меню и отзывы",
+  "description": "Каталог кофеен Минска и других городов Беларуси. Сравните адреса, фото, меню с ценами и отзывы на CoffeePeek."
+}

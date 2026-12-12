@@ -71,7 +71,7 @@ test('homepage presents the app, public discovery hubs, and editorial picks prev
   const html = render();
   expect(html).toContain('Хороший кофе.');
   expect(html).toContain('В твоём городе.');
-  expect(html).toContain('href="/search"');
+  expect(html).toContain('href="/shops"');
   expect(html).toContain('href="/picks"');
   expect(html).toContain('href="/map"');
   expect(html).toContain('href="/roasters"');
@@ -79,7 +79,7 @@ test('homepage presents the app, public discovery hubs, and editorial picks prev
   expect(html).toContain('Первый кофе в Минске');
   expect(html).toContain('href="/download"');
   expect(html).toContain('Все способы установки');
-  for (const href of ['/feed', '/coffees', '/cities/', '/profile', '/settings', '/login', '/register']) {
+  for (const href of ['/feed', '/coffees', '/profile', '/settings', '/login', '/register']) {
     expect(html).not.toContain(`href="${href}`);
   }
   expect(html).not.toContain('<footer');

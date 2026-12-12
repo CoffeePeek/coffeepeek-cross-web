@@ -1,18 +1,27 @@
 import { fetchAllEditorialCollections, fetchJson } from './public-page.mjs';
 
+import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
+import cityCatalog from '../src/seo/cityCatalog.json' with { type: 'json' };
+
 const SITE_URL = 'https://coffeepeek.by';
 const escapeXml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 
 function formatLastMod(item) {
-  const raw = item?.updatedAtUtc || item?.lastModifiedAtUtc || item?.publishedAtUtc;
-  if (typeof raw !== 'string') return '';
-  const match = raw.trim().match(/^(\d{4}-\d{2}-\d{2})/);
-  return match ? match[1] : '';
+  for (const raw of [item?.publicContentUpdatedAtUtc, item?.updatedAtUtc, item?.lastModifiedAtUtc, item?.publishedAtUtc]) {
+    if (typeof raw !== 'string') continue;
+    const value = raw.trim();
+    const day = value.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/)?.[1];
+    if (!day) continue;
+    const time = Date.parse(value);
+    const midnight = new Date(`${day}T00:00:00Z`);
+    if (Number.isFinite(time) && time <= Date.now() && midnight.toISOString().slice(0, 10) === day) return new Date(time).toISOString().slice(0, 10);
+  }
+  return '';
 }
 
 export async function renderSitemap() {
   const entries = new Map(
-    ['/', '/picks', '/search', '/shops', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download']
+    ['/', '/picks', '/shops', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download']
       .map(path => [SITE_URL + path, '']),
   );
   const addItems = (items, prefix) => {
@@ -34,6 +43,8 @@ export async function renderSitemap() {
     }
   };
 
+  const visibleCities = new Set();
+  const minskTags = new Set();
   let page = 1;
   let totalPages = 1;
   do {
@@ -43,8 +54,30 @@ export async function renderSitemap() {
     totalPages = data?.totalPages;
     if (!Number.isInteger(totalPages) || totalPages < 0 || totalPages > 500) throw new Error('Invalid public cafe pagination');
     addItems(data?.items, '/coffee-shops/');
+    for (const item of data.items) {
+      if (item?.city?.slug) visibleCities.add(item.city.slug);
+      if (item?.city?.slug === 'minsk' && Array.isArray(item.tags)) {
+        for (const tag of item.tags) if (tag?.slug) minskTags.add(tag.slug);
+      }
+    }
     page++;
   } while (page <= totalPages);
+
+  for (const { slug } of cityCatalog) {
+    if (visibleCities.has(slug)) entries.set(`${SITE_URL}/cities/${slug}`, '');
+  }
+
+  if (visibleCities.has('minsk')) {
+    for (const topic of Object.values(minsk.collections)) {
+      if (topic.filters.tags?.every(tag => minskTags.has(tag))) entries.set(SITE_URL + topic.path, '');
+    }
+    const specialty = minsk.collections.specialty;
+    const probe = await fetchJson('/api/v1/coffee-shops/search', {
+      body: { filters: { city: 'minsk', ...specialty.filters }, page: 1, pageSize: 1 },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (probe.ok && probe.body?.data?.items?.length) entries.set(SITE_URL + specialty.path, '');
+  }
 
   const editorial = await fetchAllEditorialCollections({ strict: true });
   addItems(editorial.items, '/picks/');

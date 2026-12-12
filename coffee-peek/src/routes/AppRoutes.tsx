@@ -6,6 +6,8 @@ import WobbleRing from '../components/WobbleRing';
 import { AuthenticatedLayout } from '../components/layouts/AuthenticatedLayout';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import minsk from '../constants/minskCatalog.json';
+import cityCatalog from '../seo/cityCatalog.json';
 import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 
 const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
@@ -54,7 +56,13 @@ export const AppRoutes: React.FC = () => {
       <Route path="/picks" element={<AuthenticatedLayout><PicksPage /></AuthenticatedLayout>} />
       <Route path="/picks/:slug" element={<AuthenticatedLayout><PickDetailPage /></AuthenticatedLayout>} />
       <Route path="/search" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="shops" /></AuthenticatedLayout>} />
-      <Route path="/shops" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="shops" /></AuthenticatedLayout>} />
+      <Route path="/shops" element={<AuthenticatedLayout><DiscoverySearchPage key={pathname} /></AuthenticatedLayout>} />
+      <Route path="/shops/page/:number" element={<AuthenticatedLayout><DiscoverySearchPage key={pathname} /></AuthenticatedLayout>} />
+      {cityCatalog.flatMap(({ slug }) => {
+        const path = `/cities/${slug}`;
+        return [path, `${path}/page/:number`, ...(slug === 'minsk' ? Object.values(minsk.collections).flatMap(topic => [topic.path, `${topic.path}/page/:number`]) : [])]
+          .map(route => <Route key={route} path={route} element={<AuthenticatedLayout><DiscoverySearchPage key={pathname} /></AuthenticatedLayout>} />);
+      })}
       <Route path="/roasters" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="roasters" /></AuthenticatedLayout>} />
       <Route path="/roasters/:roasterId" element={<AuthenticatedLayout><PublicAddressPage kind="roasters" param="roasterId"><RoasterDetailPage /></PublicAddressPage></AuthenticatedLayout>} />
       <Route path="/map" element={<AuthenticatedLayout><MapExplorePage /></AuthenticatedLayout>} />

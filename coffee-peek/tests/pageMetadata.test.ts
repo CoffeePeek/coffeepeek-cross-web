@@ -50,13 +50,16 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'document');
 });
 
-test.each(['/', '/picks', '/search', '/shops', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download'])('public page %s remains indexable with its canonical URL', pathname => {
+test.each(['/', '/picks', '/shops', '/shops/page/2', '/cities/minsk', '/cities/minsk/specialty/page/2', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download'])('public page %s remains indexable with its canonical URL', pathname => {
   updatePageMetadata('CoffeePeek', pathname);
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(pathname === '/' ? 'https://coffeepeek.by/' : `https://coffeepeek.by${pathname}`);
 });
 
 test('filtered discovery routes become noindex, follow with clean canonical URL', () => {
+  updatePageMetadata('Поиск кофеен', '/search');
+  expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
+
   updatePageMetadata('Поиск кофеен', '/search', { search: '?q=v60&city=minsk' });
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/search');
@@ -115,7 +118,7 @@ test('home to retired or private route navigation strips previous JSON-LD and ma
   const homeDescription = matching('meta[name="description"]')[0].getAttribute('content');
   add('script', { type: 'application/ld+json' });
 
-  for (const retired of ['/coffees', '/coffees/bean', '/cities/minsk', '/collections/123', '/login', '/profile/delete']) {
+  for (const retired of ['/coffees', '/coffees/bean', '/cities/unknown', '/shops/page/501', '/collections/123', '/login', '/profile/delete']) {
     updatePageMetadata('Раздел', retired);
     expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('noindex, follow');
   }

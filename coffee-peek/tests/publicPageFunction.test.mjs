@@ -36,10 +36,10 @@ test('home is an indexable informational landing with discovery links, geo-focus
   assert.match(html, /"@type":"WebSite"/);
   assert.match(html, /"@type":"FAQPage"/);
   assert.match(html, /Что такое CoffeePeek\?/);
-  for (const path of ['/search', '/picks', '/map', '/roasters', '/business', '/download', '/support', '/privacy', '/terms']) {
+  for (const path of ['/shops', '/cities/minsk', '/cities/minsk/specialty', '/search', '/picks', '/map', '/roasters', '/business', '/download', '/support', '/privacy', '/terms']) {
     assert.ok(html.includes(`href="${path}"`), path);
   }
-  assert.doesNotMatch(html, /href="\/(?:feed|coffees|cities|collections)(?:[/?"])/);
+  assert.doesNotMatch(html, /href="\/(?:feed|coffees|collections)(?:[/?"])/);
 });
 
 test('static SEO prerender pages ship readable server-rendered body content and clean metadata', () => {
@@ -109,8 +109,8 @@ test('still-retired discovery and editing entrypoints return HTTP 410 Gone with 
   }
   assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/picks')?.destination, '/api/public-page?page=picks');
   assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/picks/:slug')?.destination, '/api/public-page?page=pick&slug=:slug&path=/picks/:slug');
-  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/search')?.destination, '/api/public-page?page=search');
-  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/shops')?.destination, '/api/public-page?page=shops');
+  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/search')?.destination, '/api/public-page?view=search');
+  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/shops')?.destination, '/api/public-page?view=shops');
   assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/roasters')?.destination, '/api/public-page?page=roasters');
   assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/roasters/:roasterId')?.destination, '/api/public-page?page=address&kind=roasters&segment=:roasterId&path=/roasters/:roasterId');
   assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/map')?.destination, '/api/public-page?page=map');
@@ -182,7 +182,7 @@ test('editorial pick detail SSR resolves API-relative cover image, curator note,
   });
 });
 
-test('search, roasters, roaster detail, and map SSR pages render indexable HTML and MapLibre CSP directives', async () => {
+test('search is noindex, and roasters, roaster detail and map preserve their SSR metadata and CSP', async () => {
   await withMock(url => {
     if (url.pathname === '/api/v1/coffee-shops/search') return Response.json({ isSuccess: true, data: { items: [shop], totalPages: 1, totalItems: 1 } });
     if (url.pathname === '/api/roasters') return Response.json({ isSuccess: true, data: [{ address: { slug: 'roast', canonicalPath: '/roasters/roast' }, name: 'Roast' }] });
@@ -205,7 +205,9 @@ test('search, roasters, roaster detail, and map SSR pages render indexable HTML 
     assert.match(csp, /worker-src 'self' blob:/);
     const searchHtml = await searchRes.text();
     assert.match(searchHtml, /href="\/coffee-shops\/1801"/);
-    assert.match(searchHtml, /name="robots" content="index, follow"/);
+    assert.match(searchHtml, /name="robots" content="noindex, follow"/);
+    assert.equal(searchRes.headers.get('X-Robots-Tag'), 'noindex, follow');
+    assert.doesNotMatch(searchHtml, /"@type":"CollectionPage"/);
 
     const filteredSearch = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=search&q=filter'));
     assert.equal(filteredSearch.headers.get('X-Robots-Tag'), 'noindex, follow');
@@ -250,7 +252,7 @@ test('shop details are directly in data; menu, photos and structured metadata re
     assert.match(result.html, /href="\/roasters\/roast"/);
     assert.match(result.html, /property="og:image"/);
     assert.match(result.html, /CafeOrCoffeeShop/);
-    assert.match(result.html, /<title>1801 кофе — Минск, пр\. Независимости 95 — меню и цены, часы работы, отзывы \| CoffeePeek<\/title>/);
+    assert.match(result.html, /<title>1801 кофе — Минск, пр\. Независимости 95 — меню и цены, отзывы \| CoffeePeek<\/title>/);
     assert.match(result.html, /meta name="description" content="[^"]*Оценка посетителей: 4,9 из 5/);
     assert.match(result.html, /<h2>Часы работы<\/h2>/);
     assert.match(result.html, /<time datetime="08:00">08:00<\/time>–<time datetime="23:00">23:00<\/time>/);

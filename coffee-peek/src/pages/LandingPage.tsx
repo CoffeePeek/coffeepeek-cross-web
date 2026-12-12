@@ -1,3 +1,4 @@
+import cityCatalog from '../seo/cityCatalog.json';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +27,7 @@ const questions = [
 
 const quickExplore = [
   {
-    to: '/search',
+    to: '/shops',
     title: 'Поиск кофеен и обжарщиков',
     description: 'Фильтры по городу, волне кофе, цене, способам заваривания и времени работы.',
     icon: MagnifyingGlass,
@@ -132,6 +133,10 @@ const LandingPage: React.FC = () => {
               ))}
             </div>
 
+            <nav aria-label="Кофейни по городам" className="mt-5 flex flex-wrap gap-3">
+              {cityCatalog.map(city => <Link className="landing-link text-sm" key={city.slug} to={`/cities/${city.slug}`}>Кофейни {city.genitive}</Link>)}
+              <Link className="landing-link text-sm" to="/cities/minsk/specialty">Спешелти в Минске</Link>
+            </nav>
             {previewItems.length > 0 && (
               <div className="mt-12">
                 <div className="flex flex-wrap items-center justify-between gap-3">

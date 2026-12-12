@@ -209,8 +209,7 @@ export function buildShopMetadata(shop, canonical) {
   const hasRating = Number.isFinite(rating) && rating >= 1 && rating <= 5 && shop.checkInCount > 0;
   const intentParts = [
     menuAvailable ? (menuHasPrices ? 'меню и цены' : 'меню') : 'адрес',
-    hours.length ? 'часы работы' : (images.length ? 'фото' : ''),
-    'отзывы',
+    hasRating ? 'отзывы' : (hours.length ? 'часы работы' : ''),
   ].filter(Boolean);
   const title = `${heading} — ${intentParts.join(', ')} | CoffeePeek`;
 
