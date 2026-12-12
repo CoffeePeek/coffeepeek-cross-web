@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from "../../sf/icons";
 import {
   AlertDialog,
   AlertDialogAction,

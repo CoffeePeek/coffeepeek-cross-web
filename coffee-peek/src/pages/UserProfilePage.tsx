@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CaretLeft, ShareNetwork } from '@phosphor-icons/react';
+import { CaretLeft, ShareNetwork } from "../sf/icons";
 import { usePublicResolution } from '../components/PublicAddressPage';
 import { getUserPublicProfile, type PublicUserProfile } from '../api/user';
 import { publicProfileKey } from '../hooks/queries/usePublicProfile';

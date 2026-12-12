@@ -1,4 +1,4 @@
-import { CircleGauge, Coffee, MessageSquareText, Users } from 'lucide-react';
+import { CircleGauge, Coffee, MessageSquareText, Users } from "../../sf/icons";
 
 const primaryNavigation = [
   { path: '/dashboard', label: 'Обзор', icon: CircleGauge },

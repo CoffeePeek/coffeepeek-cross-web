@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from "../sf/icons";
 import { Link } from 'react-router-dom';
 import { getOverviewStats } from '../api/admin';
 import { AdminStatsPanel } from '../components/dashboard/AdminStatsPanel';

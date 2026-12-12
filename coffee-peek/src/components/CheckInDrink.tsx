@@ -1,4 +1,4 @@
-import { Coffee } from '@phosphor-icons/react';
+import { Coffee } from "../sf/icons";
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/theme';
 import CheckInDrinkPhoto from './CheckInDrinkPhoto';

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Ellipsis, type LucideIcon } from 'lucide-react';
+import { type LucideIcon } from "lucide-react";
+import { Ellipsis } from "../../sf/icons";
 import { buttonVariants } from '../ui/Button';
 
 interface UserAction {

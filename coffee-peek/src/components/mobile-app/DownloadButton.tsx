@@ -1,5 +1,5 @@
 import React from 'react';
-import { DownloadSimple } from '@phosphor-icons/react';
+import { DownloadSimple } from "../../sf/icons";
 import { captureAnalyticsEvent } from '../../lib/analytics';
 import { attributedDownloadPath } from '../../lib/attribution';
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Menu, Moon, PanelLeftOpen, Sun } from 'lucide-react';
+import { Menu, Moon, PanelLeftOpen, Sun } from "../../sf/icons";
 import { useTheme } from '../../contexts/ThemeContext';
 import { useUser } from '../../contexts/UserContext';
 import { cn } from '../../lib/utils';

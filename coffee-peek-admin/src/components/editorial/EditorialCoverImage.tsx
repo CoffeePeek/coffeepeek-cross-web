@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ImageOff } from 'lucide-react';
+import { ImageOff } from "../../sf/icons";
 import { httpClient } from '../../api/core/httpClient';
 
 export function EditorialCoverImage({

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlarmClock, BatteryFull, BellRing, ChevronDown, ChevronUp, Signal, Wifi } from 'lucide-react';
+import { BatteryFull } from "../../sf/icons";
+import { AlarmClock, BellRing, ChevronDown, ChevronUp, Signal, Wifi } from "../../sf/icons";
 import type { NotificationMessage } from '../../api/notifications';
 import { Button } from '../ui/Button';
 

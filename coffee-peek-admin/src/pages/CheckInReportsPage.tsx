@@ -1,6 +1,6 @@
 import { PublishedShopLink } from '../components/PublishedShopLink';
 import { useEffect, useMemo, useState } from 'react';
-import { Flag, MessageSquareText, Star, Trash2, ShieldCheck, X, ArrowUpRight, RefreshCw, Clock } from 'lucide-react';
+import { Flag, MessageSquareText, Star, Trash2, ShieldCheck, X, ArrowUpRight, RefreshCw, Clock } from "../sf/icons";
 import { Badge, type BadgeVariant } from '../components/ui/Badge';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';

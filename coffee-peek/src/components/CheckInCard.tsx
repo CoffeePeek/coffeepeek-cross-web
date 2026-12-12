@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart } from '@phosphor-icons/react';
+import { Heart } from "../sf/icons";
 import type { CheckInDto } from '../api/coffeeshop';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/theme';

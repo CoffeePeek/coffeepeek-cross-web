@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AppWindow, BookOpen, ChevronDown, ChevronLeft, CircleGauge, Coffee,
-  Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Upload, UserRound, Users, X,
-} from 'lucide-react';
+import { History } from "../../sf/icons";
+import { AppWindow, BookOpen, ChevronDown, ChevronLeft, CircleGauge, Coffee, Flag, Link, Logs, LogOut, Map, MessageSquareText, Tags, Upload, UserRound, Users, X } from "../../sf/icons";
 import { getImportStats } from '../../api/import';
 import { useUser } from '../../contexts/UserContext';
 import { cn } from '../../lib/utils';

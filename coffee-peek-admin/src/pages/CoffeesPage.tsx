@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CheckCircle2, ChevronDown, ImageOff, PencilLine, TriangleAlert } from 'lucide-react';
+import { ImageOff } from "../sf/icons";
+import { Archive, CheckCircle2, ChevronDown, PencilLine, TriangleAlert } from "../sf/icons";
 import { editAdminCoffee, getAdminCoffee, getAdminCoffees, type AdminCoffee } from '../api/coffeeCatalog';
 import { getCatalogRoasters } from '../api/catalogs';
 import { useToast } from '../contexts/ToastContext';

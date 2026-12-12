@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { GripVertical } from "../../sf/custom";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "../../sf/icons";
 import { findEditorialShops } from '../../api/editorialCollections';
 import {
   editorialUnavailableLabels,

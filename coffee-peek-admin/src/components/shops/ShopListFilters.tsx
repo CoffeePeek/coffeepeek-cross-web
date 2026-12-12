@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { Filter, LocateFixed } from 'lucide-react';
+import { Filter, LocateFixed } from "../../sf/icons";
 import { getShopTags } from '../../api/catalogs';
 import { COFFEE_SHOP_STATUS_OPTIONS } from '../../constants/coffeeShopStatus';
 import { COFFEE_WAVE_OPTIONS } from '../../constants/coffeeWave';

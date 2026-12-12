@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CalendarBlank, CaretLeft, CaretRight } from "../../sf/icons";
 import { useUser } from '../../contexts/UserContext';
 import { profileActivityQuery, useProfileActivity } from '../../hooks/queries/usePublicProfile';
 import { checkInCountLabel, profileMonthCells, profileMonthTitle, profileToday, profileWeek, profileWeekdays, shiftProfileMonth } from '../../utils/profileActivity';

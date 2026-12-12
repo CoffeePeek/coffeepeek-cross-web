@@ -2,7 +2,7 @@ import { Input } from '@/src/components/ui/Input';
 import { DataTable } from '@/src/components/ui/DataTable';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from "../../sf/icons";
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { BynSign } from '../ui/CoffeeBeanSign';

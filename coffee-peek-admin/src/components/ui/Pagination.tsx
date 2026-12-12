@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from "../../sf/icons";
 import { Button } from './Button';
 
 interface PaginationProps {

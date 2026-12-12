@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star } from '@phosphor-icons/react';
+import { Star } from "../../sf/icons";
 import type { IconProps } from '@phosphor-icons/react';
 
 interface StarIconProps extends Omit<IconProps, 'weight'> {

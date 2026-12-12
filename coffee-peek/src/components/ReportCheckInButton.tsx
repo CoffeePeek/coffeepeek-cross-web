@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ShareNetwork, X } from '@phosphor-icons/react';
+import { ShareNetwork, X } from "../sf/icons";
 import { prepareShareUrl, shareCompleted } from '../lib/attribution';
 import { useToast } from '../contexts/ToastContext';
 import { useTheme } from '../contexts/ThemeContext';

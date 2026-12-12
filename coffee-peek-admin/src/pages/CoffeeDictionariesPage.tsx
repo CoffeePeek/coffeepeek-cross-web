@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Pencil, Plus, Search } from "../sf/icons";
 import { coffeeGroups, createDictionaryEntry, deactivateDictionaryEntry, editDictionaryEntry, getDictionary, type DictionaryEntry, type GroupCode } from '../api/coffeeCatalog';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';

@@ -1,3 +1,4 @@
+import { ChevronLeft } from "../sf/icons";
 import { Input } from '@/src/components/ui/Input';
 import { NativeSelect } from '@/src/components/ui/NativeSelect';
 import { Textarea } from '@/src/components/ui/Textarea';
@@ -232,9 +233,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
             className="mt-1 p-2 -ml-2 text-text-muted dark:text-stone-400 hover:text-text-main dark:hover:text-white transition-colors"
             aria-label="Назад"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

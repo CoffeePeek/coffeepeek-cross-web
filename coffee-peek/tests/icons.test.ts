@@ -1,24 +1,30 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import AppIcon from '../src/components/icons/AppIcon';
 import { getBrewMethodImage } from '../src/components/icons/iconMap';
 
 const render = (name: string, props = {}) => renderToStaticMarkup(createElement(AppIcon, { name, ...props }));
 
-test('deployed brew names resolve to all seven supplied SVGs, including aliases', () => {
-  const names = ['Aeropress', 'Batch Brew', 'Cezve (Turkish Coffee)', 'Chemex', 'Cold Brew', 'Espresso', 'Hario V60'];
+test('deployed brew names resolve to all eight vector icons, including aliases', () => {
+  const names = ['Aeropress', 'Batch Brew', 'Cezve (Turkish Coffee)', 'Chemex', 'Cold Brew', 'Espresso', 'Hario V60', 'Moka Pot'];
   const images = names.map(name => getBrewMethodImage(name));
-  expect(new Set(images).size).toBe(7);
+  expect(new Set(images).size).toBe(8);
   for (const [index, image] of images.entries()) {
     expect(image).toBeDefined();
     expect(existsSync(path.join(process.cwd(), 'public', image!))).toBe(true);
+    const svg = readFileSync(path.join(process.cwd(), 'public', image!), 'utf8');
+    expect(svg).toContain('viewBox="0 0 24 24"');
+    expect(svg).toContain('stroke="currentColor"');
+    expect(svg).not.toMatch(/<image\b|data:|\bhref=/i);
     expect(render(`brew:${names[index]}`)).toContain('mask-image:');
   }
   expect(getBrewMethodImage('  COLd_brew ')).toBe(getBrewMethodImage('Колд-брю'));
-  expect(getBrewMethodImage('Moka Pot')).toBeUndefined();
-  expect(render('brew:Moka Pot')).toContain('<svg');
+  expect(getBrewMethodImage('Мока')).toBe(getBrewMethodImage('Moka Pot'));
+  expect(getBrewMethodImage('cezve-turkish-coffee')).toBe(getBrewMethodImage('Джезва'));
+  expect(getBrewMethodImage('Unknown')).toBeUndefined();
+  expect(render('brew:Unknown')).toContain('<svg');
 });
 
 test('tag aliases and unknown or prototype-like slugs use safe icon fallbacks', () => {

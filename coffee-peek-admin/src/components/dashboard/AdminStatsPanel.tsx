@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from "../../sf/icons";
 import { Link } from 'react-router-dom';
 import {
   getModerationInsights,

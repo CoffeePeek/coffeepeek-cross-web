@@ -1,39 +1,9 @@
 import type { IconProps } from '@phosphor-icons/react';
-import {
-  ArrowRight,
-  Avocado,
-  Bread,
-  Cake,
-  Camera,
-  CaretLeft,
-  CaretRight,
-  Check,
-  Coffee,
-  CoffeeBean,
-  Copy,
-  Egg,
-  Envelope,
-  Eye,
-  EyeSlash,
-  Factory,
-  Footprints,
-  Globe,
-  GrainsSlash,
-  Heart,
-  InstagramLogo,
-  Laptop,
-  Leaf,
-  ListStar,
-  MapPin,
-  Moon,
-  PawPrint,
-  PencilSimple,
-  Phone,
-  SealCheck,
-  ShoppingBag,
-  Storefront,
-  Sun,
-} from '@phosphor-icons/react';
+import { InstagramLogo } from "@phosphor-icons/react";
+import { Avocado, Bread, CoffeeBean, Egg, Factory, GrainsSlash } from "../../sf/custom";
+import { ListStar } from "../../sf/icons";
+import { Copy } from "../../sf/icons";
+import { ArrowRight, Cake, Camera, CaretLeft, CaretRight, Check, Coffee, Envelope, Eye, EyeSlash, Footprints, Globe, Heart, Laptop, Leaf, MapPin, Moon, PawPrint, PencilSimple, Phone, SealCheck, ShoppingBag, Storefront, Sun } from "../../sf/icons";
 
 export type PhosphorIconComponent = React.ComponentType<IconProps>;
 
@@ -73,9 +43,10 @@ export const SHOP_TAG_ICONS: Record<string, PhosphorIconComponent> = {
 const BREW_METHOD_IMAGES: Record<string, string> = {
   aeropress: 'aeropress', 'аэропресс': 'aeropress',
   batchbrew: 'batch-brew', 'батчбрю': 'batch-brew',
-  cezve: 'cezve', 'cezve(turkishcoffee)': 'cezve', 'джезва': 'cezve', 'турка': 'cezve',
+  cezve: 'cezve', cezveturkishcoffee: 'cezve', 'cezve(turkishcoffee)': 'cezve', 'джезва': 'cezve', 'турка': 'cezve',
   chemex: 'chemex', 'кемекс': 'chemex',
   coldbrew: 'cold-brew', 'колдбрю': 'cold-brew',
+  mokapot: 'moka-pot', 'мока': 'moka-pot', 'гейзернаякофеварка': 'moka-pot',
   espresso: 'espresso', 'эспрессо': 'espresso', v60: 'v60', hariov60: 'v60',
 };
 

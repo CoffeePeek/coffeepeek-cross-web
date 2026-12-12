@@ -1,4 +1,4 @@
-import { CalendarDays, Coffee, House, Star, Trash2, UserRound } from 'lucide-react';
+import { CalendarDays, Coffee, House, Star, Trash2, UserRound } from "../sf/icons";
 import type { CurrentModerationCheckIn, ModerationCheckIn } from '../api/admin';
 import { checkInDate, checkInKind, homeRecipe } from '../utils/checkInKind';
 import ModerationPhotos from './ModerationPhotos';

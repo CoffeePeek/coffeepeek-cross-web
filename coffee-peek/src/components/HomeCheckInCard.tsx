@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart } from '@phosphor-icons/react';
+import { Heart } from "../sf/icons";
 import { getBrewMethods, type CheckInDto } from '../api/coffeeshop';
 import type { HomeCheckIn } from '../api/homeCheckIns';
 import { useQuery } from '@tanstack/react-query';

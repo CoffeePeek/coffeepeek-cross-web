@@ -2,7 +2,7 @@ import { Input } from '@/src/components/ui/Input';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, Ban, Bell, LogOut, Monitor, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Ban, Bell, LogOut, Monitor, Search, ShieldCheck, Trash2 } from "../sf/icons";
 import {
   getAdminUsers,
   getUserStats,

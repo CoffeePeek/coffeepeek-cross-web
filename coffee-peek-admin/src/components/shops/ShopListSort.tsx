@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from "../../sf/icons";
 import { Button } from '../ui/Button';
 import { NativeSelect } from '../ui/NativeSelect';
 import type { ShopSortDirection } from '../../api/shopListFilters';

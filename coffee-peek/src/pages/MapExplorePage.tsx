@@ -43,7 +43,7 @@ import {
   Minus,
   NavigationArrow,
   Plus,
-  Polygon,
+  MapZones,
   Star,
   X,
 } from '../components/Icon';
@@ -480,7 +480,7 @@ export default function MapExplorePage() {
           className="map-explore-glass map-explore-control-btn"
           style={showZones ? { borderColor: brand.primary, color: brand.primary } : undefined}
         >
-          <Polygon size={20} aria-hidden />
+          <MapZones size={20} aria-hidden />
         </button>
         <button
           type="button"

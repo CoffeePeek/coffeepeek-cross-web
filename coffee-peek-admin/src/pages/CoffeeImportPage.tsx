@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw } from "../sf/icons";
 import { getImportRuns } from '../api/coffeeCatalog';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
