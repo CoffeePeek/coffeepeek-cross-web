@@ -10,7 +10,7 @@ test('catalog page URLs map to distinct requests without reusing the routing que
   const match = source => routes.rewrites.find(rule => rule.source === source)?.destination;
   assert.equal(match('/shops'), '/api/public-page?view=shops');
   assert.equal(match('/shops/page/:number(\\d+)'), '/api/public-page?view=shops&catalogPage=:number');
-  assert.match(match('/cities/:citySlug/page/:number(\\d+)'), /view=city&catalogCity=:citySlug&catalogPage=:number$/);
+  assert.match(match('/cities/:catalogCity/page/:number(\\d+)'), /view=city&catalogCity=:catalogCity&catalogPage=:number$/);
   for (const page of ['privacy', 'terms', 'download']) {
     assert.ok(routes.redirects.some(rule => rule.source === '/' + page + '.html' && rule.destination === '/' + page && rule.permanent));
   }
