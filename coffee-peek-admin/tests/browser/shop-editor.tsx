@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AppRoutes } from '../../src/routes/AppRoutes';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { PublishedShopEditPage } from '../../src/pages/PublishedShopEditPage';
 import { ShopEditPage } from '../../src/pages/ShopEditPage';
@@ -75,7 +76,7 @@ const fixture = {
 };
 declare global { interface Window { __shopEditorFixture: typeof fixture } }
 window.__shopEditorFixture = fixture;
-const token = `e30.${btoa(JSON.stringify({ sub: uuid(900), email: 'editor-preview@example.test', roles: ['Admin'], exp: Math.floor(Date.now() / 1000) + 3600 }))}.fixture`;
+const token = `e30.${btoa(JSON.stringify({ sub: uuid(900), email: 'editor-preview@example.test', roles: [params.has('nonAdmin') ? 'Moderator' : 'Admin'], exp: Math.floor(Date.now() / 1000) + 3600 }))}.fixture`;
 const json = (data: unknown) => Response.json({ success: true, isSuccess: true, data });
 const fail = (message: string) => Response.json({ isSuccess: false, message, data: null }, { status: 503 });
 const emptyPage = { items: [], moderationShops: [], totalCount: 0, totalItems: 0, totalPages: 0, currentPage: 1, pageSize: 1 };
@@ -88,8 +89,17 @@ window.fetch = async (input, init) => {
   requests.push({ method, path, body });
   const output = document.querySelector('[data-testid="fixture-requests"]');
   if (output) output.textContent = JSON.stringify(requests);
+  if (path.startsWith('/api/admin/stats/')) return fail('Статистика недоступна в тесте редактора.');
   if (path === '/api/tokens') return json({ accessToken: token });
   const base = `/api/admin/shops/${shopId}`;
+  if (path === '/api/admin/shops' && method === 'POST') {
+    if (fixture.failNextSave) {
+      fixture.failNextSave = false;
+      return Response.json({ isSuccess: false, message: 'Такая кофейня уже есть.', data: null }, { status: 409 });
+    }
+    shop = { ...shop, ...body, photos: [], schedules: body.schedules ?? [], coffeeFocus: body.type };
+    return Response.json({ success: true, isSuccess: true, data: shop }, { status: 201 });
+  }
   if (path === base) {
     if (method === 'GET') return params.has('shopError') ? fail('Тестовая ошибка загрузки.') : json(shop);
     if (method === 'PUT') {
@@ -132,7 +142,7 @@ window.fetch = async (input, init) => {
   };
   if (path in lookup) return params.has('tagsError') && path.endsWith('/shop-tags') ? fail('Теги недоступны.') : json(lookup[path]);
   if (method !== 'GET') return Response.json({ isSuccess: false, message: 'Неизвестная операция локального примера.' }, { status: 405 });
-  return json({ ...emptyPage, pending: 0, pendingDuplicates: 0 });
+  return json(emptyPage);
 };
 
 localStorage.removeItem(LOGGED_OUT_KEY);
@@ -143,11 +153,11 @@ function Editor() { return <><output hidden data-testid="fixture-requests">{JSON
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}><ThemeProvider><UserProvider><ToastProvider>
-    <MemoryRouter initialEntries={[`/published-shops/${shopId}`]}><Routes>
+    {params.has('create') ? <MemoryRouter initialEntries={[params.has('nonAdmin') ? '/published-shops/new' : '/published-shops']}><AppRoutes /></MemoryRouter> : <MemoryRouter initialEntries={[`/published-shops/${shopId}`]}><Routes>
       <Route element={<AppLayout />}>
         <Route path="/published-shops/:id" element={<Editor />} />
         <Route path="*" element={<p>Локальный предпросмотр редактора кофейни.</p>} />
       </Route>
-    </Routes></MemoryRouter>
+    </Routes></MemoryRouter>}
   </ToastProvider></UserProvider></ThemeProvider></QueryClientProvider>,
 );

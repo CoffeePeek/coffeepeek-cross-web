@@ -43,10 +43,10 @@ test('each catalog filter allows up to thirty choices', () => {
 
 test('moderation drops published-only restrictions without losing shared filters', () => {
   const original = values({ cityId: 'city', equipmentIds: ['equipment'], tagIds: ['tag'], minRating: '4',
-    status: 'PermanentlyClosed', isHidden: 'false', importedFromFile: 'true', visitedOnly: true, favoritesOnly: true });
+    status: 'PermanentlyClosed', isHidden: 'false', visitedOnly: true, favoritesOnly: true });
   const moderation = filtersForMode(original, 'moderation');
   expect(moderation).toMatchObject({ cityId: 'city', equipmentIds: ['equipment'], tagIds: [], minRating: '',
-    status: '', isHidden: '', importedFromFile: '', visitedOnly: false, favoritesOnly: false });
+    status: '', isHidden: '', visitedOnly: false, favoritesOnly: false });
   expect(original.tagIds).toEqual(['tag']);
 });
 

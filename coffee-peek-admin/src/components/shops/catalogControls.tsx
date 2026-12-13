@@ -1,45 +1,11 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
 import {
   CATALOG_TAG_OPTIONS,
   COFFEE_FOCUS_LABELS,
   COFFEE_FOCUS_OPTIONS,
-  GOOGLE_STATUS_LABELS,
-  IMPORT_SOURCE_LABELS,
   CoffeeFocus,
-  GoogleBusinessStatus,
-  parseImportSource,
-} from '../../constants/catalogIngest';
-import { Badge, BadgeVariant } from '../ui/Badge';
-
-export const ImportTabs: React.FC = () => {
-  const { pathname, search } = useLocation();
-  const params = new URLSearchParams(search);
-  const isDuplicates = pathname.startsWith('/import/duplicates');
-  const isStats = !isDuplicates && params.get('panel') === 'stats';
-  const listActive = !isDuplicates && !isStats;
-
-  const tabClass = (active: boolean) =>
-    `px-3 py-2 rounded-lg text-sm font-body min-h-[40px] ${
-      active
-        ? 'bg-primary/20 text-primary'
-        : 'text-text-muted dark:text-stone-400 hover:text-text-main dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5'
-    }`;
-
-  return (
-    <div className="flex gap-1 overflow-x-auto">
-      <NavLink to="/import?panel=list" className={tabClass(listActive)}>
-        К импорту
-      </NavLink>
-      <NavLink to="/import/duplicates" className={tabClass(isDuplicates)}>
-        Похожие
-      </NavLink>
-      <NavLink to="/import?panel=stats" className={tabClass(isStats)}>
-        Статистика
-      </NavLink>
-    </div>
-  );
-};
+} from '../../constants/shopCatalog';
+import { Badge } from '../ui/Badge';
 
 export const CoffeeFocusPicker: React.FC<{
   value?: CoffeeFocus;
@@ -108,37 +74,5 @@ export const CatalogTagChips: React.FC<{
   </div>
 );
 
-export function googleStatusBadgeVariant(status?: GoogleBusinessStatus): BadgeVariant {
-  switch (status) {
-    case 'Operational':
-      return 'approved';
-    case 'ClosedPermanently':
-      return 'rejected';
-    case 'ClosedTemporarily':
-    case 'Far':
-      return 'pending';
-    case 'NotFound':
-      return 'info';
-    case 'Unknown':
-    default:
-      return 'default';
-  }
-}
-
-export const GoogleStatusBadge: React.FC<{ status?: GoogleBusinessStatus }> = ({ status }) => (
-  <Badge variant={googleStatusBadgeVariant(status)}>
-    {status ? GOOGLE_STATUS_LABELS[status] : 'Google не проверен'}
-  </Badge>
-);
-
 export const FocusBadge: React.FC<{ focus?: CoffeeFocus }> = ({ focus }) =>
   focus ? <Badge variant="info">{COFFEE_FOCUS_LABELS[focus]}</Badge> : <span className="text-stone-500">—</span>;
-
-export const SourceBadge: React.FC<{
-  source?: string;
-  importedFromFile?: boolean;
-}> = ({ source, importedFromFile }) => {
-  const parsed = importedFromFile ? 'File' : parseImportSource(source);
-  if (!parsed) return null;
-  return <Badge variant={parsed === 'File' ? 'info' : 'default'}>{IMPORT_SOURCE_LABELS[parsed]}</Badge>;
-};

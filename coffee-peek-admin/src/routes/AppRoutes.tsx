@@ -22,6 +22,7 @@ const UsersPage = lazyWithRetry(() => import('../pages/UsersPage').then((m) => (
 const AuditModerationPage = lazyWithRetry(() => import('../pages/AuditModerationPage').then((m) => ({ default: m.AuditModerationPage })));
 const ShopTagsPage = lazyWithRetry(() => import('../pages/ShopTagsPage').then((m) => ({ default: m.ShopTagsPage })));
 const CatalogManagementPage = lazyWithRetry(() => import('../pages/CatalogManagementPage').then((m) => ({ default: m.CatalogManagementPage })));
+const CreateShopPage = lazyWithRetry(() => import('../pages/PublishedShopEditPage').then(m => ({ default: m.CreateShopPage })));
 const PublishedShopsPage = lazyWithRetry(() => import('../pages/PublishedShopsPage').then((m) => ({ default: m.PublishedShopsPage })));
 const RoastersModerationPage = lazyWithRetry(() => import('../pages/RoastersModerationPage').then((m) => ({ default: m.RoastersModerationPage })));
 const RoasterModerationDetailPage = lazyWithRetry(() => import('../pages/RoasterModerationDetailPage').then((m) => ({ default: m.RoasterModerationDetailPage })));
@@ -38,10 +39,6 @@ const EditorialCollectionsPage = lazyWithRetry(() => import('../pages/EditorialC
 const EditorialCollectionEditorPage = lazyWithRetry(() => import('../pages/EditorialCollectionEditorPage').then(m => ({ default: m.EditorialCollectionEditorPage })));
 const CoffeeZonesPage = lazyWithRetry(() => import('../pages/CoffeeZonesPage').then((m) => ({ default: m.CoffeeZonesPage })));
 const CoffeeZoneEditorPage = lazyWithRetry(() => import('../pages/CoffeeZoneEditorPage').then((m) => ({ default: m.CoffeeZoneEditorPage })));
-const ImportQueuePage = lazyWithRetry(() => import('../pages/ImportQueuePage').then((m) => ({ default: m.ImportQueuePage })));
-const ImportDuplicatesPage = lazyWithRetry(() =>
-  import('../pages/ImportDuplicatesPage').then((m) => ({ default: m.ImportDuplicatesPage }))
-);
 const AppDistributionPage = lazyWithRetry(() =>
   import('../pages/AppDistributionPage').then((m) => ({ default: m.AppDistributionPage }))
 );
@@ -134,25 +131,6 @@ export const AppRoutes: React.FC = () => (
           }
         />
 
-        <Route path="/import/inbox" element={<Navigate to="/import?panel=list" replace />} />
-        <Route path="/import/stats" element={<Navigate to="/import?panel=stats" replace />} />
-        <Route
-          path="/import/duplicates"
-          element={
-            <ProtectedRoute requireModerator>
-              <ImportDuplicatesPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/import/:id?"
-          element={
-            <ProtectedRoute requireModerator>
-              <ImportQueuePage />
-            </ProtectedRoute>
-          }
-        />
-
         <Route
           path="/check-ins"
           element={
@@ -188,6 +166,7 @@ export const AppRoutes: React.FC = () => (
             </ProtectedRoute>
           }
         />
+        <Route path="/published-shops/new" element={<ProtectedRoute requireAdmin><CreateShopPage /></ProtectedRoute>} />
         <Route
           path="/published-shops/:id"
           element={

@@ -8,7 +8,6 @@ jest.mock('../src/api/admin', () => ({
   blockUser: jest.fn(), deleteAdminUser: jest.fn(), getUserSessions: jest.fn(),
   revokeUserSession: jest.fn(), revokeAllUserSessions: jest.fn(),
 }));
-jest.mock('../src/api/import', () => ({ getImportStats: jest.fn() }));
 jest.mock('../src/api/checkInReports', () => ({ getCheckInReports: jest.fn().mockResolvedValue({ data: { totalCount: 0 } }) }));
 jest.mock('../src/api/roasters', () => ({ getModerationRoasters: jest.fn().mockResolvedValue({ data: { totalCount: 0 } }) }));
 jest.mock('../src/api/shopChangeRequests', () => ({ getShopChangeRequests: jest.fn().mockResolvedValue({ data: { totalItems: 0 } }) }));
@@ -32,7 +31,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { JSDOM } from 'jsdom';
 import * as api from '../src/api/admin';
-import { getImportStats } from '../src/api/import';
 import { getUserPublicProfile } from '../src/api/users';
 
 const listedUser: api.AdminUser = {
@@ -52,7 +50,6 @@ const overview: api.OverviewStats = {
   },
   totalCoffeeShops: 12, totalCheckIns: 100, pendingModerationShops: 3, pendingModerationCheckIns: 2,
   newCoffeeShopsToday: 1, newCheckInsToday: 4,
-  import: { pending: 0, published: 0, rejected: 0, skipped: 0, inFeed: 0 },
   shopsAvailable: true, moderationAvailable: true,
 };
 let dom: JSDOM;
@@ -105,7 +102,6 @@ beforeEach(() => {
     topModerators30Days: [{ moderatorUserId: 'moderator-id', total: 5, approved: 4, rejected: 1 }],
   } } as never);
   jest.mocked(getUserPublicProfile).mockResolvedValue({ data: { userName: 'Test Moderator' } } as never);
-  jest.mocked(getImportStats).mockResolvedValue({ data: { pending: 0, pendingDuplicates: 0 } } as never);
   jest.mocked(api.getUserSessions).mockResolvedValue({ data: [{
     id: 'session-id', deviceName: 'Test Browser', isRevoked: false,
     expiryDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
@@ -169,6 +165,8 @@ test.each(['Moderator', 'Admin'])('%s can navigate to the complete dashboard and
   for (const title of ['Активность по дням', 'Регистрация и возвращаемость', 'Рейтинги, охват и топ кофеен', 'Загрузки приложения', 'Работа модераторов']) {
     await expandDetail(title);
   }
+  expect(document.querySelector('main a[href="/published-shops/new"]') !== null).toBe(role === 'Admin');
+  expect(document.querySelector('nav a[href="/import"]')).toBeNull();
   expect(document.querySelector('main a[href="/published-shops"]') !== null).toBe(role === 'Admin');
   expect(document.querySelector('main a[href="/published-shops/shop-id"]') !== null).toBe(role === 'Admin');
   for (const text of ['Аудитория', 'Динамика', 'Требуют модерации', 'Средний рейтинг', 'Test Coffee', 'Всего загрузок: 100', 'Test Moderator',

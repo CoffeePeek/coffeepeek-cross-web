@@ -7,24 +7,15 @@ jest.mock('../src/api/core/apiConfig', () => ({
 jest.mock('../src/api/auth', () => ({ logout: jest.fn().mockResolvedValue(undefined) }));
 
 import { act, createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot, type Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
-import type { ImportCandidate } from '../src/api/import';
-import { DossierMap } from '../src/components/import/DossierMap';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { UserProvider, useUser } from '../src/contexts/UserContext';
 import { TokenManager, LOGGED_OUT_KEY } from '../src/api/core/interceptors';
 import {
-  emptyEnrichment,
-  loadImportEnrichment,
-  saveImportEnrichment,
-} from '../src/utils/linkImportEnrichment';
-import {
   safeHrefUrl,
   safeHttpUrl,
   safeInternalRedirect,
-  safeYandexEmbedUrl,
 } from '../src/utils/safeUrl';
 
 const makeJwt = (roles: string[], expOffsetSeconds = 3600) => {
@@ -36,24 +27,6 @@ const makeJwt = (roles: string[], expOffsetSeconds = 3600) => {
   };
   return `e30.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
 };
-
-const makeCandidate = (overrides: Partial<ImportCandidate> = {}): ImportCandidate => ({
-  id: 'cand-1',
-  source: 'Osm',
-  externalId: 'node-1',
-  importedFromFile: false,
-  signals: [],
-  queueStatus: 'Pending',
-  tagSlugs: [],
-  research: {
-    instagram: '',
-    googleMaps: '',
-    yandexMaps: '',
-    yandexImages: '',
-    osmHistory: '',
-  },
-  ...overrides,
-});
 
 describe('safeUrl helpers', () => {
   test('safeHttpUrl accepts http(s) and rejects unsafe protocols, credentials, and control chars', () => {
@@ -82,15 +55,6 @@ describe('safeUrl helpers', () => {
     expect(safeHrefUrl('javascript:void(0)')).toBeUndefined();
   });
 
-  test('safeYandexEmbedUrl allows only HTTPS Yandex hosts', () => {
-    expect(safeYandexEmbedUrl('https://yandex.by/map-widget/v1/?ll=27.56,53.9')).toBe(
-      'https://yandex.by/map-widget/v1/?ll=27.56,53.9'
-    );
-    expect(safeYandexEmbedUrl('http://yandex.by/map-widget/v1/?ll=27.56,53.9')).toBeUndefined();
-    expect(safeYandexEmbedUrl('https://evil-yandex.ru/map-widget/v1/')).toBeUndefined();
-    expect(safeYandexEmbedUrl('https://yandex.ru.attacker.com/widget')).toBeUndefined();
-  });
-
   test('safeInternalRedirect permits safe router paths and blocks open redirects or auth loops', () => {
     expect(safeInternalRedirect('/shops?page=2')).toBe('/shops?page=2');
     expect(safeInternalRedirect('//evil.example')).toBe('/dashboard');
@@ -98,39 +62,6 @@ describe('safeUrl helpers', () => {
     expect(safeInternalRedirect('https://evil.example')).toBe('/dashboard');
     expect(safeInternalRedirect('/login?next=/dashboard')).toBe('/dashboard');
     expect(safeInternalRedirect('/logout')).toBe('/dashboard');
-  });
-});
-
-describe('DossierMap iframe hardening', () => {
-  test('renders sandboxed iframe with no-referrer for valid coordinates', () => {
-    const html = renderToStaticMarkup(
-      createElement(DossierMap, {
-        candidate: makeCandidate({ latitude: 53.9, longitude: 27.56 }),
-      })
-    );
-    expect(html).toContain('<iframe');
-    expect(html).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"');
-    expect(html).toContain('referrerPolicy="no-referrer"');
-    expect(html).toContain('https://yandex.ru/map-widget/v1/');
-  });
-
-  test('omits iframe when candidate has malicious embed URL and no coordinates', () => {
-    const html = renderToStaticMarkup(
-      createElement(DossierMap, {
-        candidate: makeCandidate({
-          research: {
-            instagram: '',
-            googleMaps: '',
-            yandexMaps: 'https://evil.example/maps',
-            yandexEmbed: 'https://evil.example/widget',
-            yandexImages: '',
-            osmHistory: '',
-          },
-        }),
-      })
-    );
-    expect(html).not.toContain('<iframe');
-    expect(html).toContain('Нет координат для карты');
   });
 });
 
@@ -246,34 +177,4 @@ describe('JSDOM security behaviors', () => {
     }
   });
 
-  test('linkImportEnrichment bounds cache to 80 entries and evicts oldest half on QuotaExceededError', () => {
-    const enrichment = emptyEnrichment();
-    for (let i = 0; i < 85; i++) {
-      saveImportEnrichment(`key-${i}`, enrichment, ['specialty'], `https://example.com/${i}`);
-    }
-    expect(loadImportEnrichment('key-0')).toBeUndefined();
-    expect(loadImportEnrichment('key-84')?.tagSlugs).toEqual(['specialty']);
-    const rawIndex = dom.window.localStorage.getItem('coffeepeek-import-enrichment-v2:__index');
-    expect(JSON.parse(rawIndex!)).toHaveLength(80);
-
-    // Simulate QuotaExceededError on first write of the new payload, succeeding on retry after eviction.
-    const proto = Object.getPrototypeOf(dom.window.localStorage);
-    const originalSetItem = proto.setItem;
-    let firstPayloadWrite = true;
-    proto.setItem = function (key: string, value: string) {
-      if (firstPayloadWrite && key === 'coffeepeek-import-enrichment-v2:quota-key') {
-        firstPayloadWrite = false;
-        throw new Error('QuotaExceededError');
-      }
-      return originalSetItem.call(this, key, value);
-    };
-    try {
-      expect(() =>
-        saveImportEnrichment('quota-key', enrichment, ['roastery'], 'https://example.com/quota')
-      ).not.toThrow();
-      expect(loadImportEnrichment('quota-key')?.tagSlugs).toEqual(['roastery']);
-    } finally {
-      proto.setItem = originalSetItem;
-    }
-  });
 });
