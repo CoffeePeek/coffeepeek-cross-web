@@ -33,6 +33,7 @@ import { BusinessOwnerPanel } from '../components/ownership/BusinessOwnerPanel';
 import { PhotoOrderEditor } from '../components/PhotoOrderEditor';
 import { PriceRangePicker } from '../components/PriceRangePicker';
 import { ScheduleEditor, getDefaultSchedules } from '../components/moderation/ScheduleEditor';
+import { AdminCoffeeShelfEditor } from '../components/moderation/AdminCoffeeShelfEditor';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
 import {
   COFFEE_SHOP_STATUS_LABELS,
@@ -79,10 +80,10 @@ const schema = z.object({
 });
 
 type FormData = z.infer<typeof schema>;
-type EditorTab = 'card' | 'photos' | 'menu' | 'management';
+type EditorTab = 'card' | 'photos' | 'menu' | 'shelf' | 'management';
 const EDITOR_TABS: { key: EditorTab; label: string }[] = [
   { key: 'card', label: 'Карточка' }, { key: 'photos', label: 'Фото' },
-  { key: 'menu', label: 'Меню' }, { key: 'management', label: 'Управление' },
+  { key: 'menu', label: 'Меню' }, { key: 'shelf', label: 'Полка зерна' }, { key: 'management', label: 'Управление' },
 ];
 
 function EditorSection({ title, children }: {
@@ -575,6 +576,9 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
               }} />
           </Card>}
         </div>
+      </section>
+      <section id={panelId('shelf')} role="tabpanel" aria-labelledby={tabId('shelf')} hidden={activeTab !== 'shelf'}>
+        <AdminCoffeeShelfEditor key={id} shopId={id} active={activeTab === 'shelf'} />
       </section>
       <section id={panelId('management')} role="tabpanel" aria-labelledby={tabId('management')} hidden={activeTab !== 'management'}>
         <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
