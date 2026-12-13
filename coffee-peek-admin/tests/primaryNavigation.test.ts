@@ -1,8 +1,7 @@
 jest.mock('../src/contexts/UserContext', () => ({ useUser: jest.fn() }));
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ isDark: false, toggleTheme: jest.fn() }) }));
-jest.mock('../src/api/import', () => ({ getImportStats: jest.fn() }));
 jest.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: { pending: 120, pendingDuplicates: 0 } }),
+  useQuery: () => ({ data: { pending: 120 } }),
 }));
 
 import { createElement, type ReactElement } from 'react';
@@ -97,7 +96,7 @@ test('queue badges show compact counts while preserving the full accessible coun
 test('admin sidebar keeps the five frequent destinations alongside the remaining tools', () => {
   const nav = sidebar();
   for (const path of [...primaryPaths, '/shop-change-requests', '/roasters', '/check-in-reports', '/shop-reports',
-    '/coffees', '/editorial-collections', '/catalogs', '/ownership-claims', '/import']) {
+    '/coffees', '/editorial-collections', '/catalogs', '/ownership-claims', '/coffee-import']) {
     expect(nav.querySelector(`nav a[href="${path}"]`)).not.toBeNull();
   }
 });

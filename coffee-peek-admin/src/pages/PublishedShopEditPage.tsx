@@ -15,6 +15,7 @@ import {
   getPublishedShopById,
   getModerationShopById,
   updatePublishedShop,
+  createPublishedShop,
   reorderPublishedShopPhotos,
   patchPublishedShopFocus,
   assignShopTags,
@@ -42,8 +43,8 @@ import {
 } from '../constants/coffeeShopStatus';
 import { parsePriceRange } from '../constants/priceRange';
 import { COFFEE_WAVE_FORM_VALUES, COFFEE_WAVE_OPTIONS, coffeeWaveFromSelect } from '../constants/coffeeWave';
-import { CATALOG_TAG_OPTIONS, catalogTagLabel, CoffeeFocus } from '../constants/catalogIngest';
-import { CatalogTagChips, CoffeeFocusPicker, FocusBadge } from '../components/import/catalogControls';
+import { CATALOG_TAG_OPTIONS, catalogTagLabel, CoffeeFocus } from '../constants/shopCatalog';
+import { CatalogTagChips, CoffeeFocusPicker, FocusBadge } from '../components/shops/catalogControls';
 import { MenuEditor } from '../components/menu/MenuEditor';
 import { ShopSubmissionInfo } from '../components/ShopSubmissionInfo';
 import { PhotoGallery } from '../components/moderation/PhotoGallery';
@@ -79,6 +80,19 @@ const schema = z.object({
   ...publishedContactShape,
 });
 
+const createSchema = schema.extend({
+  name: z.string().trim().min(1, 'Введите название').max(100, 'До 100 символов'),
+  description: z.string().max(500, 'До 500 символов').optional(),
+  phoneNumber: publishedContactShape.phoneNumber.refine(value => !value || value.length <= 20, 'До 20 символов'),
+  email: publishedContactShape.email.refine(value => !value || value.length <= 255, 'До 255 символов'),
+  instagramLink: publishedContactShape.instagramLink.refine(value => !value || value.length <= 255, 'До 255 символов'),
+  siteLink: publishedContactShape.siteLink.refine(value => !value || value.length <= 2048, 'До 2048 символов'),
+  cityId: z.string().trim().min(1, 'Выберите город').optional().refine(Boolean, 'Выберите город'),
+  address: z.string().trim().max(500, 'До 500 символов').optional().refine(Boolean, 'Введите адрес'),
+  latitude: latitudeField.refine(value => Boolean(value?.trim()), 'Укажите широту'),
+  longitude: longitudeField.refine(value => Boolean(value?.trim()), 'Укажите долготу'),
+});
+
 type FormData = z.infer<typeof schema>;
 type EditorTab = 'card' | 'photos' | 'menu' | 'shelf' | 'management';
 const EDITOR_TABS: { key: EditorTab; label: string }[] = [
@@ -95,7 +109,10 @@ function EditorSection({ title, children }: {
   </section>;
 }
 
-export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string }> = ({ id, submissionId }) => {
+export const CreateShopPage = () => <PublishedShopEditPage creating id="" />;
+
+export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string; creating?: boolean }> = ({ id, submissionId, creating = false }) => {
+  const [hidden, setHidden] = useState(true);
   const navigate = useNavigate();
   const { showToast } = useToast();
   const qc = useQueryClient();
@@ -107,8 +124,8 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
   const tabId = (tab: EditorTab) => `shop-editor-${id}-tab-${tab}`;
   const panelId = (tab: EditorTab) => `shop-editor-${id}-panel-${tab}`;
   useEffect(() => { setActiveTab('card'); setScheduleError(null); }, [id]);
-  const [focus, setFocus] = useState<CoffeeFocus | undefined>();
-  const [tagSelection, setTagSelection] = useState<{ shopId: string; slugs: string[] } | null>(null);
+  const [focus, setFocus] = useState<CoffeeFocus | undefined>(creating ? 'coffee_bar' : undefined);
+  const [tagSelection, setTagSelection] = useState<{ shopId: string; slugs: string[] } | null>(creating ? { shopId: id, slugs: [] } : null);
   const [schedules, setSchedules] = useState<AdminShopSchedule[]>(getDefaultSchedules());
   const [equipmentIds, setEquipmentIds] = useState<string[]>([]);
   const [beanIds, setBeanIds] = useState<string[]>([]);
@@ -148,7 +165,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     staleTime: 5 * 60 * 1000,
   });
 
-  const shopTagsAvailable = shop?.tags !== undefined || shop?.tagSlugs !== undefined || shop?.tagIds !== undefined;
+  const shopTagsAvailable = creating || shop?.tags !== undefined || shop?.tagSlugs !== undefined || shop?.tagIds !== undefined;
   const selectedTagSlugs = tagSelection && tagSelection.shopId === id ? tagSelection.slugs : [];
   const tagsReady = Boolean(tagSelection && tagSelection.shopId === id) && !catalogTagsLoading && !catalogTagsError;
 
@@ -166,7 +183,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     setTagSelection({ shopId: shop.id, slugs: [...new Set(slugs)] });
   }, [shop, shopTagsAvailable, catalogTags, catalogTagsLoading, catalogTagsError, tagSelection?.shopId]);
 
-  const { data: catalogs, isLoading: catalogsLoading } = useCatalogs();
+  const { data: catalogs, isLoading: catalogsLoading, refetch: retryCatalogs, isFetching: catalogFetching } = useCatalogs();
 
   const {
     register,
@@ -177,7 +194,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     setFocus: focusField,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(creating ? createSchema : schema),
     defaultValues: { priceRange: 2, status: 'Active', isNew: false, coffeeWave: '' },
     shouldFocusError: false,
   });
@@ -221,8 +238,8 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
   const sendSchedules = schedulesTouched || hadSchedules;
 
   const saveMutation = useMutation({
-    mutationFn: (data: FormData) =>
-      updatePublishedShop(id!, {
+    mutationFn: (data: FormData) => {
+      const details = {
         name: data.name,
         description: data.description ?? null,
         coffeeWave: coffeeWaveFromSelect(data.coffeeWave),
@@ -249,8 +266,25 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
           roasterIds,
           brewMethodIds,
         },
-      }),
+      };
+      if (!creating) return updatePublishedShop(id, details);
+      const { cityId, address, latitude, longitude } = details.location;
+      if (!cityId || !address || latitude == null || longitude == null || !focus) throw new Error('Заполните адрес, координаты и тип');
+      const tagIds = selectedTagSlugs.map(slug => {
+        const tag = catalogTags.find(item => item.slug === slug);
+        if (!tag) throw new Error('Список тегов изменился. Проверьте выбранные теги.');
+        return tag.id;
+      });
+      return createPublishedShop({ ...details, location: { cityId, address, latitude, longitude }, focus, tagIds, isHidden: hidden });
+    },
     onSuccess: (response) => {
+      if (creating) {
+        qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
+        qc.invalidateQueries({ queryKey: ['admin', 'stats'] });
+        showToast(response.data.isHidden ? 'Кофейня создана и пока скрыта' : 'Кофейня опубликована', 'success');
+        navigate('/published-shops/' + encodeURIComponent(response.data.id), { replace: true });
+        return;
+      }
       if (sendSchedules) setHadSchedules(true);
       showToast('Кофейня обновлена', 'success');
       qc.setQueryData(['admin', 'published-shop', id], response.data);
@@ -358,7 +392,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
       showToast(`Максимум ${MAX_SHOP_TAGS} тегов`, 'error');
       return;
     }
-    if (id) setTagSelection({ shopId: id, slugs });
+    if (creating || id) setTagSelection({ shopId: id, slugs });
   };
 
   const tagOptions = useMemo(() => {
@@ -409,12 +443,13 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     ? <p id={`${fieldId(name)}-error`} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{errors[name]?.message}</p>
     : null;
   const fieldAccessibility = (name: keyof FormData) => ({
+    'aria-required': creating && ['name', 'address', 'cityId', 'latitude', 'longitude'].includes(name) || undefined,
     id: fieldId(name), 'aria-invalid': Boolean(errors[name]),
     'aria-describedby': errors[name] ? `${fieldId(name)}-error` : undefined,
   });
 
   if (isError && !shop) return <LoadError message="Не удалось загрузить кофейню." onRetry={() => void refetch()} retrying={isFetching} />;
-  if (isLoading || !shop) return <div className="mx-auto w-full max-w-[1400px] space-y-4" role="status" aria-label="Загрузка кофейни">
+  if (!creating && (isLoading || !shop)) return <div className="mx-auto w-full max-w-[1400px] space-y-4" role="status" aria-label="Загрузка кофейни">
     <div className="h-12 w-full animate-pulse rounded-lg bg-stone-100 dark:bg-white/5" />
     <div className="h-80 animate-pulse rounded-xl bg-stone-100 dark:bg-white/5" />
   </div>;
@@ -426,7 +461,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
           <Button variant="ghost" size="icon" onClick={() => navigate('/published-shops')} className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" aria-label="Назад к кофейням">
             <ArrowLeft className="h-4 w-4" aria-hidden />
           </Button>
-          <div className="min-w-0 flex-1">
+          {shop ? <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <h2 className="truncate font-display text-lg font-bold tracking-tight sm:text-xl" title={shop.name}>{shop.name}</h2>
               <span className="hidden shrink-0 sm:inline"><FocusBadge focus={shop.coffeeFocus} /></span>
@@ -434,24 +469,32 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
               {shop.status !== 'Active' && <span className="hidden sm:inline"><Badge variant={coffeeShopStatusBadgeVariant(shop.status)}>{COFFEE_SHOP_STATUS_LABELS[shop.status]}</Badge></span>}
             </div>
             <p className="mt-0.5 truncate text-xs text-text-muted">{shop.location?.address || 'Адрес не указан'}</p>
-          </div>
-          {activeTab === 'card' && <Button type="submit" form={formId} loading={isSubmitting || saveMutation.isPending} className="min-h-11 shrink-0 sm:min-h-9" aria-label="Сохранить карточку">
+          </div> : <h2 className="min-w-0 flex-1 font-display text-lg font-bold">Добавить кофейню</h2>}
+          {creating ? <Button type="submit" form={formId} loading={isSubmitting || saveMutation.isPending} className="min-h-11 shrink-0 sm:min-h-9">
+            {hidden ? 'Создать' : 'Опубликовать'}
+          </Button> : activeTab === 'card' && <Button type="submit" form={formId} loading={isSubmitting || saveMutation.isPending} className="min-h-11 shrink-0 sm:min-h-9" aria-label="Сохранить карточку">
             <span className="sm:hidden">Сохранить</span><span className="hidden sm:inline">Сохранить карточку</span>
           </Button>}
         </div>
-        <div ref={tabsRef} role="tablist" aria-label="Разделы кофейни" onKeyDown={activateTabFromKeyboard} className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin]">
+        {shop && <div ref={tabsRef} role="tablist" aria-label="Разделы кофейни" onKeyDown={activateTabFromKeyboard} className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin]">
           {EDITOR_TABS.map(tab => <button key={tab.key} id={tabId(tab.key)} type="button" role="tab" aria-label={tab.label} aria-selected={activeTab === tab.key}
             aria-controls={panelId(tab.key)} tabIndex={activeTab === tab.key ? 0 : -1} onClick={() => setActiveTab(tab.key)}
             className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-9 ${activeTab === tab.key ? 'bg-primary text-stone-950' : 'text-text-muted hover:bg-stone-100 dark:hover:bg-white/5'}`}>
             {tab.label}{tab.key === 'photos' && shop.photos.length > 0 && <span aria-hidden className="ml-1.5 text-xs tabular-nums">{shop.photos.length}</span>}
           </button>)}
-        </div>
+        </div>}
       </div>
 
-      <section id={panelId('card')} role="tabpanel" aria-labelledby={tabId('card')} hidden={activeTab !== 'card'}>
+      {creating && <Card className="p-4 text-sm">
+        <label className="flex items-center gap-2 font-semibold"><Input type="checkbox" checked={!hidden} onChange={event => setHidden(!event.target.checked)} />Сразу показать в приложении</label>
+        <p className="mt-2 text-text-muted">{hidden ? 'Пока кофейня скрыта. Опубликовать её можно во вкладке «Управление».' : 'После создания кофейня появится в каталоге.'} Фото, меню и полку можно добавить после создания.</p>
+      </Card>}
+      {creating && !catalogsLoading && !catalogs?.cities?.length && <LoadError message="Нет доступных городов. Для создания кофейни нужен город." onRetry={() => void retryCatalogs()} retrying={catalogFetching} />}
+      <section id={panelId('card')} role={creating ? undefined : 'tabpanel'} aria-labelledby={creating ? undefined : tabId('card')} hidden={activeTab !== 'card'}>
         <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="min-w-0 p-4 sm:p-5">
             <form id={formId} noValidate onSubmit={submitCard} className="space-y-4">
+              {creating && <p className="text-sm text-text-muted">Обязательны название, город, адрес, широта и долгота.</p>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <div className="sm:col-span-2">
                   <label htmlFor={fieldId('name')} className={fieldLabel}>Название</label>
@@ -462,15 +505,15 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
                   <NativeSelect key={catalogs ? 'ready' : 'loading'} {...register('cityId')} {...fieldAccessibility('cityId')}>
                     <option value="">Выберите город</option>
                     {(catalogs?.cities ?? []).map(city => <option key={city.id} value={city.id}>{city.name}</option>)}
-                  </NativeSelect>
+                  </NativeSelect>{fieldError('cityId')}
                 </div>
                 <div>
                   <label htmlFor={fieldId('address')} className={fieldLabel}>Адрес</label>
-                  <Input {...register('address')} {...fieldAccessibility('address')} placeholder="Улица и дом" />
+                  <Input {...register('address')} {...fieldAccessibility('address')} placeholder="Улица и дом" />{fieldError('address')}
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor={fieldId('description')} className={fieldLabel}>Описание</label>
-                  <Textarea {...register('description')} {...fieldAccessibility('description')} rows={3} className="min-h-20 resize-y" />
+                  <Textarea {...register('description')} {...fieldAccessibility('description')} rows={3} className="min-h-20 resize-y" />{fieldError('description')}
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor={fieldId('coffeeWave')} className={fieldLabel}>Кофейная волна</label>
@@ -486,6 +529,14 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
               </div>
 
               <div>
+                <EditorSection title="Координаты">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {([{ name: 'latitude', label: 'Широта', placeholder: '53.9' }, { name: 'longitude', label: 'Долгота', placeholder: '27.56' }] as const).map(field => <div key={field.name}>
+                      <label htmlFor={fieldId(field.name)} className={fieldLabel}>{field.label}</label>
+                      <Input {...register(field.name)} {...fieldAccessibility(field.name)} inputMode="decimal" placeholder={field.placeholder} />{fieldError(field.name)}
+                    </div>)}
+                  </div>
+                </EditorSection>
                 <EditorSection title="Контакты">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {([{ name: 'phoneNumber', label: 'Телефон', placeholder: '+375…' }, { name: 'email', label: 'Email' }, { name: 'siteLink', label: 'Сайт' }, { name: 'instagramLink', label: 'Instagram' }] as const).map(field => <div key={field.name}>
@@ -495,10 +546,11 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
                   </div>
                 </EditorSection>
                 <EditorSection title="Расписание">
-                  <div data-shop-schedule>
+                  {creating && <label className="mb-3 flex min-h-11 items-center gap-2 text-sm"><Input type="checkbox" checked={schedulesTouched} onChange={event => { setSchedulesTouched(event.target.checked); setScheduleError(null); }} />Указать часы работы</label>}
+                  {(!creating || schedulesTouched) && <div data-shop-schedule>
                     {scheduleError && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{scheduleError}</p>}
                     <ScheduleEditor compact value={schedules} onChange={next => { setSchedules(next); setSchedulesTouched(true); setScheduleError(null); }} />
-                  </div>
+                  </div>}
                 </EditorSection>
                 <EditorSection title="Оборудование и ассортимент">
                   {catalogsLoading ? <p role="status" className="text-sm text-text-muted">Загрузка справочников…</p> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -507,14 +559,6 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
                     <CatalogMultiSelect label="Обжарщики" items={(catalogs?.roasters ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={roasterIds} onChange={setRoasterIds} />
                     <CatalogMultiSelect label="Способы приготовления" items={(catalogs?.brewMethods ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={brewMethodIds} onChange={setBrewMethodIds} />
                   </div>}
-                </EditorSection>
-                <EditorSection title="Координаты">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {([{ name: 'latitude', label: 'Широта', placeholder: '53.9' }, { name: 'longitude', label: 'Долгота', placeholder: '27.56' }] as const).map(field => <div key={field.name}>
-                      <label htmlFor={fieldId(field.name)} className={fieldLabel}>{field.label}</label>
-                      <Input {...register(field.name)} {...fieldAccessibility(field.name)} inputMode="decimal" placeholder={field.placeholder} />{fieldError(field.name)}
-                    </div>)}
-                  </div>
                 </EditorSection>
                 <EditorSection title="Публикация">
                   <div className="flex flex-wrap items-end gap-3">
@@ -533,20 +577,21 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
             <Card className="p-4 sm:p-5">
               <h3 className="mb-3 text-sm font-semibold">Тип заведения</h3>
               <CoffeeFocusPicker compact value={focus} onChange={handleFocusChange} />
-              <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" disabled={!focus} loading={focusMutation.isPending} onClick={() => focus && focusMutation.mutate(focus)}>Сохранить тип</Button>
+              {!creating && <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" disabled={!focus} loading={focusMutation.isPending} onClick={() => focus && focusMutation.mutate(focus)}>Сохранить тип</Button>}
             </Card>
             <Card className="px-4 sm:px-5">
               <EditorSection title="Теги">
                 {catalogTagsLoading ? <p role="status" className="mb-3 text-xs text-text-muted">Загрузка тегов…</p> : catalogTagsError || !shopTagsAvailable ? <p role="alert" className="mb-3 text-xs text-red-600 dark:text-red-400">Не удалось загрузить назначенные теги. Сохранение недоступно.</p> : null}
-                <CatalogTagChips value={selectedTagSlugs} onChange={handleTagChange} options={tagOptions} disabled={!tagsReady || tagsMutation.isPending} />
+                <CatalogTagChips value={selectedTagSlugs} onChange={handleTagChange} options={tagOptions} disabled={!tagsReady || !catalogTags.length || tagsMutation.isPending} />
                 <p className="mt-3 text-xs text-text-muted">Можно выбрать до {MAX_SHOP_TAGS} тегов.</p>
-                <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" loading={tagsMutation.isPending} disabled={!tagsReady || catalogTags.length === 0} onClick={() => tagsMutation.mutate(selectedTagSlugs)}>Сохранить теги</Button>
+                {!creating && <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" loading={tagsMutation.isPending} disabled={!tagsReady || catalogTags.length === 0} onClick={() => tagsMutation.mutate(selectedTagSlugs)}>Сохранить теги</Button>}
               </EditorSection>
             </Card>
           </div>
         </div>
       </section>
 
+      {shop && <>
       <section id={panelId('photos')} role="tabpanel" aria-labelledby={tabId('photos')} hidden={activeTab !== 'photos'}>
         <PhotoOrderEditor photos={shop.photos} isSaving={photoOrderMutation.isPending} isUploading={photoAddMutation.isPending} isDeleting={photoDeleteMutation.isPending}
           onSave={photoIds => photoOrderMutation.mutateAsync(photoIds)} onAddFiles={files => photoAddMutation.mutateAsync(files)} onDelete={photoIds => photoDeleteMutation.mutateAsync(photoIds)} />
@@ -602,6 +647,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
           <BusinessOwnerPanel key={id} businessType="CoffeeShop" businessId={id} currentOwnerUserId={shop.ownerUserId} />
         </div>
       </section>
+      </>}
       <ConfirmDialog isOpen={confirmAction === 'hide'} title="Скрыть кофейню?" message="Кофейня пропадёт из поиска и с карты приложения, пока её снова не покажут."
         confirmLabel="Скрыть" variant="danger" onConfirm={async () => { await visibilityMutation.mutateAsync(true).catch(() => undefined); setConfirmAction(null); }} onCancel={() => setConfirmAction(null)} />
     </div>

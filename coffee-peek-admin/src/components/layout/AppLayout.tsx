@@ -25,7 +25,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/shop-reports': 'Ошибки в данных',
   '/roasters': 'Заявки на обжарщиков',
   '/published-shops': 'Кофейни',
-  '/import': 'Импорт кофеен',
   '/coffee-zones': 'Кофейные зоны',
   '/editorial-collections': 'Подборки CoffeePeek',
   '/catalogs': 'Справочники',
@@ -94,14 +93,7 @@ export const AppLayout: React.FC = () => {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [closeMobileMenu, isDesktop, mobileOpen]);
 
-  const isImportWorkspace =
-    pathname === '/import' ||
-    (pathname.startsWith('/import/') && !pathname.startsWith('/import/duplicates'));
-
-  const title = isImportWorkspace
-    ? ''
-    : Object.entries(ROUTE_TITLES).find(([path]) => pathname.startsWith(path))?.[1] ??
-      'CoffeePeek Admin';
+  const title = Object.entries(ROUTE_TITLES).find(([path]) => pathname.startsWith(path))?.[1] ?? 'CoffeePeek Admin';
 
   const handleMenuClick = () => {
     if (isDesktop) {
@@ -138,16 +130,9 @@ export const AppLayout: React.FC = () => {
           title={title}
           onToggleSidebar={handleMenuClick}
           sidebarExpanded={isDesktop ? !collapsed : mobileOpen}
-          hideBorder={isImportWorkspace}
           moderationBadges={moderationBadges}
         />
-        <main
-          className={
-            isImportWorkspace
-              ? 'relative flex-1 min-h-0 overflow-hidden p-0 flex flex-col'
-              : 'relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]'
-          }
-        >
+        <main className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <ErrorBoundary resetKey={pathname}>
             <Suspense
               fallback={

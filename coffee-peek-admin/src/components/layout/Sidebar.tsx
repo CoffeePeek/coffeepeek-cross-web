@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import {
   AppWindow, BookOpen, ChevronDown, ChevronLeft, CircleGauge, Coffee,
   Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Upload, UserRound, Users, X,
 } from 'lucide-react';
-import { getImportStats } from '../../api/import';
 import { useUser } from '../../contexts/UserContext';
 import { cn } from '../../lib/utils';
 import LogoMark from '../LogoMark';
@@ -56,9 +54,6 @@ const NAV_SECTIONS: NavSection[] = [
     { path: '/shop-tags', label: 'Теги кофеен', icon: Tags, adminOnly: true },
     { path: '/roaster-tags', label: 'Теги обжарщиков', icon: Tags, moderatorOnly: true },
     { path: '/coffee-filter-values', label: 'Характеристики кофе', icon: Tags, moderatorOnly: true },
-  ] },
-  { id: 'import', label: 'Импорт', collapsible: true, items: [
-    { path: '/import', label: 'Импорт кофеен', icon: Upload, moderatorOnly: true },
     { path: '/coffee-import', label: 'Импорт кофе', icon: Upload, moderatorOnly: true },
   ] },
   { id: 'people', label: 'Пользователи и доступ', collapsible: true, items: [
@@ -76,17 +71,6 @@ const NAV_SECTIONS: NavSection[] = [
 ];
 
 const pathActive = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
-
-function useNavBadges(isModerator: boolean, moderation: Record<string, number>): Record<string, number> {
-  const importStats = useQuery({
-    queryKey: ['admin', 'import', 'stats'],
-    queryFn: () => getImportStats().then((r) => r.data),
-    enabled: isModerator,
-    refetchInterval: 60_000,
-  });
-  const importCount = importStats.data ? importStats.data.pending + importStats.data.pendingDuplicates : 0;
-  return { ...moderation, '/import': importCount };
-}
 
 const CountBadge = ({ count }: { count: number }) => (
   <span className="ml-auto inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold tabular-nums text-white">
@@ -126,7 +110,7 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
   const [openSection, setOpenSection] = useState<string | null>('moderation');
   const showLabels = !collapsed || mobileOpen;
   const roles = useMemo(() => ({ isAdmin, isModerator, isOwner }), [isAdmin, isModerator, isOwner]);
-  const badges = useNavBadges(isModerator, moderationBadges);
+  const badges = moderationBadges;
   const visibleSections = useMemo(
     () => NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => canSee(item, roles)) }))
       .filter((section) => section.items.length),

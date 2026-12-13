@@ -25,7 +25,6 @@ export interface PublishedShopListFilters extends CommonShopListFilters {
   favoritesOnly?: boolean;
   visitedOnly?: boolean;
   isHidden?: boolean;
-  importedFromFile?: boolean;
 }
 
 export const publishedShopSortKeys = ['name', 'coffeeFocus', 'dataCompletenessScore', 'status', 'createdAtUtc', 'rating', 'distance'] as const;

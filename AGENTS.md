@@ -5,7 +5,7 @@
 This repository contains two independent React 19, TypeScript, and Vite apps:
 
 - `coffee-peek/`: public customer-facing website, informational landing/business/legal pages, read-only public coffee shop/check-in/profile viewers, and Vercel SSR functions (`api/`).
-- `coffee-peek-admin/`: administration interface (`src/`) plus companion `browser-extension/` (built via `npm run extension:build`); backend contracts live in `docs/BACKEND-API-SPEC.md` within this app.
+- `coffee-peek-admin/`: administration interface (`src/`); backend contracts live in `docs/BACKEND-API-SPEC.md` within this app.
 
 Each app organizes `src/` into `pages/`, `routes/`, `components/`, `api/`, `hooks/`, `contexts/`, and `utils/`. Static assets live in each app’s `public/`; the customer app also has `src/assets/`. Customer UI guidance lives in `coffee-peek/DESIGN-SYSTEM.md` and `src/design-system/`. Keep changes scoped to the relevant app.
 
@@ -14,8 +14,8 @@ Each app organizes `src/` into `pages/`, `routes/`, `components/`, `api/`, `hook
 Run commands inside `coffee-peek/` or `coffee-peek-admin/`; there is no root npm package.
 
 - `npm ci`: install dependencies from the app’s committed lockfile.
-- `npm run dev`: start Vite on port 5173 (customer) or 5174 (admin, also builds the browser extension via `predev`).
-- `npm run build`: create the production bundle in `dist/` (admin also runs `tsc` and `extension:build`; customer also prerenders static HTML routes via `scripts/prerender-home.mjs`).
+- `npm run dev`: start Vite on port 5173 (customer) or 5174 (admin).
+- `npm run build`: create the production bundle in `dist/` (admin also runs `tsc`; customer also prerenders static HTML routes via `scripts/prerender-home.mjs`).
 - `npm run preview`: serve the production build locally.
 - `npm run typecheck`: run `tsc --noEmit` across `tsconfig.app.json`, `tsconfig.test.json`, and (`coffee-peek` only) `tsconfig.node.json`.
 - `npm run design:check`: (`coffee-peek` only) verify `src/design-system/tokens.json` matches TypeScript tokens.
