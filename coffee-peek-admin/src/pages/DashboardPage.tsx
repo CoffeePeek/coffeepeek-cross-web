@@ -27,7 +27,6 @@ export const DashboardPage = () => {
       { to: '/shops', label: 'Заявки на кофейни', detail: 'Проверить новые кофейни' },
       { to: '/check-ins', label: 'Проверка чекинов', detail: 'Принять решение по публикациям' },
       { to: '/shop-change-requests', label: 'Правки кофеен', detail: 'Рассмотреть изменения данных' },
-      { to: '/import', label: 'Импорт кофеен', detail: 'Разобрать очередь импорта' },
     ] : []),
     ...(isOwner ? [
       { to: '/my-shops', label: 'Мои кофейни', detail: 'Открыть и обновить свои кофейни' },
@@ -46,7 +45,7 @@ export const DashboardPage = () => {
             Выберите раздел для работы.
           </p>
         </div>}
-        {isModerator && <Button asChild size="sm" variant="secondary"><Link to="/import">Открыть импорт<ArrowRight className="h-3.5 w-3.5" /></Link></Button>}
+        {isAdmin && <Button asChild size="sm" variant="secondary"><Link to="/published-shops/new">Добавить кофейню<ArrowRight className="h-3.5 w-3.5" /></Link></Button>}
       </div>
 
       {isModerator && isError && (

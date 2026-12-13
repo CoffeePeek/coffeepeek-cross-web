@@ -23,7 +23,6 @@ export const shopListFilterSchema = z.object({
   isNew: booleanChoice,
   hasPhotos: booleanChoice,
   isHidden: booleanChoice,
-  importedFromFile: booleanChoice,
   minCompleteness: optionalNumber(0, 100, 'Введите целое число от 0 до 100.', true),
   minRating: optionalNumber(0, 5, 'Введите рейтинг от 0 до 5.'),
   latitude: optionalNumber(-90, 90, 'Введите широту от −90 до 90.'),
@@ -44,13 +43,13 @@ export type ShopListFilterMode = 'published' | 'moderation';
 
 export const emptyShopListFilters: ShopListFilterValues = {
   cityId: '', type: '', coffeeWave: '', status: '', priceRange: '', equipmentIds: [], beanIds: [], roasterIds: [], brewMethodIds: [], tagIds: [],
-  isOpen: '', isNew: '', hasPhotos: '', isHidden: '', importedFromFile: '', minCompleteness: '', minRating: '',
+  isOpen: '', isNew: '', hasPhotos: '', isHidden: '', minCompleteness: '', minRating: '',
   latitude: '', longitude: '', radiusKm: '', favoritesOnly: false, visitedOnly: false,
 };
 
 export function filtersForMode(value: ShopListFilterValues, mode: ShopListFilterMode): ShopListFilterValues {
   return mode === 'published' ? value : {
-    ...value, status: '', tagIds: [], minRating: '', isHidden: '', importedFromFile: '', favoritesOnly: false, visitedOnly: false,
+    ...value, status: '', tagIds: [], minRating: '', isHidden: '', favoritesOnly: false, visitedOnly: false,
   };
 }
 

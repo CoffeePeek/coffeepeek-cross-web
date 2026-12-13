@@ -13,8 +13,7 @@ The customer application uses public slugs and inline canonical addresses. Admin
 ## Repository Structure
 
 - `coffee-peek/` — public website, informational landing/business/legal pages, read-only public shop/check-in/profile viewers, static prerendered pages (`scripts/prerender-home.mjs`), and Vercel Edge/SSR functions (`api/`).
-- `coffee-peek-admin/` — staff and owner administration interface, moderation workflows, analytics, and import tools.
-- `coffee-peek-admin/browser-extension/` — companion Chrome/Chromium browser extension for link import enrichment (`npm run extension:build`).
+- `coffee-peek-admin/` — staff and owner administration interface, moderation workflows, analytics, and manual café creation.
 
 ## Environment Setup
 
@@ -45,10 +44,10 @@ Run inside `coffee-peek/`:
 
 Run inside `coffee-peek-admin/`:
 
-- `npm run dev` — build the browser extension and start Vite dev server on port `5174`.
+- `npm run dev` — start Vite dev server on port `5174`.
 - `npm run typecheck` — check `tsconfig.app.json` and `tsconfig.test.json`.
 - `npm test` — run Jest unit/integration tests (`tests/*.test.ts`).
-- `npm run build` — run TypeScript check, build browser extension, and create Vite production bundle.
+- `npm run build` — run TypeScript check and create Vite production bundle.
 
 ## CI
 

@@ -1,10 +1,10 @@
-jest.mock('../src/api/core/httpClient', () => ({ httpClient: { get: jest.fn() } }));
+jest.mock('../src/api/core/httpClient', () => ({ httpClient: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('../src/api/core/apiConfig', () => ({ API_ENDPOINTS: {
   ADMIN: { SHOPS: '/api/admin/shops' }, MODERATION: { SHOPS: '/api/ModerationShops' },
 } }));
 
 import { httpClient } from '../src/api/core/httpClient';
-import { getModerationShops, getPublishedShops } from '../src/api/admin';
+import { createPublishedShop, getModerationShops, getPublishedShops } from '../src/api/admin';
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -39,4 +39,25 @@ test('moderation list forwards global sorting and catalogs, keeping filtered tot
   expect(result.data).toMatchObject({ totalCount: 32, totalPages: 3, page: 2, pageSize: 15 });
   expect(result.data.items.map(shop => shop.id)).toEqual(['z', 'a']);
   expect(result.data.items[0].createdAtUtc).toBe('2026-12-01T10:00:00Z');
+});
+
+const creation = {
+  name: 'Парк', priceRange: 2, focus: 'coffee_bar' as const, isHidden: true, tagIds: ['tag'],
+  location: { cityId: 'city', address: 'Парковая 10', latitude: 0, longitude: 0 },
+};
+
+test('manual creation sends one admin request without template hours or edit-only keys', async () => {
+  jest.mocked(httpClient.post).mockResolvedValueOnce({ data: { id: 'created', isHidden: true } } as never);
+  const { data } = await createPublishedShop(creation);
+  expect(data).toMatchObject({ id: 'created', isHidden: true });
+  expect(httpClient.post).toHaveBeenCalledTimes(1);
+  expect(httpClient.post).toHaveBeenCalledWith('/api/admin/shops', {
+    name: 'Парк', type: 2, priceRange: 'Moderate', isHidden: true, tagIds: ['tag'], location: creation.location,
+  });
+});
+
+test('missing ID never opens an empty edit route or retries creation', async () => {
+  jest.mocked(httpClient.post).mockResolvedValueOnce({ data: {} } as never);
+  await expect(createPublishedShop(creation)).rejects.toThrow('ID');
+  expect(httpClient.post).toHaveBeenCalledTimes(1);
 });
