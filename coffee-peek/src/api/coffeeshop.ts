@@ -315,7 +315,45 @@ export interface Roaster {
   coverPhoto?: ShortPhotoMetadataDto | null;
 }
 
+export interface RoasterShelfBagImage {
+  presentation: 'cutout' | 'card';
+  cutoutUrl?: string | null;
+  fallbackUrl?: string | null;
+  aspectRatio?: number | null;
+}
+
+export interface RoasterShelfBag {
+  id: string;
+  slug: string;
+  name: string;
+  image: RoasterShelfBagImage;
+  subtitle?: string | null;
+  minPrice?: number | null;
+  currency?: string | null;
+  weightGrams?: number | null;
+}
+
+export interface RoasterCoffeeShelfWindow {
+  items: RoasterShelfBag[];
+  previewItems: RoasterShelfBag[];
+  totalAvailableCount: number;
+  hasMore: boolean;
+  shelfVersion: string;
+}
+
+export interface RoasterCoffeeShelf extends RoasterCoffeeShelfWindow {
+  initialLimit: number;
+  pageSize: number;
+  updatedAtUtc?: string | null;
+}
+
+export interface RoasterCoffeeShelfPage extends RoasterCoffeeShelfWindow {
+  offset: number;
+  limit: number;
+}
+
 export interface RoasterDetails {
+  coffeeShelf?: RoasterCoffeeShelf | null;
   coffeeShopsCount?: number | string | null;
   coffeeProductsCount?: number | string | null;
   tags?: { slug: string; name: string }[];
@@ -690,8 +728,18 @@ export async function getRoasters(): Promise<ApiResponse<Roaster[]>> {
 export async function getRoasterBySlug(slug: string, signal?: AbortSignal): Promise<ApiResponse<RoasterDetails>> {
   return httpClient.get<RoasterDetails>(API_ENDPOINTS.ROASTERS.BY_SLUG(slug), {
     requiresAuth: false,
+    cache: 'no-store',
     signal,
   });
+}
+
+export async function getRoasterCoffeeShelfPage(slug: string, offset: number, shelfVersion: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ offset: String(offset), limit: '18', shelfVersion });
+  return (await httpClient.get<RoasterCoffeeShelfPage>(`${API_ENDPOINTS.ROASTERS.BY_SLUG(slug)}/coffees?${params}`, {
+    requiresAuth: false,
+    cache: 'no-store',
+    signal,
+  })).data;
 }
 
 /**

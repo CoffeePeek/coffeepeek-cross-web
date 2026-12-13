@@ -1,7 +1,7 @@
 import React from 'react';
 import type { DetailedCoffeeShop } from '../../api/coffeeshop';
 import { useToast } from '../../contexts/ToastContext';
-import { instagramHandle, instagramUrl } from '../../utils/shopUtils';
+import { instagramHandle, instagramUrl, webHref } from '../../utils/shopUtils';
 import { AppIcon } from '../icons';
 import { captureAnalyticsEvent } from '../../lib/analytics';
 import { useFeatureExposure } from '../../hooks/useFeatureExposure';
@@ -32,15 +32,6 @@ export interface ContactLinksCardProps {
 }
 
 type ContactLink = { href: string; label: string; icon: string; action: 'website' | 'instagram' | 'email'; external?: boolean };
-
-function webHref(value: string | null | undefined): string | null {
-  const raw = value?.trim();
-  if (!raw || /[\u0000-\u0020\u007f]/.test(raw)) return null;
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw.replace(/^\/\//, '')}`);
-    return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname && !url.username && !url.password ? url.href : null;
-  } catch { return null; }
-}
 
 async function copyText(text: string): Promise<boolean> {
   try {
