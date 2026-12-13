@@ -18,6 +18,7 @@ const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
 const PicksPage = lazyWithRetry(() => import('../pages/PicksPage'));
 const PickDetailPage = lazyWithRetry(() => import('../pages/PickDetailPage'));
 const DiscoverySearchPage = lazyWithRetry(() => import('../pages/DiscoverySearchPage'));
+const CoffeeDetailPage = lazyWithRetry(() => import('../pages/CoffeeDetailPage'));
 const RoasterDetailPage = lazyWithRetry(() => import('../pages/RoasterDetailPage'));
 const MapExplorePage = lazyWithRetry(() => import('../pages/MapExplorePage'));
 const CoffeeShopPage = lazyWithRetry(() => import('../pages/CoffeeShopPage'));
@@ -67,6 +68,7 @@ export const AppRoutes: React.FC = () => {
       })}
       <Route path="/roasters" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="roasters" /></AuthenticatedLayout>} />
       <Route path="/roasters/:roasterId" element={<AuthenticatedLayout><PublicAddressPage kind="roasters" param="roasterId"><RoasterDetailPage /></PublicAddressPage></AuthenticatedLayout>} />
+      <Route path="/coffees/:slug" element={<AuthenticatedLayout><CoffeeDetailPage key={pathname} /></AuthenticatedLayout>} />
       <Route path="/map" element={<AuthenticatedLayout><MapExplorePage /></AuthenticatedLayout>} />
       <Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
       <Route path="/shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />

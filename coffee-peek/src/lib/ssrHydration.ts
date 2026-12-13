@@ -16,7 +16,7 @@ interface SsrCheckInPayload<T = unknown> {
 }
 
 interface SsrPagePayload<T = unknown> {
-  kind: 'picks' | 'pick' | 'roasters-list' | 'shops-list';
+  kind: 'picks' | 'pick' | 'coffee' | 'roasters-list' | 'shops-list';
   key?: string;
   data: T;
 }
