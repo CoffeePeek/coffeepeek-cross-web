@@ -559,11 +559,16 @@ function renderRoasterDetails(roaster) {
     const path = entityPath({ address: shop.address ?? shop.publicAddress }, 'coffee-shops');
     return path ? [`<li><a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(shop.name)}</a></li>`] : [];
   });
+  const bags = (roaster.coffeeShelf?.items ?? []).slice(0, 9).flatMap(bag => {
+    if (typeof bag?.slug !== 'string' || !bag.slug || !bag.name) return [];
+    return [`<li><a href="/coffees/${encodeURIComponent(bag.slug)}">${escapeHtml(bag.name)}</a></li>`];
+  });
   return `<article>
     <nav aria-label="Навигационная цепочка"><a href="/roasters" style="color:#EAB308">Все обжарщики</a> · <a href="/search" style="color:#EAB308">Поиск кофеен</a></nav>
     ${roaster.location?.address ? `<p><strong>Адрес:</strong> ${escapeHtml(roaster.location.address)}</p>` : ''}
     ${photos.length ? `<section aria-label="Фотографии обжарщика">${photos.map(photo => renderPhoto(photo, roaster.name)).join('')}</section>` : ''}
     ${tags}
+    ${bags.length ? `<section><h2>Кофе в наличии</h2><ul>${bags.join('')}</ul></section>` : ''}
     ${shops.length ? `<section><h2>Кофейни с этим кофе</h2><ul>${shops.join('')}</ul></section>` : ''}
   </article>`;
 }
@@ -801,6 +806,32 @@ export async function renderPublicPage(request) {
     const html = replaceMeta(shell, { title, description, canonical, noindex: hasCoords, structuredData });
     return { html: injectContent(html, pageLayout('Карта кофеен', description, body)), status: 200, noindex: hasCoords };
   }
+  // A read-only viewer for bag links, not a restored public coffee catalog.
+  if (page === 'coffee') {
+    const slug = url.searchParams.get('slug') || '';
+    const path = `/coffees/${encodeURIComponent(slug)}`;
+    const result = slug && !/[/?#\\\s]/.test(slug)
+      ? await fetchJson(`/api/v1/coffees/${encodeURIComponent(slug)}`)
+      : { ok: false, status: 404 };
+    const data = result.body?.data;
+    const canonicalPath = entityPath(data, 'coffees');
+    if (!result.ok || !canonicalPath || !data?.name) {
+      const status = result.status === 404 ? 404 : 503;
+      const title = status === 404 ? 'Кофе не найден' : 'Карточка кофе временно недоступна';
+      const html = replaceMeta(shell, { title, description: title, canonical: SITE_URL + path, noindex: true });
+      return { html: injectContent(html, status === 404 ? renderNotFound() : renderUnavailable()), status, noindex: true, retryAfter: result.retryAfter };
+    }
+    if (path !== canonicalPath) return { html: '', status: 301, location: canonicalPath };
+    const description = excerpt(data.description) || `Кофе «${data.name}» на CoffeePeek.`;
+    const title = `${data.name} — CoffeePeek`;
+    const html = injectSsrPayload(replaceMeta(shell, {
+      title, description, canonical: SITE_URL + canonicalPath, noindex: true,
+    }), { kind: 'coffee', key: slug, data });
+    const roasterPath = entityPath(data.roaster, 'roasters');
+    const roaster = roasterPath
+      ? `<a href="${escapeHtml(roasterPath)}">${escapeHtml(data.roaster.name)}</a>` : '';
+    return { html: injectContent(html, pageLayout(data.name, description, roaster)), status: 200, noindex: true, noStore: true };
+  }
   if (page === 'check-in') {
     const id = url.searchParams.get('id') || '';
     const canonical = `${SITE_URL}/check-ins/${encodeURIComponent(id)}`;
@@ -883,7 +914,7 @@ export async function renderPublicPage(request) {
       replaceMeta(shell, { title, description, canonical, image, structuredData }),
       { kind: 'roasters', segment: address.slug, address, data },
     );
-    return { html: injectContent(html, pageLayout(data.name || 'Обжарщик', about, renderRoasterDetails(data))), status: 200 };
+    return { html: injectContent(html, pageLayout(data.name || 'Обжарщик', about, renderRoasterDetails(data))), status: 200, noStore: true };
   }
   const title = data.userName || 'CoffeePeek';
   const about = typeof data.about === 'string' ? data.about.trim() : '';
@@ -904,13 +935,13 @@ export async function renderPublicPage(request) {
 export default {
   async fetch(request) {
     try {
-      const { html, status, location, retryAfter, noindex } = await renderPublicPage(request);
+      const { html, status, location, retryAfter, noindex, noStore } = await renderPublicPage(request);
       const robotsHeader = status === 404 || status === 410 ? 'noindex' : noindex ? 'noindex, follow' : undefined;
       return new Response(html, {
         status,
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': status === 200 ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store',
+          'Cache-Control': status === 200 && !noStore ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store',
           ...(location ? { Location: location } : {}),
           ...(retryAfter || status >= 500 ? { 'Retry-After': retryAfter || '60' } : {}),
           'X-Content-Type-Options': 'nosniff',

@@ -4,6 +4,8 @@ jest.mock('../src/utils/logger', () => ({ logger: { log: jest.fn(), warn: jest.f
 jest.mock('../src/lib/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 jest.mock('../src/lib/attribution', () => ({ prepareShareUrl: jest.fn(), sharePublicContent: jest.fn() }));
 jest.mock('../src/lib/analytics', () => ({ captureAnalyticsEvent: jest.fn() }));
+jest.mock('../src/components/shelf/RoasterCoffeeShelf.css', () => ({}));
+jest.mock('../src/hooks/useEntityDetailAnalytics', () => ({ useEntityDetailAnalytics: jest.fn() }));
 jest.mock('../src/hooks/useFeatureExposure', () => ({ useFeatureExposure: () => undefined }));
 jest.mock('../src/components/PublicAddressPage', () => ({ usePublicResolution: jest.fn() }));
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
@@ -38,7 +40,16 @@ const baseResolution = {
     tags: [{ slug: 'filter', name: 'Под фильтр' }],
     photos: [],
     coffeeShopsCount: 3,
-    availableCoffeeProducts: 9,
+    availableCoffeeProducts: 2,
+    coffeeShelf: {
+      shelfVersion: 'list-first', initialLimit: 9, pageSize: 18, totalAvailableCount: 2, hasMore: true,
+      items: [{
+        id: 'real-id', slug: 'ethiopia-guji', name: 'Эфиопия Гуджи',
+        image: { presentation: 'card', fallbackUrl: null },
+        subtitle: 'Эфиопия · Мытая', minPrice: 29, currency: 'BYN', weightGrams: 250,
+      }],
+      previewItems: [{ id: 'preview-id', slug: 'next', name: 'Preview pack', image: { presentation: 'card' } }],
+    },
     publicAddress: { slug: 'roast', canonicalPath: '/roasters/roast', revision: 1, isAlias: false },
     shops: [{ id: '1801', publicAddress: { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false }, name: '1801 кофе' }],
   },
@@ -46,35 +57,7 @@ const baseResolution = {
 
 test('RoasterDetailPage renders profile-style overview, shared ContactLinksCard, and Кофе | Кофейни segmented control', () => {
   jest.mocked(usePublicResolution).mockReturnValue(baseResolution);
-  jest.mocked(useQuery).mockImplementation((({ queryKey }: { queryKey: readonly unknown[] }) => {
-    if (queryKey[1] === 'coffees') {
-      return {
-        data: {
-          items: [{
-            address: { slug: 'ethiopia-guji', canonicalPath: '/coffees/ethiopia-guji', revision: 1, isAlias: false },
-            name: 'Эфиопия Гуджи',
-            roaster: { address: baseResolution.data.publicAddress, name: 'Roast', coverPhoto: null },
-            productKind: 'roasted_beans',
-            productForm: 'whole_beans',
-            classification: { defaultBrewPurposes: ['Фильтр'], caffeine: null, roastLevel: null, acidity: null, processing: ['Мытая'], fermentation: [], tasteGroups: [], composition: null },
-            countries: [{ code: 'ET', nameRu: 'Эфиопия', nameEn: 'Ethiopia' }],
-            coverPhoto: null,
-            matchingOffers: [{ offerKey: 'o1', weightGrams: 250, price: 29, currency: 'BYN', brewPurpose: 'filter', grind: null, availability: 'InStock', availabilityScope: 'online', sellerName: 'Roast', sourceUrl: 'https://roast.by', checkedAtUtc: '2026-12-01T00:00:00Z' }],
-            sortPrice: 29,
-            createdAtUtc: '2026-12-01T00:00:00Z',
-            catalogCheckedAtUtc: null,
-          }],
-          totalItems: 1,
-          totalPages: 1,
-          currentPage: 1,
-          pageSize: 24,
-        },
-        isPending: false,
-        isError: false,
-      } as never;
-    }
-    return { isPending: false, isError: false } as never;
-  }) as never);
+  jest.mocked(useQuery).mockReturnValue({ isPending: false, isError: false } as never);
 
   const html = renderToStaticMarkup(
     React.createElement(MemoryRouter, { initialEntries: ['/roasters/roast'] },
@@ -90,7 +73,13 @@ test('RoasterDetailPage renders profile-style overview, shared ContactLinksCard,
   expect(html).toContain('Кофе');
   expect(html).toContain('Кофейни');
   expect(html).toContain('Эфиопия Гуджи');
-  expect(html).toContain('от 29 BYN · 250 г');
+  expect(html).toContain('href="/coffees/ethiopia-guji"');
+  expect(html).not.toContain('href="/coffees/next"');
+  expect(html).toContain('Показать всё');
+  expect(useQuery).toHaveBeenCalledTimes(1);
+  expect(useQuery).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['roaster', 'detail', 'roast'], enabled: false }));
+  expect(html).toContain('от 29 BYN');
+  expect(html).toContain('250 г');
   expect(html).toContain('aria-label="Поделиться обжарщиком"');
   expect(html).not.toContain('В избранное');
 });
@@ -117,4 +106,20 @@ test('RoasterDetailPage renders 404 state when roaster is missing', () => {
   );
   expect(html).toContain('Обжарщик не найден');
   expect(html).toContain('href="/roasters"');
+});
+
+test('empty versioned shelf shows a working roaster site without a fake preview', () => {
+  jest.mocked(usePublicResolution).mockReturnValue({
+    ...baseResolution, data: { ...baseResolution.data,
+      coffeeShelf: { ...baseResolution.data.coffeeShelf, items: [], previewItems: [], totalAvailableCount: 0, hasMore: false } },
+  });
+  jest.mocked(useQuery).mockReturnValue({ isPending: false, isError: false } as never);
+  const html = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/roasters/roast'] },
+      React.createElement(Routes, null, React.createElement(Route, { path: '/roasters/:roasterId', element: React.createElement(RoasterDetailPage) }))),
+  );
+  expect(html).toContain('Пока нет кофе в наличии');
+  expect(html).toContain('https://roast.by/');
+  expect(html).toContain('Сайт обжарщика');
+  expect(html).not.toContain('Показать всё');
 });
