@@ -202,7 +202,13 @@ test('search is noindex, and roasters, roaster detail and map preserve their SSR
         isSuccess: true,
         data: {
           address: { slug: 'roast', canonicalPath: '/roasters/roast', revision: 1, isAlias: false },
-          name: 'Roast', about: 'Спешелти обжарка', photos: [], tags: [{ slug: 'filter', name: 'Под фильтр' }],
+          name: 'Roast', about: 'Спешелти обжарка', photos: [],
+          coffeeShelf: {
+            items: [{ id: '1', slug: 'guji', name: 'Гуджи' }],
+            previewItems: [{ id: '2', slug: 'next-bag', name: 'Дальше' }],
+            shelfVersion: 'first-version', totalAvailableCount: 2, hasMore: true,
+          },
+          tags: [{ slug: 'filter', name: 'Под фильтр' }],
           shops: [{ id: '1801', address: { slug: '1801', canonicalPath: '/coffee-shops/1801' }, name: '1801 кофе' }],
         },
       });
@@ -230,7 +236,10 @@ test('search is noindex, and roasters, roaster detail and map preserve their SSR
 
     const roasterDetailRes = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=roasters&segment=roast&path=/roasters/roast'));
     assert.equal(roasterDetailRes.status, 200);
+    assert.equal(roasterDetailRes.headers.get('Cache-Control'), 'no-store');
     const roasterHtml = await roasterDetailRes.text();
+    assert.match(roasterHtml, /href="\/coffees\/guji">Гуджи/);
+    assert.doesNotMatch(roasterHtml, /href="\/coffees\/next-bag"/);
     assert.match(roasterHtml, /<title>Roast — обжарщик кофе, кофейни и контакты \| CoffeePeek<\/title>/);
     assert.match(roasterHtml, /href="\/coffee-shops\/1801"/);
     assert.match(roasterHtml, /"@type":"Organization"/);
@@ -596,5 +605,37 @@ test('check-in unsafe image schemes fall back to default image and 200 responses
     assert.doesNotMatch(html, /javascript:/i);
     assert.doesNotMatch(html, /data:text\/html/i);
     assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/favicon\/android-chrome-512x512\.png"/);
+  });
+});
+
+test('a read-only exact bag detail route has a true HTTP result and stays out of indexing', async () => {
+  const rule = vercelConfig.rewrites.find(rule => rule.source === '/coffees/:slug');
+  assert.equal(rule?.destination, '/api/public-page?page=coffee&slug=:slug');
+  await withMock(url => {
+    if (url.pathname === '/api/v1/coffees/good') return Response.json({
+      isSuccess: true,
+      data: { address: { slug: 'good', canonicalPath: '/coffees/good' }, name: 'Гуджи <washed>',
+        roaster: { address: { canonicalPath: '/roasters/roast' }, name: 'Roast' } },
+    });
+    if (url.pathname === '/api/v1/coffees/missing') return new Response(null, { status: 404 });
+    if (url.pathname === '/api/v1/coffees/maintenance') return new Response(null, { status: 503, headers: { 'Retry-After': '20' } });
+    throw new Error(`Unexpected URL: ${url.href}`);
+  }, async () => {
+    const load = slug => handler.fetch(new Request(`https://coffeepeek.by/api/public-page?page=coffee&slug=${slug}`));
+    const valid = await load('good');
+    assert.equal(valid.status, 200);
+    assert.equal(valid.headers.get('Cache-Control'), 'no-store');
+    assert.equal(valid.headers.get('X-Robots-Tag'), 'noindex, follow');
+    const html = await valid.text();
+    assert.match(html, /Гуджи &lt;washed&gt;/);
+    assert.doesNotMatch(html, /Гуджи <washed>/);
+    assert.match(html, /href="\/roasters\/roast"/);
+    assert.match(html, /https:\/\/coffeepeek.by\/coffees\/good/);
+    const missing = await load('missing');
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get('X-Robots-Tag'), 'noindex');
+    const unavailable = await load('maintenance');
+    assert.equal(unavailable.status, 503);
+    assert.equal(unavailable.headers.get('Retry-After'), '20');
   });
 });

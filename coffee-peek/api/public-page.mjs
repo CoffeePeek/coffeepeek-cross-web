@@ -559,11 +559,16 @@ function renderRoasterDetails(roaster) {
     const path = entityPath({ address: shop.address ?? shop.publicAddress }, 'coffee-shops');
     return path ? [`<li><a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(shop.name)}</a></li>`] : [];
   });
+  const bags = (roaster.coffeeShelf?.items ?? []).slice(0, 9).flatMap(bag => {
+    if (typeof bag?.slug !== 'string' || !bag.slug || !bag.name) return [];
+    return [`<li><a href="/coffees/${encodeURIComponent(bag.slug)}">${escapeHtml(bag.name)}</a></li>`];
+  });
   return `<article>
     <nav aria-label="Навигационная цепочка"><a href="/roasters" style="color:#EAB308">Все обжарщики</a> · <a href="/search" style="color:#EAB308">Поиск кофеен</a></nav>
     ${roaster.location?.address ? `<p><strong>Адрес:</strong> ${escapeHtml(roaster.location.address)}</p>` : ''}
     ${photos.length ? `<section aria-label="Фотографии обжарщика">${photos.map(photo => renderPhoto(photo, roaster.name)).join('')}</section>` : ''}
     ${tags}
+    ${bags.length ? `<section><h2>Кофе в наличии</h2><ul>${bags.join('')}</ul></section>` : ''}
     ${shops.length ? `<section><h2>Кофейни с этим кофе</h2><ul>${shops.join('')}</ul></section>` : ''}
   </article>`;
 }
@@ -909,7 +914,7 @@ export async function renderPublicPage(request) {
       replaceMeta(shell, { title, description, canonical, image, structuredData }),
       { kind: 'roasters', segment: address.slug, address, data },
     );
-    return { html: injectContent(html, pageLayout(data.name || 'Обжарщик', about, renderRoasterDetails(data))), status: 200 };
+    return { html: injectContent(html, pageLayout(data.name || 'Обжарщик', about, renderRoasterDetails(data))), status: 200, noStore: true };
   }
   const title = data.userName || 'CoffeePeek';
   const about = typeof data.about === 'string' ? data.about.trim() : '';

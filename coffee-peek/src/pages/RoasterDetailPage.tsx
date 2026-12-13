@@ -2,14 +2,15 @@ import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPhotoUrl, getRoasterBySlug, type RoasterDetails } from '../api/coffeeshop';
-import { searchCoffees, type CoffeeCard } from '../api/discovery';
+import RoasterCoffeeShelf from '../components/shelf/RoasterCoffeeShelf';
+import { useEntityDetailAnalytics } from '../hooks/useEntityDetailAnalytics';
 import { ContactLinksCard } from '../components/coffeeshop/ContactButtons';
 import { usePublicResolution } from '../components/PublicAddressPage';
 import '../components/discovery/Discovery.css';
 import Mascot from '../components/Mascot';
 import PhotoLightbox from '../components/PhotoLightbox';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
-import { RoasterDetailSkeleton, ShopCardSkeleton } from '../components/skeletons';
+import { RoasterDetailSkeleton } from '../components/skeletons';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import { brand, dark, light, shadow } from '../design-system';
@@ -20,18 +21,6 @@ import './UserProfilePage.css';
 
 type RoasterTab = 'coffee' | 'shops';
 
-function formatCoffeePrice(coffee: CoffeeCard): string | null {
-  const offers = (coffee.matchingOffers ?? []).filter(offer => typeof offer.price === 'number' && Number.isFinite(offer.price) && offer.price > 0);
-  if (offers.length === 0) {
-    return typeof coffee.sortPrice === 'number' && Number.isFinite(coffee.sortPrice) && coffee.sortPrice > 0
-      ? `от ${coffee.sortPrice} BYN`
-      : null;
-  }
-  const minOffer = offers.reduce((best, current) => (current.price < best.price ? current : best), offers[0]);
-  const weight = minOffer.weightGrams ? ` · ${minOffer.weightGrams} г` : '';
-  return `от ${minOffer.price} ${minOffer.currency || 'BYN'}${weight}`;
-}
-
 export default function RoasterDetailPage() {
   const { roasterId = '' } = useParams<{ roasterId: string }>();
   const navigate = useNavigate();
@@ -41,6 +30,7 @@ export default function RoasterDetailPage() {
   const colors = theme === 'dark' ? dark : light;
   const resolution = usePublicResolution();
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [refreshedCount, setRefreshedCount] = useState<{ snapshotKey: string; total: number }>();
 
   const initialTab: RoasterTab = searchParams.get('tab') === 'shops' ? 'shops' : 'coffee';
   const [activeTab, setActiveTab] = useState<RoasterTab>(initialTab);
@@ -49,7 +39,8 @@ export default function RoasterDetailPage() {
     queryKey: ['roaster', 'detail', roasterId],
     queryFn: async ({ signal }) => (await getRoasterBySlug(roasterId, signal)).data,
     enabled: !resolution && Boolean(roasterId),
-    staleTime: 60_000,
+    staleTime: 0,
+    gcTime: 0,
     retry: false,
   });
 
@@ -62,22 +53,7 @@ export default function RoasterDetailPage() {
 
   const roasterSlug = roaster?.publicAddress?.slug || roaster?.id || roasterId;
 
-  const coffeesQuery = useQuery({
-    queryKey: ['roaster', 'coffees', roasterSlug],
-    queryFn: ({ signal }) =>
-      searchCoffees(
-        {
-          filters: { roasters: [roasterSlug] },
-          sort: 'name_asc',
-          page: 1,
-          pageSize: 24,
-        },
-        signal,
-      ),
-    enabled: Boolean(roaster && roasterSlug),
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
+  useEntityDetailAnalytics('roaster', roaster ? roasterSlug : undefined);
 
   const title = roaster
     ? `${roaster.name} — обжарщик кофе, кофейни и контакты | CoffeePeek`
@@ -151,13 +127,11 @@ export default function RoasterDetailPage() {
     .filter(Boolean);
   const shops = roaster.shops ?? [];
   const tags = (roaster.tags ?? []).filter(tag => tag?.name);
-  const coffeeItems = coffeesQuery.data?.items ?? [];
-  const coffeeCount = Number(
-    roaster.availableCoffeeProducts
-    ?? roaster.coffeeProductsCount
-    ?? coffeesQuery.data?.totalItems
-    ?? coffeeItems.length,
-  );
+  const snapshotKey = `${roasterSlug}:${roaster.coffeeShelf?.shelfVersion ?? ''}`;
+  const coffeeCount = refreshedCount?.snapshotKey === snapshotKey
+    ? refreshedCount.total
+    : Number(roaster.coffeeShelf?.totalAvailableCount
+      ?? roaster.availableCoffeeProducts ?? roaster.coffeeProductsCount ?? 0);
   const shopsCount = Number(roaster.coffeeShopsCount ?? shops.length);
 
   const selectTab = (tab: RoasterTab) => {
@@ -318,80 +292,18 @@ export default function RoasterDetailPage() {
               </button>
             </div>
 
-            {activeTab === 'coffee' ? (
-              <div id="roaster-panel-coffee" role="tabpanel" aria-labelledby="roaster-tab-coffee" className="space-y-3">
-                {coffeesQuery.isPending ? (
-                  <div role="status" className="grid gap-4 sm:grid-cols-2">
-                    <span className="sr-only">Загрузка кофе обжарщика</span>
-                    <ShopCardSkeleton count={4} />
-                  </div>
-                ) : coffeesQuery.isError ? (
-                  <div className="profile-panel rounded-[20px] border px-5 py-8 text-center">
-                    <p className="text-sm profile-muted">Не удалось загрузить позиции кофе</p>
-                    <button
-                      type="button"
-                      onClick={() => void coffeesQuery.refetch()}
-                      className="discovery-pill-btn mt-4"
-                    >
-                      Повторить
-                    </button>
-                  </div>
-                ) : coffeeItems.length === 0 ? (
-                  <p className="profile-panel rounded-[20px] border px-5 py-8 text-center text-sm profile-muted">
-                    Пока нет добавленных позиций кофе
-                  </p>
-                ) : (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {coffeeItems.map((coffee, index) => {
-                      const photo = coffee.coverPhoto?.urls?.card || coffee.coverPhoto?.fullUrl;
-                      const countries = (coffee.countries ?? [])
-                        .map(item => item.nameRu || item.nameEn)
-                        .filter(Boolean)
-                        .join(', ');
-                      const details = [
-                        countries,
-                        ...(coffee.classification?.processing ?? []),
-                        ...(coffee.classification?.defaultBrewPurposes ?? []),
-                      ].filter(Boolean).slice(0, 3);
-                      const priceLabel = formatCoffeePrice(coffee);
-
-                      return (
-                        <article
-                          key={coffee.address?.slug || `${coffee.name}-${index}`}
-                          className="discovery-card"
-                        >
-                          <div
-                            className="discovery-card-media flex aspect-[16/10] w-full items-center justify-center p-4"
-                            style={{ background: photo ? '#FFFFFF' : 'var(--disc-inset)' }}
-                          >
-                            {photo ? (
-                              <img src={photo} alt={coffee.name} loading="lazy" className="max-h-full max-w-full object-contain" />
-                            ) : (
-                              <Coffee size={40} color={colors.textSecondary} aria-hidden />
-                            )}
-                          </div>
-                          <div className="flex flex-1 flex-col gap-2 p-4">
-                            <h3 className="break-words text-base font-extrabold leading-snug tracking-tight">
-                              {coffee.name}
-                            </h3>
-                            {details.length > 0 && (
-                              <p className="text-xs leading-snug profile-muted">
-                                {details.join(' · ')}
-                              </p>
-                            )}
-                            {priceLabel && (
-                              <p className="mt-auto pt-1 text-xs font-bold" style={{ color: brand.goldWarm }}>
-                                {priceLabel}
-                              </p>
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : (
+            <div id="roaster-panel-coffee" role="tabpanel" aria-labelledby="roaster-tab-coffee" hidden={activeTab !== 'coffee'}>
+              <RoasterCoffeeShelf
+                key={snapshotKey}
+                slug={roasterSlug}
+                initialShelf={roaster.coffeeShelf}
+                website={roaster.contact?.siteLink}
+                dark={theme === 'dark'}
+                active={activeTab === 'coffee'}
+                onShelfRefreshed={shelf => setRefreshedCount({ snapshotKey, total: shelf.totalAvailableCount })}
+              />
+            </div>
+            {activeTab === 'shops' && (
               <div id="roaster-panel-shops" role="tabpanel" aria-labelledby="roaster-tab-shops">
                 {shops.length === 0 ? (
                   <p className="profile-panel rounded-[20px] border px-5 py-8 text-center text-sm profile-muted">
