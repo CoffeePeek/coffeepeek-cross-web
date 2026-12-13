@@ -3,7 +3,7 @@ import { API_ENDPOINTS } from './core/apiConfig';
 
 export type ShopChangeSection =
   | 'Photos' | 'Contacts' | 'Description' | 'Tags'
-  | 'Roasters' | 'Equipment' | 'Menu' | 'BrewMethods';
+  | 'Roasters' | 'Equipment' | 'Menu' | 'BrewMethods' | 'CoffeeShelf';
 export type ShopChangeStatus = 'Pending' | 'Approved' | 'Rejected';
 export type MenuItemAvailability = 'Unknown' | 'Present' | 'Absent';
 
@@ -38,6 +38,10 @@ export interface ShopChangePayloadDto {
     newPhotos: UploadedPhotoDto[];
   } | null;
   brewMethodIds?: string[] | null;
+  coffeeShelf?: {
+    shelfVersion: string;
+    items: Array<{ coffeeSlug: string; weightGrams: number; isAvailable: boolean }>;
+  } | null;
 }
 
 export interface ShopChangeRequestDto {
@@ -47,6 +51,7 @@ export interface ShopChangeRequestDto {
   section: ShopChangeSection;
   payload: ShopChangePayloadDto;
   status: ShopChangeStatus;
+  isApplying?: boolean;
   reviewedByUserId: string | null;
   reviewedAtUtc: string | null;
   rejectionReason: string | null;
@@ -75,13 +80,13 @@ export function getShopChangeRequests(query: ShopChangeRequestQuery = {}, signal
   return httpClient.get<ShopChangeRequestPageDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BASE, { params: query, signal, cache: 'no-store' });
 }
 
-export function getShopChangeRequest(id: string) {
-  return httpClient.get<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id));
+export function getShopChangeRequest(id: string, signal?: AbortSignal) {
+  return httpClient.get<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id), { cache: 'no-store', signal });
 }
 
 export function updateShopChangeRequest(
   id: string,
-  body: { section: ShopChangeSection; payload: ShopChangePayloadDto }
+  body: { section: Exclude<ShopChangeSection, 'CoffeeShelf'>; payload: ShopChangePayloadDto }
 ) {
   return httpClient.put<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id), body);
 }
@@ -89,7 +94,8 @@ export function updateShopChangeRequest(
 export function reviewShopChangeRequest(
   id: string,
   status: Exclude<ShopChangeStatus, 'Pending'>,
-  comment: string | null
+  comment: string | null,
+  signal?: AbortSignal,
 ) {
-  return httpClient.put<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.STATUS(id), { status, comment });
+  return httpClient.put<null>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.STATUS(id), { status, comment }, { signal });
 }
