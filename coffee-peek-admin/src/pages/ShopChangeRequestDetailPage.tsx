@@ -17,6 +17,7 @@ import {
 } from '../api/shopChangeRequests';
 import { getUserPublicProfile } from '../api/users';
 import { ChangeRequestPayloadView } from '../components/moderation/ChangeRequestPayloadView';
+import { CoffeeShelfProposal, CoffeeShelfProposalReview } from '../components/moderation/CoffeeShelfProposal';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -25,6 +26,8 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { sectionLabels } from './ShopChangeRequestsPage';
+
+type EditableSection = Exclude<ShopChangeSection, 'CoffeeShelf'>;
 
 const SECTION_FIELD = {
   Photos: 'photos',
@@ -35,9 +38,9 @@ const SECTION_FIELD = {
   Equipment: 'equipmentIds',
   Menu: 'menu',
   BrewMethods: 'brewMethodIds',
-} as const satisfies Record<ShopChangeSection, keyof ShopChangePayloadDto>;
+} as const satisfies Record<EditableSection, keyof ShopChangePayloadDto>;
 
-const sections = Object.keys(SECTION_FIELD) as ShopChangeSection[];
+const sections = Object.keys(SECTION_FIELD) as EditableSection[];
 
 type IdSection = 'Tags' | 'Roasters' | 'Equipment' | 'BrewMethods';
 const isIdSection = (section: ShopChangeSection): section is IdSection =>
@@ -52,7 +55,7 @@ const CONTACT_FIELDS = [
 ] as const;
 
 /** The backend rejects a payload that carries another section's field (e.g. after switching the section). */
-function payloadForSection(section: ShopChangeSection, payload: ShopChangePayloadDto): ShopChangePayloadDto {
+function payloadForSection(section: EditableSection, payload: ShopChangePayloadDto): ShopChangePayloadDto {
   const field = SECTION_FIELD[section];
   const fallback = isIdSection(section) ? [] : section === 'Description' ? '' : null;
   return { [field]: payload[field] ?? fallback };
@@ -162,7 +165,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   };
 
   const save = async () => {
-    if (!id) return;
+    if (!id || section === 'CoffeeShelf' || request?.section === 'CoffeeShelf') return;
     const parsed = parsePayload();
     if (!parsed) return;
     setAction('save');
@@ -179,7 +182,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   };
 
   const review = async (status: 'Approved' | 'Rejected') => {
-    if (!id) return;
+    if (!id || section === 'CoffeeShelf' || request?.section === 'CoffeeShelf') return;
     const reason = comment.trim();
     if (status === 'Rejected' && !reason) {
       showToast('Укажите причину отклонения', 'error');
@@ -215,7 +218,8 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
 
   if (loading) return <p className="text-text-muted">Загрузка…</p>;
   if (!request) return <Card className="p-6">Заявка не найдена.</Card>;
-  const pending = request.status === 'Pending';
+  const isShelfProposal = request.section === 'CoffeeShelf';
+  const pending = request.status === 'Pending' && !isShelfProposal;
   const shopThumb = shop?.photos?.[0]?.fullUrl;
   const userName = user?.nickname || user?.userName;
 
@@ -232,7 +236,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
           <p className="mt-1 text-sm text-text-muted dark:text-stone-400">Заявка {request.id}</p>
         </div>
         <Badge variant={request.status.toLowerCase() as 'pending' | 'approved' | 'rejected'}>
-          {({ Pending: 'На модерации', Approved: 'Одобрено', Rejected: 'Отклонено' } as Record<string, string>)[request.status] ?? request.status}
+          {request.isApplying ? 'Применяется' : ({ Pending: 'На модерации', Approved: 'Одобрено', Rejected: 'Отклонено' } as const)[request.status]}
         </Badge>
       </div>
 
@@ -374,7 +378,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </label>
           )}
 
-          {parsedPayload ? (
+          {isShelfProposal ? <CoffeeShelfProposal proposal={request.payload.coffeeShelf} /> : parsedPayload ? (
             pending && isIdSection(section) ? (
               <CatalogMultiSelect
                 label={idEditors[section].label}
@@ -450,6 +454,9 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
         </div>
       </Card>
 
+      {isShelfProposal && (
+        <CoffeeShelfProposalReview key={request.id} initial={request} onUpdated={setRequest} />
+      )}
       {pending && (
         <Card className="p-6">
           <label className="block text-sm font-semibold">
