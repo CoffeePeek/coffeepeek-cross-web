@@ -56,7 +56,7 @@
     {"source": "/users/:userId", "destination": "/api/public-page?page=address&kind=users&segment=:userId&path=/users/:userId"},
     {"source": "/profile", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/settings", "destination": "/api/public-page?view=removed-web-page"},
-    {"source": "/coffees/:slug", "destination": "/api/public-page?view=removed-web-page"},
+    {"source": "/coffees/:slug", "destination": "/api/public-page?page=coffee&slug=:slug"},
     {"source": "/check-ins/:checkInId", "destination": "/api/public-page?page=check-in&id=:checkInId"},
     { "source": "/coffees", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/cities/minsk/:topic(specialty|laptop-friendly|breakfast|pet-friendly)/page/:number(\\d+)", "destination": "/api/public-page?view=city&catalogCity=minsk&catalogTopic=:topic&catalogPage=:number"},

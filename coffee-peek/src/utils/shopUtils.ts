@@ -245,3 +245,12 @@ export function instagramUrl(value: string): string {
 export function toWebsiteHref(url: string): string {
   return url.startsWith('http') ? url : `https://${url}`;
 }
+
+export function webHref(value: string | null | undefined): string | null {
+  const raw = value?.trim();
+  if (!raw || /[\u0000-\u0020\u007f]/.test(raw)) return null;
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw.replace(/^\/\//, '')}`);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
