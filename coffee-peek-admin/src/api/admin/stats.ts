@@ -40,7 +40,6 @@ export interface OverviewStats {
   pendingModerationCheckIns: number;
   newCoffeeShopsToday: number;
   newCheckInsToday: number;
-  import: { pending: number; published: number; rejected: number; skipped: number; inFeed: number };
   /** false → shop-service numbers are placeholders. */
   shopsAvailable: boolean;
   /** false → moderation-service numbers are placeholders. */

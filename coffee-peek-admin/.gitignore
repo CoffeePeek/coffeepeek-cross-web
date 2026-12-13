@@ -11,7 +11,6 @@ node_modules
 dist
 dist-ssr
 test-results/
-public/link-import-extension.zip
 *.local
 .env
 .env.*

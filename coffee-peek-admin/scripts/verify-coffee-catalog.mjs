@@ -121,7 +121,7 @@ async function setup(isAdmin = false, roles = ['Admin']) {
     if (api.endsWith('/mine')) return reply(pageResult([]));
     if (api.toLowerCase().startsWith('/api/catalogs/')) return reply([]);
     if (api.includes('stats/moderation')) return reply({ queues: [] });
-    if (api.includes('stats')) return reply({ pending: 0, pendingDuplicates: 0 });
+    if (api.includes('stats')) return reply({ pending: 0 });
     return reply([]);
   });
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));

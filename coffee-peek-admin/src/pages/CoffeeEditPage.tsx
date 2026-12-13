@@ -12,7 +12,7 @@ import { httpClient } from '../api/core/httpClient';
 import { baseProtectedFields, coffeeContentSchema, coffeeDraft, executeVersionedChanges, isVersionConflict, type CoffeeDraft } from '../utils/coffeeEditor';
 import { useUnsavedCoffee } from '../hooks/useUnsavedCoffee';
 import { coffeeWarningLabel } from '../utils/coffeePresentation';
-import { safeHttpUrl } from '../utils/importDossier';
+import { safeHttpUrl } from '../utils/safeUrl';
 import { useUser } from '../contexts/UserContext';
 import { useToast } from '../contexts/ToastContext';
 import { Button } from '../components/ui/Button';

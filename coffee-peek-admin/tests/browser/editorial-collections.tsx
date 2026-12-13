@@ -46,7 +46,7 @@ window.fetch = async (input, init) => {
     }
     return json(editor);
   }
-  return json({ items: [], totalCount: 0, totalItems: 0, pending: 0, pendingDuplicates: 0 });
+  return json({ items: [], totalCount: 0, totalItems: 0, pending: 0 });
 };
 TokenManager.setAccessToken(token);
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

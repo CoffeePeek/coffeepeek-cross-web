@@ -15,7 +15,7 @@ import {
   COFFEE_SHOP_STATUS_LABELS,
   coffeeShopStatusBadgeVariant,
 } from '../constants/coffeeShopStatus';
-import { FocusBadge } from '../components/import/catalogControls';
+import { FocusBadge } from '../components/shops/catalogControls';
 import { coffeeWaveLabel } from '../constants/coffeeWave';
 import { getErrorMessage } from '../utils/errors';
 import { DataTable } from '../components/ui/DataTable';
@@ -140,11 +140,14 @@ export const PublishedShopsPage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-4">
-      <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">Все кофейни</h2>
-        <p className="text-sm text-text-muted dark:text-stone-400 font-body mt-0.5">
-          Управление созданными и опубликованными кофейнями
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">Все кофейни</h2>
+          <p className="text-sm text-text-muted dark:text-stone-400 font-body mt-0.5">
+            Управление созданными и опубликованными кофейнями
+          </p>
+        </div>
+        <Button asChild><Link to="/published-shops/new">Добавить кофейню</Link></Button>
       </div>
 
       <section aria-label="Поиск и фильтры кофеен" className="rounded-xl border border-border-light bg-white shadow-sm dark:border-border-dark dark:bg-surface-dark">

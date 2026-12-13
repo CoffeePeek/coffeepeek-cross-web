@@ -26,7 +26,7 @@ interface ShopListFiltersProps {
 
 type Form = UseFormReturn<ShopListFilterValues>;
 type NumericFieldName = 'minCompleteness' | 'minRating' | 'latitude' | 'longitude' | 'radiusKm';
-type ChoiceFieldName = 'cityId' | 'type' | 'coffeeWave' | 'status' | 'priceRange' | 'isOpen' | 'isNew' | 'hasPhotos' | 'isHidden' | 'importedFromFile';
+type ChoiceFieldName = 'cityId' | 'type' | 'coffeeWave' | 'status' | 'priceRange' | 'isOpen' | 'isNew' | 'hasPhotos' | 'isHidden';
 type CatalogFieldName = 'equipmentIds' | 'beanIds' | 'roasterIds' | 'brewMethodIds' | 'tagIds';
 type Option = { id: string; name: string };
 
@@ -131,7 +131,6 @@ function FilterFields({ mode, form }: { mode: ShopListFilterMode; form: Form }) 
         {mode === 'published' && <>
           <NumberField form={form} name="minRating" label="Минимальный рейтинг" min={0} max={5} step="0.1" placeholder="Любой" />
           <ChoiceField form={form} name="isHidden" label="Скрытие из приложения" options={[{ value: '', label: 'Все кофейни' }, { value: 'false', label: 'Не скрытые' }, { value: 'true', label: 'Скрытые' }]} />
-          <ChoiceField form={form} name="importedFromFile" label="Внешний импорт" options={booleanOptions} />
         </>}
       </div>
       {mode === 'published' && <div className="flex flex-wrap gap-x-6 gap-y-2">

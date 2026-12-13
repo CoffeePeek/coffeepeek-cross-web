@@ -13,14 +13,11 @@
     "test:check-ins": "node scripts/verify-check-ins.mjs",
     "test:business-ownership": "node scripts/verify-business-ownership.mjs",
     "test:admin-ux": "node scripts/verify-admin-ux.mjs",
+    "test:shop-create": "node scripts/verify-shop-create.mjs",
     "test:shop-editor": "node scripts/verify-shop-editor.mjs",
     "test:user-activity": "node scripts/verify-user-activity.mjs",
     "test:attribution": "node scripts/verify-attribution.mjs",
-    "test:discovery-live": "node scripts/verify-live-discovery.mjs",
-    "extension:build": "node scripts/build-link-import-extension.mjs",
-    "test:link-import": "npm run extension:build && node scripts/verify-link-import.mjs",
-    "predev": "npm run extension:build",
-    "prebuild": "npm run extension:build"
+    "test:discovery-live": "node scripts/verify-live-discovery.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
