@@ -27,7 +27,7 @@ import { parseJWT } from '../../utils/jwt';
 import { reportServerFailure } from '../../lib/serverAvailability';
 import { isPublicBrowsing } from './webAccessMode';
 
-type InternalRequestOptions = RequestOptions & { _retry?: boolean; raw?: boolean; binary?: boolean; photoMetadata?: boolean; skipServerStatusCheck?: boolean };
+type InternalRequestOptions = RequestOptions & { _retry?: boolean; suppressAuthReplay?: boolean; raw?: boolean; binary?: boolean; photoMetadata?: boolean; skipServerStatusCheck?: boolean };
 
 /**
  * Базовый HTTP клиент
@@ -114,7 +114,7 @@ class HttpClient {
     options: InternalRequestOptions,
     trace: { authRetried: boolean },
   ): Promise<ApiResponse<T>> {
-    const { params, requiresAuth = true, skipAuthHeader, _retry, raw, binary, photoMetadata, skipServerStatusCheck, ...fetchOptions } = options;
+    const { params, requiresAuth = true, skipAuthHeader, _retry, suppressAuthReplay, raw, binary, photoMetadata, skipServerStatusCheck, ...fetchOptions } = options;
     const scope = getCatalogScope();
     const photoSession = getPhotoSession();
     const publicBrowsing = isPublicBrowsing();
@@ -160,6 +160,7 @@ class HttpClient {
         requiresAuth &&
         !publicBrowsing &&
         response.status === 401 &&
+        !suppressAuthReplay &&
         !observerRejected &&
         !_retry &&
         !skipAuthHeader &&
@@ -286,8 +287,12 @@ class HttpClient {
   }
 
   /** Social endpoints return JSON directly, without the ApiResponse envelope. */
-  async putRaw<T>(endpoint: string): Promise<T> {
-    return (await this.request<T>(endpoint, { method: 'PUT', raw: true, cache: 'no-store' })).data;
+  async putRaw<T>(
+    endpoint: string, data?: unknown, options?: { signal: AbortSignal; suppressAuthReplay: boolean },
+  ): Promise<T> {
+    return (await this.request<T>(endpoint, {
+      method: 'PUT', raw: true, cache: 'no-store', body: this.serializeBody(data), ...options,
+    })).data;
   }
 
   async deleteRaw<T>(endpoint: string): Promise<T> {

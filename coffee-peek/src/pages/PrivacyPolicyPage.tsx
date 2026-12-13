@@ -4,6 +4,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import { LEGAL, legalOperatorBlock } from '../constants/legal';
 import AnalyticsConsentSettings from '../components/AnalyticsConsentSettings';
+import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 import LegalPageLayout from '../components/layouts/LegalPageLayout';
 
 const sections = [
@@ -303,6 +304,7 @@ const PrivacyPolicyPage: React.FC = () => {
             <a className={linkClass} href="#data-deletion">раздела 8.1</a>.
           </p>
           <AnalyticsConsentSettings />
+          <p className="mt-4"><a className={linkClass} href={NEWSLETTER_PREFERENCES_PATH} rel="nofollow">Настроить получение новостей CoffeePeek по почте</a></p>
         </section>
 
         <section id="data-sharing">

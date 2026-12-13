@@ -62,6 +62,17 @@ test('static SEO prerender pages ship readable server-rendered body content and 
   assert.match(html, /Текст раздела/);
 });
 
+test('newsletter utility has an explicit private SPA rewrite while privacy remains public', () => {
+  const page = '/profile/newsletter';
+  const position = vercelConfig.rewrites.findIndex(rule => rule.source === page);
+  const fallback = vercelConfig.rewrites.findIndex(rule => rule.source === '/:path*');
+  assert.ok(position >= 0 && position < fallback);
+  assert.equal(vercelConfig.rewrites[position].destination, '/spa-shell.html');
+  assert.equal(vercelConfig.headers.find(rule => rule.source === page)?.headers.find(header => header.key === 'X-Robots-Tag')?.value, 'noindex');
+  assert.equal(vercelConfig.headers.find(rule => rule.source === page)?.headers.find(header => header.key === 'Cache-Control')?.value, 'no-store');
+  assert.equal(vercelConfig.rewrites.find(rule => rule.source === '/privacy')?.destination, '/privacy.html');
+});
+
 test('business ships meaningful indexable HTML, FAQPage schema, access instructions and support contact without JavaScript', () => {
   const html = renderBusinessPage(shell.replace('</head>', '<meta name="robots" content="noindex, follow"><link rel="canonical" href="https://coffeepeek.by/"></head>'));
   assert.ok(html.includes(`<title>CoffeePeek | ${business.title}</title>`));

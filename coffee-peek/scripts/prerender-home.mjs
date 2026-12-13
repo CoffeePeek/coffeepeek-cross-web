@@ -18,6 +18,7 @@ await writeFile(new URL('privacy.html', output), renderStaticSeoPage(shell, {
   body: `<section><h2>Основные разделы</h2><ul>
     <li>Учётные данные, профиль, публичные чекины и заявки на добавление кофеен.</li>
     <li>Опциональная продуктовая аналитика PostHog EU (работает только после явного согласия).</li>
+    <li><a href="/profile/newsletter" rel="nofollow" style="color:#EAB308">Настройки новостей CoffeePeek по почте</a>.</li>
     <li>Права субъекта персональных данных и порядок удаления аккаунта и аналитических данных.</li>
   </ul></section>
   <nav aria-label="Навигация"><a href="/" style="color:#EAB308">Главная</a> · <a href="/terms" style="color:#EAB308">Условия использования</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`,

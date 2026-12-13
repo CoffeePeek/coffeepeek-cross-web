@@ -71,6 +71,7 @@
     { "source": "/download/ios", "destination": "https://api.coffeepeek.by/download/ios" },
     { "source": "/:page(login|logout|register|error|confirm-email|confirm-account-deletion|forgot-password|reset-password)", "destination": "/spa-shell.html" },
     { "source": "/profile/delete", "destination": "/spa-shell.html" },
+    { "source": "/profile/newsletter", "destination": "/spa-shell.html" },
     { "source": "/:page(feed|check-ins|reviews|dashboard|coffeeshops|shop-change-requests|users)", "destination": "/api/public-page?view=removed-web-page" },
     { "source": "/my/:kind", "destination": "/api/public-page?view=removed-web-page"},
     { "source": "/check-ins/:checkInId/edit", "destination": "/api/public-page?view=removed-web-page"},
@@ -81,6 +82,13 @@
     { "source": "/:path*", "destination": "/api/public-page?page=not-found&path=/:path*" }
   ],
   "headers": [
+    {
+      "source": "/profile/newsletter",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
     {
       "source": "/.well-known/apple-app-site-association",
       "headers": [{ "key": "Content-Type", "value": "application/json" }]

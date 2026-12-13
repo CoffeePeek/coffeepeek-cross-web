@@ -9,6 +9,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import minsk from '../constants/minskCatalog.json';
 import cityCatalog from '../seo/cityCatalog.json';
 import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
+import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 
 const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
 const BusinessPage = lazyWithRetry(() => import('../pages/BusinessPage'));
@@ -27,6 +28,7 @@ const TermsOfServicePage = lazyWithRetry(() => import('../pages/TermsOfServicePa
 const ErrorPage = lazyWithRetry(() => import('../pages/ErrorPage'));
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
 const DeleteAccountPage = lazyWithRetry(() => import('../pages/DeleteAccountPage'));
+const NewsletterSettingsPage = lazyWithRetry(() => import('../pages/NewsletterSettingsPage'));
 const ConfirmAccountDeletionPage = lazyWithRetry(() => import('../pages/ConfirmAccountDeletionPage'));
 const ConfirmEmailPage = lazyWithRetry(() => import('../pages/ConfirmEmailPage'));
 const ForgotPasswordPage = lazyWithRetry(() => import('../pages/ForgotPasswordPage'));
@@ -76,6 +78,7 @@ export const AppRoutes: React.FC = () => {
       <Route path={APP_DOWNLOAD_PATH} element={<AppDownloadPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/profile/delete" element={<DeleteAccountPage />} />
+      <Route path={NEWSLETTER_PREFERENCES_PATH} element={<NewsletterSettingsPage />} />
       <Route path="/confirm-account-deletion" element={<ConfirmAccountDeletionPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
