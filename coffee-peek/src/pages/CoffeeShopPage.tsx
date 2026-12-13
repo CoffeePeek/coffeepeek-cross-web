@@ -7,6 +7,7 @@ import { PhotoGallery } from '../components/coffeeshop/PhotoGallery';
 import { BynSign } from '../components/icons';
 import { ShopPublicCheckIns } from '../components/coffeeshop/ShopPublicCheckIns';
 import { ShopMenuSection } from '../components/coffeeshop/ShopMenuSection';
+import { CafeCoffeeShelfSection } from '../components/coffeeshop/CafeCoffeeShelfSection';
 import { ShopCoffeeDetails, ShopDescription, ShopFeatures, ShopHours, ShopPriceInfo } from '../components/coffeeshop/ShopDetailsSections';
 import Mascot from '../components/Mascot';
 import { ShopDetailSkeleton } from '../components/skeletons';
@@ -166,6 +167,7 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
               <ShopDescription description={shop.description} />
               {!!(shop.roasters?.length || shop.beans?.length || shop.equipments?.length) && <div ref={roastersRef}><ShopCoffeeDetails shop={shop} /></div>}
               {!desktop && hours}
+              {shop.publicAddress?.slug && <CafeCoffeeShelfSection canonicalSlug={shop.publicAddress.slug} />}
               <ShopMenuSection menu={shop.menu} textMain={classes.text.primary} textMuted={classes.text.secondary} cardBg={classes.bg.card} borderColor={classes.border.default} />
               {!desktop && contacts}
               {!desktop && features}
