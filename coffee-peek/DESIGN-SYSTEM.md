@@ -56,6 +56,14 @@ JSON версии 1.1.0 сохраняет темы в `themes.light` / `themes.
 
 Кофейни расположены на всю ширину: минимальная высота 206 px, radius 28, gap 14 между карточками. Фото занимает 30% строки, название до 36 px и адрес с золотой меткой выровнены по центру, рейтинг 32 px и число чекинов справа. Подпись типа места не дублируется; при отсутствии фото — белая рамка с COFFEEPEEK. Обжарщики — компактные карточки в две колонки с логотипом 122 px и названием. До 760 px размеры уменьшаются, до 540 px рейтинг и чекины переходят под адрес, фото — 100 px, названия — 20 px, обжарщики — на всю ширину. До 360 px фото уменьшается до 82 px. Длинные названия и адреса переносятся. Есть клавиатурный фокус и отключение переходов при reduced-motion. Серверная страница без JavaScript повторяет эту композицию; её inline-стили синхронизируются с `SharedCollectionPage.css`.
 
+## Поиск обжарщиков
+
+Карточка повторяет мобильный каталог: radius 20 px, padding и gap 12 px, логотип 64×64 px с radius 12 и object-fit contain слева, название 16/24 px в одну строку и описание 14/20 px до трёх строк справа. Описание и запасное фото загружаются из профиля только для карточек вблизи видимой области; данные кэшируются вместе со страницей обжарщика. Внизу — два счётчика с иконками 20 px и разделителем: «Кофейни» и «Каталог». Каталог показывает общее число позиций, для нулевого или отсутствующего счётчика — тире. Карточка без фото использует иконку обжарщика. В каталоге 1 / 2 / 3 колонки при ширине до 640 / от 640 / от 1024 px, gap 12 / 16 px. Скелетон повторяет компактную компоновку. Сохраняется порядок API, как в мобильных клиентах, включая поиск и фильтрацию. Отдельной сортировки нет; старые ссылки с sort не меняют порядок.
+
+## Быстрые фильтры кофеен
+
+Горизонтальный ряд повторяет мобильные клиенты: «Рядом», «Открыто», «Новые», «Уже был», «Избранное», «Specialty», «Кофейня», «Кафе». На узком экране ряд прокручивается, подписи не переносятся; минимум цели касания — 44 px. «Рядом» запрашивает геолокацию по нажатию, применяет радиус 3 км и сортировку по расстоянию. Отказ не меняет выбранные фильтры; можно повторить или выбрать город. Координаты и публичные переключатели сохраняются в URL. «Уже был» и «Избранное» открывают существующее окно приложения: личные посещения и избранное доступны там. Типы мест взаимоисключающие. Город, дополнительные особенности и фильтр кофейной волны остаются в фильтрах.
+
 ## Типографика
 
 Семейство — Manrope с fallback sans-serif. Роли Tailwind `font-body`, `font-condensed`, `font-extended`, `font-expanded` используют одно семейство и не меняют ширину начертания. index.html подключает Google Fonts с весами 400, 500, 600, 700, 800 и display=swap. Шкала fontWeight в токенах содержит CSS-значения 200–900; значения вне подключённого диапазона сопоставляются браузером с доступным начертанием.
@@ -619,6 +627,62 @@ const inputRadius = borderRadius['3xl']; // 26
 | `shopDetail.colors.text` | `theme.textPrimary` |
 | `shopDetail.colors.muted` | `theme.textSecondary` |
 | `shopDetail.colors.accent` | `brand.goldWarm` |
+
+### roasterDiscoveryCard
+
+| Токен / поле | Значение |
+|---|---|
+| `roasterDiscoveryCard.borderRadius` | `20` |
+| `roasterDiscoveryCard.padding` | `12` |
+| `roasterDiscoveryCard.gap` | `12` |
+| `roasterDiscoveryCard.borderWidth` | `1` |
+| `roasterDiscoveryCard.shadow` | `none` |
+| `roasterDiscoveryCard.logo.width` | `64` |
+| `roasterDiscoveryCard.logo.height` | `64` |
+| `roasterDiscoveryCard.logo.borderRadius` | `12` |
+| `roasterDiscoveryCard.logo.fit` | `contain` |
+| `roasterDiscoveryCard.title.fontSize` | `16` |
+| `roasterDiscoveryCard.title.lineHeight` | `24` |
+| `roasterDiscoveryCard.title.fontWeight` | `700` |
+| `roasterDiscoveryCard.title.maxLines` | `1` |
+| `roasterDiscoveryCard.description.fontSize` | `14` |
+| `roasterDiscoveryCard.description.lineHeight` | `20` |
+| `roasterDiscoveryCard.description.maxLines` | `3` |
+| `roasterDiscoveryCard.counters.iconSize` | `20` |
+| `roasterDiscoveryCard.counters.fontSize` | `14` |
+| `roasterDiscoveryCard.counters.labelSize` | `12` |
+| `roasterDiscoveryCard.counters.separatorHeight` | `20` |
+| `roasterDiscoveryCard.counters.emptyValue` | `—` |
+| `roasterDiscoveryCard.grid.columns.mobile` | `1` |
+| `roasterDiscoveryCard.grid.columns.tablet` | `2` |
+| `roasterDiscoveryCard.grid.columns.desktop` | `3` |
+| `roasterDiscoveryCard.grid.gap.mobile` | `12` |
+| `roasterDiscoveryCard.grid.gap.tablet` | `16` |
+| `roasterDiscoveryCard.grid.tabletBreakpoint` | `640` |
+| `roasterDiscoveryCard.grid.desktopBreakpoint` | `1024` |
+| `roasterDiscoveryCard.colors.background` | `theme.surface` |
+| `roasterDiscoveryCard.colors.border` | `theme.border` |
+| `roasterDiscoveryCard.colors.text` | `theme.textPrimary` |
+| `roasterDiscoveryCard.colors.muted` | `theme.textSecondary` |
+
+### shopQuickFilters
+
+| Токен / поле | Значение |
+|---|---|
+| `shopQuickFilters.labels.0` | `Рядом` |
+| `shopQuickFilters.labels.1` | `Открыто` |
+| `shopQuickFilters.labels.2` | `Новые` |
+| `shopQuickFilters.labels.3` | `Уже был` |
+| `shopQuickFilters.labels.4` | `Избранное` |
+| `shopQuickFilters.labels.5` | `Specialty` |
+| `shopQuickFilters.labels.6` | `Кофейня` |
+| `shopQuickFilters.labels.7` | `Кафе` |
+| `shopQuickFilters.gap` | `8` |
+| `shopQuickFilters.minimumTouchTarget` | `44` |
+| `shopQuickFilters.iconSize` | `18` |
+| `shopQuickFilters.layout` | `horizontal-scroll` |
+| `shopQuickFilters.nearbyRadiusKm` | `3` |
+| `shopQuickFilters.personalAction` | `app-download-dialog` |
 
 ### toast
 

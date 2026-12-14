@@ -13,6 +13,9 @@
     "priceRange",
     "type",
     "isOpen",
+    "isNew",
+    "lat",
+    "lon",
     "brewMethods",
     "page"
   ],

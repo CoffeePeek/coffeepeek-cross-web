@@ -1,3 +1,3 @@
 export { ShopDiscoveryCard } from './ShopDiscoveryCard';
-export { RoasterDiscoveryCard } from './RoasterDiscoveryCard';
+export { RoasterDiscoveryCard, RoasterDiscoveryCardSkeleton } from './RoasterDiscoveryCard';
 export { EditorialCollectionCard } from './EditorialCollectionCard';

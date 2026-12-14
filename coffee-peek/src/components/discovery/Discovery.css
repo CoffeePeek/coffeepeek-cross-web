@@ -52,6 +52,17 @@
   background: var(--disc-inset);
 }
 
+.roaster-discovery-card {
+  gap: 12px;
+  border-radius: 20px;
+  padding: 12px;
+  box-shadow: none;
+}
+
+.roaster-discovery-card:hover {
+  box-shadow: none;
+}
+
 .discovery-card-media img {
   display: block;
   width: 100%;
@@ -108,6 +119,25 @@
   gap: 8px;
 }
 
+.discovery-quick-filters {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: none;
+}
+
+.discovery-quick-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.discovery-quick-filters .discovery-pill-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 .discovery-pill-btn {
   display: inline-flex;
   flex-shrink: 0;
@@ -133,6 +163,10 @@
   text-align: left;
   padding: 10px 16px;
   line-height: 1.25;
+}
+
+.discovery-pill-wrap .discovery-pill-select {
+  padding-right: 40px;
 }
 
 .discovery-pill-select {

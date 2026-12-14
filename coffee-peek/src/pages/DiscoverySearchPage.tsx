@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getBrewMethods, getCities, getShopTags } from '../api/coffeeshop';
 import { getRoasterCards, getRoasterTags, searchShops, type Page, type RoasterCard, type ShopCard } from '../api/discovery';
-import { RoasterDiscoveryCard, ShopDiscoveryCard } from '../components/discovery';
+import { RoasterDiscoveryCard, RoasterDiscoveryCardSkeleton, ShopDiscoveryCard } from '../components/discovery';
+import { ShopQuickFilters, SHOP_TYPES } from '../components/discovery/ShopQuickFilters';
 import '../components/discovery/Discovery.css';
 import Mascot from '../components/Mascot';
 import { ShopCardSkeleton } from '../components/skeletons';
@@ -20,14 +21,6 @@ import minsk from '../constants/minskCatalog.json';
 import { MagnifyingGlass, SlidersHorizontal, Storefront, X } from '../components/Icon';
 
 type TabKind = 'shops' | 'roasters';
-type RoasterSort = 'name_asc' | 'assortment_desc';
-
-const SHOP_TYPES: Array<{ value: NonNullable<ShopFilters['type']>; label: string }> = [
-  { value: 'specialty', label: 'Спешелти' },
-  { value: 'coffee-bar', label: 'Кофе-бар' },
-  { value: 'cafe', label: 'Кафе' },
-];
-
 const PRICE_OPTIONS: Array<{ value: NonNullable<ShopFilters['priceRange']>; label: string }> = [
   { value: 'cheap', label: '< 8 BYN' },
   { value: 'moderate', label: '8 BYN' },
@@ -53,6 +46,12 @@ function parseFiltersParam(params: URLSearchParams): ShopFilters {
   const priceRange = params.get('priceRange') as ShopFilters['priceRange'] | null;
   const type = params.get('type') as ShopFilters['type'] | null;
   const isOpen = params.get('isOpen') === 'true' ? true : undefined;
+  const isNew = params.get('isNew') === 'true' ? true : undefined;
+  const latitude = Number(params.get('lat'));
+  const longitude = Number(params.get('lon'));
+  const hasOrigin = params.has('lat') && params.has('lon')
+    && Number.isFinite(latitude) && Math.abs(latitude) <= 90
+    && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
   const candidate = {
     ...(city ? { city } : {}),
     ...(COFFEE_WAVES.includes(waveRaw as 1 | 2 | 3 | 4) ? { coffeeWave: waveRaw } : {}),
@@ -61,6 +60,8 @@ function parseFiltersParam(params: URLSearchParams): ShopFilters {
     ...(priceRange ? { priceRange } : {}),
     ...(type ? { type } : {}),
     ...(isOpen ? { isOpen: true } : {}),
+    ...(isNew ? { isNew: true } : {}),
+    ...(hasOrigin ? { origin: { latitude, longitude }, radiusKm: 3 } : {}),
   };
   const parsed = shopFiltersSchema.safeParse(candidate);
   return parsed.success ? parsed.data : {};
@@ -73,6 +74,11 @@ function writeShopSearchParams(q: string, filters: ShopFilters): URLSearchParams
   if (filters.city) next.set('city', filters.city);
   if (filters.coffeeWave) next.set('wave', String(filters.coffeeWave));
   if (filters.isOpen) next.set('isOpen', 'true');
+  if (filters.isNew) next.set('isNew', 'true');
+  if (filters.origin) {
+    next.set('lat', String(filters.origin.latitude));
+    next.set('lon', String(filters.origin.longitude));
+  }
   if (filters.priceRange) next.set('priceRange', filters.priceRange);
   if (filters.type) next.set('type', filters.type);
   filters.tags?.forEach(tag => next.append('tags', tag));
@@ -85,6 +91,8 @@ function countActiveShopFilters(filters: ShopFilters): number {
     (filters.city ? 1 : 0) +
     (filters.coffeeWave ? 1 : 0) +
     (filters.isOpen ? 1 : 0) +
+    (filters.isNew ? 1 : 0) +
+    (filters.origin ? 1 : 0) +
     (filters.priceRange ? 1 : 0) +
     (filters.type ? 1 : 0) +
     (filters.tags?.length ?? 0) +
@@ -122,7 +130,6 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     ...(cityTopic && 'tags' in cityTopic.filters ? { tags: cityTopic.filters.tags } : {}),
   }), [searchParams, selectedCity, cityTopic]);
   const roasterTagsSelected = useMemo(() => searchParams.getAll('tags').filter(Boolean), [searchParams]);
-  const roasterSort: RoasterSort = searchParams.get('sort') === 'assortment_desc' ? 'assortment_desc' : 'name_asc';
 
   const [input, setInput] = useState(q);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -177,12 +184,11 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
         const next = new URLSearchParams();
         if (normalized) next.set('q', normalized);
         roasterTagsSelected.forEach(tag => next.append('tags', tag));
-        if (roasterSort !== 'name_asc') next.set('sort', roasterSort);
         setSearchParams(next, { replace: true });
       }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [input, q, activeTab, shopFilters, roasterTagsSelected, roasterSort, setSearchParams, isCatalog, navigate]);
+  }, [input, q, activeTab, shopFilters, roasterTagsSelected, setSearchParams, isCatalog, navigate]);
 
   const activeFiltersCount = countActiveShopFilters(shopFilters);
   const isDefaultShopsView = activeTab === 'shops' && !shopCatalog.filterKeys.some(key => searchParams.has(key));
@@ -218,7 +224,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
         {
           ...(q ? { q } : {}),
           filters: shopFilters,
-          sort: q ? 'relevance' : 'recommended',
+          sort: shopFilters.origin ? 'distance_asc' : q ? 'relevance' : 'recommended',
           page: pageParam,
           pageSize: PAGE_SIZE,
         },
@@ -272,20 +278,10 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     retry: false,
   });
 
-  const filteredRoasters = useMemo(() => {
-    const items = filterRoasters(
-      Array.isArray(roastersQuery.data) ? roastersQuery.data : [],
-      { q, filters: { tags: roasterTagsSelected }, sort: roasterSort },
-    );
-    if (roasterSort === 'assortment_desc') {
-      return [...items].sort((left, right) =>
-        Number(right.availableCoffeeProducts ?? right.coffeeProductsCount ?? 0)
-          - Number(left.availableCoffeeProducts ?? left.coffeeProductsCount ?? 0)
-        || Number(right.coffeeShopsCount ?? 0) - Number(left.coffeeShopsCount ?? 0)
-        || (left.name ?? '').localeCompare(right.name ?? '', 'ru'));
-    }
-    return [...items].sort((left, right) => (left.name ?? '').localeCompare(right.name ?? '', 'ru'));
-  }, [roastersQuery.data, q, roasterTagsSelected, roasterSort]);
+  const filteredRoasters = useMemo(() => filterRoasters(
+    Array.isArray(roastersQuery.data) ? roastersQuery.data : [],
+    { q, filters: { tags: roasterTagsSelected }, sort: 'relevance' },
+  ), [roastersQuery.data, q, roasterTagsSelected]);
 
   const updateShops = (nextQ: string, nextFilters: ShopFilters) => {
     const next = writeShopSearchParams(nextQ, nextFilters);
@@ -314,7 +310,6 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     const next = new URLSearchParams();
     if (q) next.set('q', q);
     nextTags.forEach(tag => next.append('tags', tag));
-    if (roasterSort !== 'name_asc') next.set('sort', roasterSort);
     setSearchParams(next, { replace: false });
   };
 
@@ -327,7 +322,6 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const cities = (citiesQuery.data ?? []).filter(city => city.id && city.name);
   const shopTags = tagsQuery.data ?? [];
   const brewMethods = brewMethodsQuery.data ?? [];
-  const laptopTag = shopTags.find(tag => tag.slug === 'laptop-friendly');
 
   const themeVars = {
     background: c.background,
@@ -426,7 +420,6 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                   else {
                     const next = new URLSearchParams();
                     roasterTagsSelected.forEach(tag => next.append('tags', tag));
-                    if (roasterSort !== 'name_asc') next.set('sort', roasterSort);
                     setSearchParams(next, { replace: false });
                   }
                 }}
@@ -440,7 +433,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
 
           {activeTab === 'shops' ? (
             <div className="space-y-3">
-              <div className="discovery-pill-wrap" role="group" aria-label="Быстрые фильтры кофеен">
+              <div className="discovery-pill-wrap">
                 <button
                   type="button"
                   onClick={() => setSheetOpen(true)}
@@ -463,46 +456,8 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                   ))}
                 </select>
 
-                <button
-                  type="button"
-                  aria-pressed={Boolean(shopFilters.isOpen)}
-                  onClick={() => updateShops(q, { ...shopFilters, isOpen: shopFilters.isOpen ? undefined : true })}
-                  className={`discovery-pill-btn ${shopFilters.isOpen ? 'discovery-pill-btn--active' : ''}`}
-                >
-                  Открыто сейчас
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={shopFilters.type === 'specialty'}
-                  onClick={() => updateShops(q, { ...shopFilters, type: shopFilters.type === 'specialty' ? undefined : 'specialty' })}
-                  className={`discovery-pill-btn ${shopFilters.type === 'specialty' ? 'discovery-pill-btn--active' : ''}`}
-                >
-                  Спешелти
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={shopFilters.coffeeWave === 3}
-                  aria-label="3-я волна"
-                  title="3-я волна"
-                  onClick={() => updateShops(q, { ...shopFilters, coffeeWave: shopFilters.coffeeWave === 3 ? undefined : 3 })}
-                  className={`discovery-pill-btn ${shopFilters.coffeeWave === 3 ? 'discovery-pill-btn--active' : ''}`}
-                >
-                  III
-                </button>
-
-                {laptopTag && (
-                  <button
-                    type="button"
-                    aria-pressed={Boolean(shopFilters.tags?.includes(laptopTag.slug))}
-                    onClick={() => toggleQuickTag(laptopTag.slug)}
-                    className={`discovery-pill-btn ${shopFilters.tags?.includes(laptopTag.slug) ? 'discovery-pill-btn--active' : ''}`}
-                  >
-                    {laptopTag.name}
-                  </button>
-                )}
               </div>
+              <ShopQuickFilters filters={shopFilters} onChange={next => updateShops(q, next)} />
 
               {(activeFiltersCount > 0 || q) && (
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -603,26 +558,6 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                 })}
               </div>
 
-              <div className="flex items-center gap-2">
-                <label htmlFor="roaster-sort" className="text-xs font-semibold" style={{ color: c.textSecondary }}>
-                  Сортировка:
-                </label>
-                <select
-                  id="roaster-sort"
-                  value={roasterSort}
-                  onChange={event => {
-                    const next = new URLSearchParams();
-                    if (q) next.set('q', q);
-                    roasterTagsSelected.forEach(tag => next.append('tags', tag));
-                    if (event.target.value !== 'name_asc') next.set('sort', event.target.value);
-                    setSearchParams(next, { replace: false });
-                  }}
-                  className="discovery-pill-btn discovery-pill-select"
-                >
-                  <option value="name_asc">По названию</option>
-                  <option value="assortment_desc">По ассортименту</option>
-                </select>
-              </div>
             </div>
           )}
           {isCatalog && (
@@ -736,9 +671,9 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             </section>
           )
         ) : roastersQuery.isPending ? (
-          <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div role="status" className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             <span className="sr-only">Загружаем обжарщиков</span>
-            <ShopCardSkeleton count={6} />
+            <RoasterDiscoveryCardSkeleton />
           </div>
         ) : roastersQuery.isError && !(roastersQuery.data ?? []).length ? (
           <div
@@ -779,7 +714,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             <p className="text-sm" style={{ color: c.textSecondary }}>
               Найдено обжарщиков: {filteredRoasters.length}
             </p>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {filteredRoasters.map((roaster, index) => (
                 <RoasterDiscoveryCard key={roaster.address.slug || `${roaster.name}-${index}`} roaster={roaster} />
               ))}

@@ -14,12 +14,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import DiscoverySearchPage from '../src/pages/DiscoverySearchPage';
+import { httpClient } from '../src/api/core/httpClient';
 
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('DiscoverySearchPage renders public shop search results with redesigned card and infinite scroll without login/favorites', () => {
+test('DiscoverySearchPage renders public shop cards, mobile quick filters and infinite scroll', () => {
   jest.mocked(useQuery).mockImplementation((({ queryKey }: { queryKey: readonly unknown[] }) => {
     const key = queryKey.join(':');
     if (key.includes('cities')) return { data: [{ id: 'minsk', name: 'Минск' }], isPending: false } as never;
@@ -72,7 +73,10 @@ test('DiscoverySearchPage renders public shop search results with redesigned car
   expect(html).not.toContain('href="/map"');
   expect(html).not.toContain('Далее');
   expect(html).not.toContain('Назад');
-  expect(html).toContain('>III</button>');
+  expect(html).toContain('aria-label="Быстрые фильтры кофеен"');
+  for (const label of ['Рядом', 'Открыто', 'Новые', 'Уже был', 'Избранное', 'Specialty', 'Кофейня', 'Кафе']) {
+    expect(html).toContain(`${label}</button>`);
+  }
   expect(html).toContain('>III</span>');
   expect(html).not.toContain('>3-я волна<');
   for (const forbidden of ['В избранное', 'Был здесь', 'Войти', 'Сохранить']) {
@@ -93,6 +97,7 @@ test('DiscoverySearchPage renders roasters tab cleanly', () => {
   } as never);
   jest.mocked(useQuery).mockImplementation((({ queryKey }: { queryKey: readonly unknown[] }) => {
     const key = queryKey.join(':');
+    if (key === 'roaster:detail:roast') return { data: { about: 'Обжариваем кофе каждый день', photos: [] } } as never;
     if (key.includes('roaster-tags')) return { data: [{ slug: 'filter', name: 'Под фильтр' }], isPending: false } as never;
     if (key.includes('roasters')) {
       return {
@@ -115,6 +120,54 @@ test('DiscoverySearchPage renders roasters tab cleanly', () => {
   expect(html).toContain('Обжарщики кофе');
   expect(html).toContain('href="/roasters/roast"');
   expect(html).toContain('Roast');
-  expect(html).toContain('Кофеен: 6');
-  expect(html).toContain('Позиций кофе: 10');
+  expect(html).toContain('aria-label="Кофейни: 6"');
+  expect(html).toContain('aria-label="Каталог: 12"');
+  expect(html).toContain('Обжариваем кофе каждый день');
+  expect(html).not.toContain('roaster-sort');
+  expect(html).not.toContain('Сортировка:');
+});
+
+test.each([
+  ['', ['zebra', 'alpha', 'beta']],
+  ['?sort=name_asc', ['zebra', 'alpha', 'beta']],
+  ['?sort=assortment_desc', ['zebra', 'alpha', 'beta']],
+  ['?tags=online', ['zebra', 'alpha', 'beta']],
+])('roaster search keeps mobile server order even for legacy sort links: %s', (search, expected) => {
+  jest.mocked(useInfiniteQuery).mockReturnValue({ isPending: false } as never);
+  jest.mocked(useQuery).mockImplementation((({ queryKey }: { queryKey: readonly unknown[] }) => {
+    if (queryKey.join(':') !== 'discovery:roasters') return { data: [], isPending: false } as never;
+    return { data: [
+      { slug: 'zebra', name: 'Zebra', products: 12, available: 2 },
+      { slug: 'alpha', name: 'Alpha', products: 3, available: 3 },
+      { slug: 'beta', name: 'Beta', products: 20, available: 1 },
+    ].map(({ slug, name, products, available }) => ({
+      address: { slug, canonicalPath: `/roasters/${slug}`, revision: 1, isAlias: false }, name,
+      photoUrl: null, coverPhoto: null, coffeeShopsCount: 0, coffeeProductsCount: products, availableCoffeeProducts: available,
+      tags: [{ slug: 'online', name: 'Онлайн-заказ' }],
+    })), isPending: false } as never;
+  }) as never);
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [`/roasters${search}`] }, React.createElement(DiscoverySearchPage, { initialTab: 'roasters' })));
+  const paths = [...html.matchAll(/href="\/roasters\/([a-z]+)"/g)].map(match => match[1]);
+  expect(paths).toEqual(expected);
+  expect(html).toContain('aria-label="Кофейни: —"');
+  expect(html).not.toContain('roaster-sort');
+});
+
+test('mobile nearby and new quick filters survive URL restoration and reach the public search request', async () => {
+  jest.mocked(useInfiniteQuery).mockReturnValue({ isPending: false } as never);
+  jest.mocked(useQuery).mockReturnValue({ data: [], isPending: false } as never);
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, {
+    initialEntries: ['/search?isNew=true&isOpen=true&lat=53.9&lon=27.56&type=coffee-bar&q=coffee'],
+  }, React.createElement(DiscoverySearchPage)));
+  const options = jest.mocked(useInfiniteQuery).mock.calls.at(-1)![0] as unknown as {
+    queryFn: (context: { pageParam: number; signal: AbortSignal }) => Promise<unknown>;
+  };
+  jest.mocked(httpClient.post).mockResolvedValue({ data: { items: [] } } as never);
+  const signal = new AbortController().signal;
+  await options.queryFn({ pageParam: 1, signal });
+  expect(httpClient.post).toHaveBeenLastCalledWith('/api/v1/coffee-shops/search', {
+    q: 'coffee', filters: { isNew: true, isOpen: true, origin: { latitude: 53.9, longitude: 27.56 }, radiusKm: 3, type: 'coffee-bar' },
+    sort: 'distance_asc', page: 1, pageSize: 24,
+  }, { requiresAuth: false, signal });
+  expect(html).toContain('aria-pressed="true"');
 });
