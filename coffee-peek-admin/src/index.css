@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "react-image-crop/dist/ReactCrop.css";
+@import "./components/editorial/EditorialCropper.css";
 @import "./components/notifications/NotificationPreview.css";
 @config "../tailwind.config.js";
 @custom-variant dark (&:where(.dark, .dark *));
