@@ -353,7 +353,7 @@
   scrollbar-width: thin;
   scrollbar-color: var(--disc-border) transparent;
   padding: 6px 2px 20px;
-  margin: -6px -2px -14px;
+  margin-inline: -2px;
 }
 
 .discovery-picks-strip > * {
