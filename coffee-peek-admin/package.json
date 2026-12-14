@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --strictPort",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "build": "tsc -p tsconfig.app.json --noEmit && vite build",
+    "build": "npm run check:upload-csp && tsc -p tsconfig.app.json --noEmit && vite build",
     "preview": "vite preview",
     "test": "jest --runInBand",
+    "pretest": "npm run test:upload-csp",
+    "check:upload-csp": "node scripts/check-upload-csp.mjs",
+    "test:upload-csp": "node --test tests/uploadCsp.test.mjs",
     "test:coffee-catalog": "node scripts/verify-coffee-catalog.mjs",
     "test:check-ins": "node scripts/verify-check-ins.mjs",
     "test:business-ownership": "node scripts/verify-business-ownership.mjs",
