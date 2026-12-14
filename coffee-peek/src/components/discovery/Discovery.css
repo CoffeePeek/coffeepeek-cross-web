@@ -21,6 +21,70 @@
   }
 }
 
+.discovery-search-toolbar {
+  display: grid;
+  grid-template-areas:
+    "query query"
+    "city filters";
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.discovery-search-field {
+  grid-area: query;
+}
+
+.discovery-search-field input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.discovery-search-toolbar .discovery-search-city {
+  grid-area: city;
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.discovery-search-filter {
+  grid-area: filters;
+  justify-self: end;
+}
+
+.discovery-search-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.discovery-search-header {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.discovery-search-header > .discovery-search-toolbar {
+  margin-top: 14px;
+}
+
+.discovery-search-header .discovery-quick-filters {
+  padding-inline: 4px;
+  margin-inline: -4px;
+}
+
+@media (min-width: 640px) {
+  .discovery-search-toolbar {
+    grid-template-areas: "city query filters";
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) max-content;
+  }
+
+  .discovery-search-toolbar .discovery-search-city {
+    max-width: 190px;
+  }
+}
+
 .discovery-card {
   display: flex;
   flex-direction: column;

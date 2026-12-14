@@ -74,6 +74,15 @@ test('DiscoverySearchPage renders public shop cards, mobile quick filters and in
   expect(html).not.toContain('Далее');
   expect(html).not.toContain('Назад');
   expect(html).toContain('aria-label="Быстрые фильтры кофеен"');
+  const toolbarStart = html.indexOf('class="discovery-search-toolbar"');
+  const quickFiltersStart = html.indexOf('aria-label="Быстрые фильтры кофеен"');
+  expect(toolbarStart).toBeGreaterThan(-1);
+  const toolbar = html.slice(toolbarStart, quickFiltersStart);
+  expect(toolbar).toContain('type="search"');
+  expect(toolbar).toContain('id="quick-city-select"');
+  expect(toolbar).toContain('aria-controls="search-filters-dialog"');
+  expect(html).toMatch(/aria-live="polite" class="sr-only"[^>]*><span>Найдено кофеен: 30/);
+
   for (const label of ['Рядом', 'Открыто', 'Новые', 'Уже был', 'Избранное', 'Specialty', 'Кофейня', 'Кафе']) {
     expect(html).toContain(`${label}</button>`);
   }
@@ -118,6 +127,9 @@ test('DiscoverySearchPage renders roasters tab cleanly', () => {
     React.createElement(MemoryRouter, { initialEntries: ['/roasters'] }, React.createElement(DiscoverySearchPage, { initialTab: 'roasters' })),
   );
   expect(html).toContain('Обжарщики кофе');
+  expect(html).toContain('aria-label="Поиск обжарщиков"');
+  expect(html).not.toContain('discovery-search-toolbar');
+  expect(html).not.toContain('id="quick-city-select"');
   expect(html).toContain('href="/roasters/roast"');
   expect(html).toContain('Roast');
   expect(html).toContain('aria-label="Кофейни: 6"');

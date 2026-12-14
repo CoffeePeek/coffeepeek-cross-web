@@ -351,11 +351,12 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     return list;
   }, [shopsQuery.data]);
   const totalShops = shopsQuery.data?.pages?.[0]?.totalItems ?? shopItems.length;
+  const compactSearch = activeTab === 'shops' && basePath === '/search';
 
   return (
     <div className="discovery-page" style={themeVars}>
-      <main id="main-content" className="discovery-shell space-y-6">
-        <header className="space-y-5">
+      <main id="main-content" className={compactSearch ? 'discovery-shell discovery-search-shell' : 'discovery-shell space-y-6'}>
+        <header className={compactSearch ? 'discovery-search-header' : 'space-y-5'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="font-extended text-3xl font-black tracking-tight sm:text-4xl">
@@ -393,70 +394,74 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             </div>
           </div>
 
-          <div className="relative">
-            <MagnifyingGlass
-              size={20}
-              color={c.textSecondary}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
-              aria-hidden
-            />
-            <input
-              type="search"
-              value={input}
-              onChange={event => setInput(event.target.value)}
-              placeholder={activeTab === 'roasters' ? 'Найти обжарщика по названию…' : 'Кофейня, адрес или зерно…'}
-              aria-label={activeTab === 'roasters' ? 'Поиск обжарщиков' : 'Поиск кофеен'}
-              maxLength={100}
-              className="h-12 w-full rounded-full border pl-12 pr-12 text-base transition-colors focus:border-[#EAB308] focus:outline-none focus:ring-2 focus:ring-[#EAB308]/20"
-              style={{ background: c.surface, borderColor: c.border, color: c.textPrimary }}
-            />
-            {input && (
-              <button
-                type="button"
-                aria-label="Очистить поиск"
-                onClick={() => {
-                  setInput('');
-                  if (activeTab === 'shops') updateShops('', shopFilters);
-                  else {
-                    const next = new URLSearchParams();
-                    roasterTagsSelected.forEach(tag => next.append('tags', tag));
-                    setSearchParams(next, { replace: false });
-                  }
-                }}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
-                style={{ color: c.textSecondary }}
-              >
-                <X size={18} aria-hidden />
-              </button>
-            )}
-          </div>
-
-          {activeTab === 'shops' ? (
-            <div className="space-y-3">
-              <div className="discovery-pill-wrap">
+          <div role="search" aria-label="Поиск по каталогу" className={activeTab === 'shops' ? 'discovery-search-toolbar' : undefined}>
+            <div className="discovery-search-field relative min-w-0">
+              <MagnifyingGlass
+                size={20}
+                color={c.textSecondary}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={input}
+                onChange={event => setInput(event.target.value)}
+                placeholder={activeTab === 'roasters' ? 'Найти обжарщика по названию…' : 'Кофейня, адрес или зерно…'}
+                aria-label={activeTab === 'roasters' ? 'Поиск обжарщиков' : 'Поиск кофеен'}
+                maxLength={100}
+                className="h-12 w-full rounded-full border border-[var(--disc-border)] pl-12 pr-12 text-base transition-colors focus:border-[var(--disc-accent)] focus:outline-none focus:ring-2 focus:ring-[#EAB308]/20"
+                style={{ background: c.surface, color: c.textPrimary }}
+              />
+              {input && (
                 <button
                   type="button"
-                  onClick={() => setSheetOpen(true)}
-                  className={`discovery-pill-btn ${activeFiltersCount > 0 ? 'discovery-pill-btn--active' : ''}`}
+                  aria-label="Очистить поиск"
+                  onClick={() => {
+                    setInput('');
+                    if (activeTab === 'shops') updateShops('', shopFilters);
+                    else {
+                      const next = new URLSearchParams();
+                      roasterTagsSelected.forEach(tag => next.append('tags', tag));
+                      setSearchParams(next, { replace: false });
+                    }
+                  }}
+                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+                  style={{ color: c.textSecondary }}
                 >
-                  <SlidersHorizontal size={17} aria-hidden />
-                  <span>Фильтры{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
+                  <X size={18} aria-hidden />
                 </button>
-
+              )}
+            </div>
+            {activeTab === 'shops' && (
+              <>
                 <label className="sr-only" htmlFor="quick-city-select">Город</label>
                 <select
                   id="quick-city-select"
                   value={shopFilters.city ?? ''}
                   onChange={event => updateShops(q, { ...shopFilters, city: event.target.value || undefined })}
-                  className="discovery-pill-btn discovery-pill-select"
+                  className="discovery-pill-btn discovery-pill-select discovery-search-city"
                 >
                   <option value="">Все города</option>
                   {cities.map(city => (
                     <option key={city.id} value={city.id}>{city.name}</option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="search-filters-dialog"
+                  onClick={() => setSheetOpen(true)}
+                  className={`discovery-search-filter discovery-pill-btn ${activeFiltersCount > 0 ? 'discovery-pill-btn--active' : ''}`}
+                >
+                  <SlidersHorizontal size={17} aria-hidden />
+                  <span>Фильтры{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
+                </button>
+              </>
+            )}
+          </div>
 
-              </div>
+          {activeTab === 'shops' ? (
+            <div className="space-y-3">
               <ShopQuickFilters filters={shopFilters} onChange={next => updateShops(q, next)} />
 
               {(activeFiltersCount > 0 || q) && (
@@ -623,8 +628,12 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
               </button>
             </div>
           ) : (
-            <section aria-label="Результаты поиска кофеен" className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm" style={{ color: c.textSecondary }}>
+            <section aria-label="Результаты поиска кофеен" className={compactSearch ? 'space-y-3' : 'space-y-6'}>
+              <div
+                aria-live="polite"
+                className={compactSearch && isDefaultShopsView ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-2 text-sm'}
+                style={{ color: c.textSecondary }}
+              >
                 <span>Найдено кофеен: {totalShops}</span>
                 {!usePagination && shopItems.length < totalShops && (
                   <span>Показано {shopItems.length} из {totalShops}</span>
