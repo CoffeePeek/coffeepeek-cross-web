@@ -59,6 +59,8 @@ const listKey = (userId: string) => ['owner', userId, 'shops'] as const;
 function profileDefaults(shop: OwnerShopProfile): FormData {
   return {
     name: shop.name,
+    priceRange: shop.priceRange === 4 ? undefined : shop.priceRange,
+    status: shop.status === 'TemporarilyClosed' ? 1 : 0,
     description: shop.description ?? '',
     phoneNumber: shop.contacts?.phoneNumber ?? '',
     email: shop.contacts?.email ?? '',
@@ -132,11 +134,14 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
     retry: false,
   });
   const [editorialDirty, setEditorialDirty] = useState(false);
-  const [factualDraft, setFactualDraft] = useState<string[] | null>(null);
+  const [factualDraft, setFactualDraft] = useState<{ selected: string[]; scope: string[] } | null>(null);
   const factualTags = catalogs?.tags?.filter(tag => tag.policy === 'Factual');
   const approvedTag = (tag: { id: string; slug: string }) => shop.tagIds?.includes(tag.id) || shop.tagSlugs?.includes(tag.slug) || shop.tags?.some(item => item.id === tag.id || item.slug === tag.slug);
   const currentFactual = factualTags?.filter(approvedTag).map(tag => tag.slug) ?? [];
-  const selectedFactual = factualDraft ?? currentFactual;
+  const selectedFactual = factualDraft?.selected ?? currentFactual;
+  // Keep the entire scope from the first edit: a catalog refresh must not silently clear newly factual tags.
+  const scopeChanged = factualDraft && (factualDraft.scope.length !== factualTags?.length ||
+    factualTags.some(tag => !factualDraft.scope.includes(tag.id)));
   const factualDirty = factualDraft !== null && (selectedFactual.length !== currentFactual.length || selectedFactual.some(slug => !currentFactual.includes(slug)));
   const [menuDirty, setMenuDirty] = useState(false);
   const [menuVisited, setMenuVisited] = useState(active === 'menu');
@@ -215,7 +220,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
         <h3 id={`owner-${section}`} className="font-display text-lg font-bold">{segment[section].title}</h3>
         <Button type="submit" form={`owner-form-${section}`} className="min-h-11 shrink-0"
           loading={save.isPending && save.variables?.section === section}
-          disabled={busy || conflict || !drafts.has(section)}>{segment[section].save}</Button>
+          disabled={busy || conflict || (section === 'profile' && !!scopeChanged) || !drafts.has(section)}>{segment[section].save}</Button>
       </div>
       {(save.variables?.section === section && save.isError || section === 'hours' && scheduleError) && (
         <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">
@@ -228,7 +233,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
   );
 
   const saveProfile = handleSubmit(values => {
-    if (busy || conflict || (!isDirty && !factualDirty) || (factualDirty && !factualTags)) return;
+    if (busy || conflict || scopeChanged || (!isDirty && !factualDirty) || (factualDirty && !factualTags)) return;
     const addressChanged = dirtyFields.cityId || dirtyFields.address || dirtyFields.latitude || dirtyFields.longitude;
     if (addressChanged && !values.cityId) {
       setError('cityId', { message: 'Выберите город' }, { shouldFocus: true });
@@ -238,7 +243,10 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
       name: values.name, description: values.description || null,
       ...(!shop.isHidden && shop.status !== 'PermanentlyClosed' && dirtyFields.status && values.status !== undefined ? { status: values.status } : {}),
       ...(dirtyFields.priceRange && values.priceRange !== undefined ? { priceRange: values.priceRange } : {}),
-      ...(factualDirty ? { factualTagIds: (factualTags ?? []).filter(tag => selectedFactual.includes(tag.slug)).map(tag => tag.id) } : {}),
+      ...(factualDirty && factualDraft && factualTags ? {
+        factualTagIds: factualTags.filter(tag => selectedFactual.includes(tag.slug)).map(tag => tag.id),
+        factualTagScopeIds: factualDraft.scope,
+      } : {}),
       phoneNumber: values.phoneNumber || null, email: values.email || null,
       siteLink: values.siteLink || null, instagramLink: values.instagramLink || null,
       ...(addressChanged ? { location: { cityId: values.cityId, address: values.address || undefined,
@@ -270,19 +278,27 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
                 <Textarea id="owner-description" {...register('description')} rows={3} /></div>
             </Group>
             <Group title="Цена и особенности">
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Ценовая категория</p>
-                <Controller name="priceRange" control={control} render={({ field }) =>
-                  <PriceRangePicker compact value={field.value ?? shop.priceRange} onChange={value => {
-                    if (value === 1 || value === 2 || value === 3) field.onChange(value);
-                  }} disabled={busy} />} />
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] lg:gap-5">
+                <div className="min-w-0 space-y-3">
+                  <fieldset className="min-w-0 max-w-sm">
+                    <legend className="mb-1.5 text-sm font-medium">Цена капучино, BYN</legend>
+                    <Controller name="priceRange" control={control} render={({ field }) =>
+                      <PriceRangePicker compact value={field.value ?? shop.priceRange} onChange={value => {
+                        if (value === 1 || value === 2 || value === 3) field.onChange(value);
+                      }} disabled={busy} />} />
+                  </fieldset>
+                  {!!factualTags?.length && <fieldset className="min-w-0">
+                    <legend className="mb-1.5 text-sm font-medium">Удобства и услуги</legend>
+                    <CatalogTagChips value={selectedFactual} disabled={busy || !!scopeChanged}
+                      onChange={selected => setFactualDraft({ selected, scope: factualDraft?.scope ?? factualTags.map(tag => tag.id) })}
+                      options={factualTags.map(tag => ({ slug: tag.slug, label: catalogTagLabel(tag.slug, tag.name) }))} />
+                  </fieldset>}
+                  {scopeChanged && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Список особенностей изменился. Обновите страницу перед сохранением.</p>}
+                  {!scopeChanged && catalogsError && <p className="text-sm text-text-muted">Список тегов недоступен. Цену и остальные поля можно сохранить.</p>}
+                </div>
+                <OwnerEditorialPanel userId={userId} shop={shop} tags={catalogs?.tags}
+                  active={active === 'profile'} onDirtyChange={setEditorialDirty} />
               </div>
-              {!!factualTags?.length && <div className="space-y-2">
-                <p className="text-sm font-medium">Удобства и услуги</p>
-                <CatalogTagChips value={selectedFactual} onChange={setFactualDraft} disabled={busy}
-                  options={factualTags.map(tag => ({ slug: tag.slug, label: catalogTagLabel(tag.slug, tag.name) }))} />
-              </div>}
-              {catalogsError && <p className="text-sm text-text-muted">Список тегов недоступен. Цену и остальные поля можно сохранить.</p>}
             </Group>
             <Group title="Адрес">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -316,8 +332,6 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
             </Group>
           </fieldset>
         </form>
-        <div className="mt-4"><OwnerEditorialPanel userId={userId} shop={shop} tags={catalogs?.tags}
-          active={active === 'profile'} onDirtyChange={setEditorialDirty} /></div>
       </section>
       <section hidden={active !== 'hours'} aria-labelledby="owner-hours">
         {sectionHeader('hours')}
