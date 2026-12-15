@@ -38,6 +38,7 @@ import { searchCoffees, searchShops } from '../src/api/discovery';
 import { usePublicCheckIns } from '../src/hooks/queries/useCheckIns';
 import { useTheme } from '../src/contexts/ThemeContext';
 import { usePageTitle } from '../src/hooks/usePageTitle';
+import cityCatalog from '../src/seo/cityCatalog.json';
 import LandingPage from '../src/pages/LandingPage';
 import AppDownloadOptions from '../src/components/mobile-app/AppDownloadOptions';
 
@@ -124,4 +125,30 @@ test.each(['dark', 'light'] as const)('static app screenshots and illustrations 
   expect(html).toContain('/maskot-props/maskot-with-magnifying-glass.png');
   expect(html).toContain('/maskot-props/maskot-wthi-cup.png');
   expect(html).not.toContain('Скриншот приложения');
+});
+
+test('city links remain independent of picks, including the specialty route', () => {
+  jest.mocked(useQuery).mockReturnValue({ data: { items: [] } } as never);
+  const html = render();
+  const start = html.indexOf('aria-labelledby="landing-cities-title"');
+  const cities = html.slice(start, html.indexOf('</nav>', start));
+  expect(cities).toContain('Кофейни по городам');
+  for (const city of cityCatalog) {
+    expect(cities).toContain(`href="/cities/${city.slug}"`);
+    expect(cities).toContain(`</span>${city.name}</a>`);
+  }
+  expect(cities).toContain('href="/cities/minsk/specialty"');
+  expect(html).not.toContain('aria-labelledby="landing-picks-title"');
+});
+
+test('landing picks have one labelled link per cover with city and shop count outside the photo', () => {
+  const html = render();
+  const picks = html.slice(html.indexOf('aria-labelledby="landing-picks-title"'), html.indexOf('id="features"'));
+  expect(picks).toContain('aria-label="Все подборки"');
+  expect(picks).toContain('href="/picks"');
+  expect(picks.match(/href="\/picks\/minsk-first"/g)).toHaveLength(1);
+  expect(picks).toContain('alt=""');
+  expect(picks).toContain('Первый кофе в Минске</h4>');
+  expect(picks).toContain('Минск · 8 кофеен');
+  expect(picks).not.toContain('discovery-pill-glass');
 });
