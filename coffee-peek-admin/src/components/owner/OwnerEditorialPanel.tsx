@@ -32,6 +32,8 @@ export function OwnerEditorialPanel({ userId, shop, tags, active, onDirtyChange 
   const proposal = query.data;
   const pending = proposal?.status === 'Pending' || proposal?.status === 0;
   const approved = proposal?.status === 'Approved' || proposal?.status === 1;
+  const requested = proposal?.payload?.ownerEditorial?.proposed;
+  const approvedMatchesPublished = Boolean(tags && requested && same(published, requested));
   const rejected = proposal?.status === 'Rejected' || proposal?.status === 2;
   const [draft, setDraft] = useState<OwnerEditorialChange>();
   const proposed = draft?.proposed ?? published;
@@ -59,12 +61,12 @@ export function OwnerEditorialPanel({ userId, shop, tags, active, onDirtyChange 
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h4 className="font-display font-semibold">Кофейная волна и редакционные теги</h4>
       {pending && <Badge variant="pending">На модерации</Badge>}
-      {approved && <Badge variant="approved">Одобрено</Badge>}
+      {approved && <Badge variant="approved">{approvedMatchesPublished ? 'Одобрено' : 'Одобрено · карточка отличается'}</Badge>}
       {rejected && <Badge variant="rejected">Отклонено</Badge>}
     </div>
     <p className="text-sm text-text-muted">На карточке: {coffeeWaveLabel(published.coffeeWave)} · {labelTags(published.tagIds)}</p>
-    {pending && proposal?.payload?.ownerEditorial && <p className="text-sm text-text-muted">
-      Запрошено: {coffeeWaveLabel(proposal.payload.ownerEditorial.proposed.coffeeWave)} · {labelTags(proposal.payload.ownerEditorial.proposed.tagIds)}
+    {requested && (pending || (approved && !approvedMatchesPublished)) && <p className="text-sm text-text-muted">
+      Запрошено: {coffeeWaveLabel(requested.coffeeWave)} · {labelTags(requested.tagIds)}
     </p>}
     {rejected && proposal?.rejectionReason && <p className="text-sm text-text-muted">Причина: {proposal.rejectionReason}</p>}
     {query.isError && <p role="alert" className="text-sm text-text-muted">Не удалось проверить статус модерации.</p>}
