@@ -1,3 +1,4 @@
+import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -116,6 +117,7 @@ export default function PicksPage() {
               aria-pressed={!selectedCity}
               className={`discovery-pill-btn ${!selectedCity ? 'discovery-pill-btn--active' : ''}`}
             >
+              <CityLandmarkIcon city="" />
               Все города
             </button>
             {cityOptions.map(city => {
@@ -128,6 +130,7 @@ export default function PicksPage() {
                   aria-pressed={active}
                   className={`discovery-pill-btn ${active ? 'discovery-pill-btn--active' : ''}`}
                 >
+                  <CityLandmarkIcon city={city.id} />
                   {city.name}
                 </button>
               );

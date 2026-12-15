@@ -4,6 +4,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getBrewMethods, getCities, getShopTags } from '../api/coffeeshop';
 import { getRoasterCards, getRoasterTags, searchShops, type Page, type RoasterCard, type ShopCard } from '../api/discovery';
 import { RoasterDiscoveryCard, RoasterDiscoveryCardSkeleton, ShopDiscoveryCard } from '../components/discovery';
+import { CityPicker } from '../components/discovery/CityPicker';
+import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
 import { ShopQuickFilters, SHOP_TYPES } from '../components/discovery/ShopQuickFilters';
 import '../components/discovery/Discovery.css';
 import Mascot from '../components/Mascot';
@@ -434,18 +436,13 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             </div>
             {activeTab === 'shops' && (
               <>
-                <label className="sr-only" htmlFor="quick-city-select">Город</label>
-                <select
+                <CityPicker
                   id="quick-city-select"
+                  cities={cities}
                   value={shopFilters.city ?? ''}
-                  onChange={event => updateShops(q, { ...shopFilters, city: event.target.value || undefined })}
-                  className="discovery-pill-btn discovery-pill-select discovery-search-city"
-                >
-                  <option value="">Все города</option>
-                  {cities.map(city => (
-                    <option key={city.id} value={city.id}>{city.name}</option>
-                  ))}
-                </select>
+                  onChange={city => updateShops(q, { ...shopFilters, city: city || undefined })}
+                  className="discovery-pill-btn discovery-search-city"
+                />
                 <button
                   type="button"
                   aria-haspopup="dialog"
@@ -568,7 +565,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           {isCatalog && (
             <nav aria-label="Кофейни по городам" className="flex flex-wrap gap-2">
               <a className="discovery-pill-btn" href="/shops">Все кофейни</a>
-              {cityCatalog.map(city => <a className="discovery-pill-btn" key={city.slug} href={`/cities/${city.slug}`}>{city.name}</a>)}
+              {cityCatalog.map(city => <a className="discovery-pill-btn" key={city.slug} href={`/cities/${city.slug}`}><CityLandmarkIcon city={city.slug} />{city.name}</a>)}
               {selectedCity?.slug === 'minsk' && Object.values(minsk.collections).map(topic => (
                 <a className="discovery-pill-btn" key={topic.path} href={topic.path}>{topic.heading}</a>
               ))}
@@ -766,18 +763,14 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             <label htmlFor="sheet-city-select" className="block text-xs font-bold uppercase tracking-wider" style={{ color: c.textSecondary }}>
               Город
             </label>
-            <select
+            <CityPicker
               id="sheet-city-select"
+              cities={cities}
               value={draftFilters.city ?? ''}
-              onChange={event => setDraftFilters(prev => ({ ...prev, city: event.target.value || undefined }))}
+              onChange={city => setDraftFilters(prev => ({ ...prev, city: city || undefined }))}
               className="min-h-11 w-full rounded-2xl border px-4 text-sm font-semibold"
               style={{ background: c.input, borderColor: c.border, color: c.textPrimary }}
-            >
-              <option value="">Все города</option>
-              {cities.map(city => (
-                <option key={city.id} value={city.id}>{city.name}</option>
-              ))}
-            </select>
+            />
           </div>
 
           <div className="space-y-2">
