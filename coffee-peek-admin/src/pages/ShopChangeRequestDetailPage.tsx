@@ -1,3 +1,7 @@
+import { useUser } from '../contexts/UserContext';
+import { getBrowseCoffeeShopBySlug } from '../api/coffeeShops';
+import { priceChanges } from '../utils/menuReview';
+import { ApiRequestError } from '../api/core/types';
 import { Input } from '@/src/components/ui/Input';
 import { NativeSelect } from '@/src/components/ui/NativeSelect';
 import { Textarea } from '@/src/components/ui/Textarea';
@@ -8,6 +12,7 @@ import { getPublishedShopById } from '../api/admin';
 import { getShopTags } from '../api/catalogs';
 import { getPublishedShopMenu } from '../api/menu';
 import {
+  approveCorrectedMenu,
   getShopChangeRequest,
   reviewShopChangeRequest,
   updateShopChangeRequest,
@@ -72,8 +77,17 @@ function parsePayloadText(payload: string): ShopChangePayloadDto | null {
   }
 }
 
-export const ShopChangeRequestDetailPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+interface DetailProps {
+  mini?: { id: string; back: string; reload: () => void };
+}
+
+export const ShopChangeRequestDetailPage: React.FC<DetailProps> = ({ mini }) => {
+  const params = useParams<{ id: string }>();
+  const id = mini?.id ?? params.id;
+  const { isAdmin } = useUser();
+  const publicOnly = !!mini && !isAdmin;
+  const [drafts, setDrafts] = useState(new Map<string, string>());
+  const [verify, setVerify] = useState('');
   const navigate = useNavigate();
   const { showToast } = useToast();
   const qc = useQueryClient();
@@ -134,27 +148,38 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
     BrewMethods: { label: 'Методы заваривания', items: catalogs?.brewMethods ?? [] },
   };
 
-  const { data: shop } = useQuery({
+  const { data: publicShop } = useQuery({
+    queryKey: ['telegram-public-shop', request?.shopSlug],
+    queryFn: ({ signal }) => getBrowseCoffeeShopBySlug(request!.shopSlug!, signal).then(r => r.data),
+    enabled: publicOnly && !!request?.shopSlug,
+    retry: false,
+  });
+  const { data: shop, isError: shopError } = useQuery({
     // Same key/queryFn as PublishedShopEditPage, so approval invalidation refreshes both.
     queryKey: ['admin', 'published-shop', request?.shopId],
     queryFn: () => getPublishedShopById(request!.shopId).then((r) => r.data),
-    enabled: !!request?.shopId,
+    enabled: !publicOnly && !!request?.shopId,
     retry: false,
   });
 
   const { data: user, isError: userError } = useQuery({
     queryKey: ['public-user-profile', request?.submittedByUserId],
     queryFn: () => getUserPublicProfile(request!.submittedByUserId).then((r) => r.data),
-    enabled: !!request?.submittedByUserId,
+    enabled: !publicOnly && !!request?.submittedByUserId,
     retry: false,
   });
 
-  const { data: menuBundle } = useQuery({
+  const { data: menuBundle, isError: menuError } = useQuery({
     queryKey: ['admin', 'published-shop-menu', request?.shopId],
     queryFn: () => getPublishedShopMenu(request!.shopId).then((r) => r.data),
-    enabled: !!request?.shopId && (section === 'Menu' || request?.section === 'Menu'),
+    enabled: !publicOnly && !!request?.shopId && (section === 'Menu' || request?.section === 'Menu'),
     retry: false,
   });
+
+  const corrections = priceChanges(request?.payload.menu, drafts);
+  const correcting = drafts.size > 0 && (!corrections || corrections.length > 0);
+  const canCorrect = mini && request?.section === 'Menu' && request.menuReviewToken &&
+    request.status === 'Pending' && !request.isApplying;
 
   const parsePayload = (): ShopChangePayloadDto | null => {
     const value = parsePayloadText(payload);
@@ -183,7 +208,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   };
 
   const review = async (status: 'Approved' | 'Rejected') => {
-    if (!id || section === 'CoffeeShelf' || request?.section === 'CoffeeShelf') return;
+    if (!id || section === 'CoffeeShelf' || request?.section === 'CoffeeShelf' || verify || action) return;
     const reason = comment.trim();
     if (status === 'Rejected' && !reason) {
       showToast('Укажите причину отклонения', 'error');
@@ -191,12 +216,21 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
     }
     setAction(status === 'Approved' ? 'approve' : 'reject');
     try {
-      if (status === 'Approved' && section !== 'OwnerEditorial') {
-        const parsed = parsePayload();
-        if (!parsed) return;
-        await updateShopChangeRequest(id, { section, payload: payloadForSection(section, parsed) });
+      if (status === 'Approved' && correcting) {
+        if (!canCorrect || !request?.menuReviewToken || !corrections?.length) return;
+        const decision = await approveCorrectedMenu(id, request.menuReviewToken, corrections);
+        if (!decision.isSuccess) throw new Error('Не удалось подтвердить решение');
+      } else {
+        const edited = !mini || payload !== JSON.stringify(request?.payload, null, 2);
+        if (status === 'Approved' && edited && section !== 'OwnerEditorial') {
+          const parsed = parsePayload();
+          if (!parsed) return;
+          const updated = await updateShopChangeRequest(id, { section, payload: payloadForSection(section, parsed) });
+          if (updated.isSuccess === false) throw new Error('Не удалось сохранить исправления');
+        }
+        const result = await reviewShopChangeRequest(id, status, reason || null);
+        if (result.isSuccess === false) throw new Error('Не удалось подтвердить решение');
       }
-      await reviewShopChangeRequest(id, status, reason || null);
       void qc.invalidateQueries({ queryKey: ['admin', 'shop-change-requests'] });
       if (request?.shopId) {
         await Promise.all([
@@ -206,30 +240,59 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
       }
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
       showToast(
-        status === 'Approved' ? (section === 'OwnerEditorial' ? 'Решение сохранено' : 'Изменение одобрено и применено') : 'Заявка отклонена',
+        status === 'Approved' ? (mini || section === 'OwnerEditorial' ? 'Решение сохранено' : 'Изменение одобрено и применено') : 'Заявка отклонена',
         'success'
       );
-      navigate('/shop-change-requests');
+      navigate(mini?.back ?? '/shop-change-requests', { replace: !!mini });
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Не удалось обработать заявку', 'error');
+      if (mini && (!(error instanceof ApiRequestError) || error.status !== 400)) {
+        setVerify(error instanceof ApiRequestError && error.status === 409
+          ? 'Заявка изменилась. Проверьте актуальные данные.'
+          : 'Результат не подтверждён. Обновите заявку перед следующим действием.');
+      } else {
+        showToast(error instanceof Error ? error.message : 'Не удалось обработать заявку', 'error');
+      }
     } finally {
       setAction(null);
     }
   };
 
   if (loading) return <p className="text-text-muted">Загрузка…</p>;
-  if (!request) return <Card className="p-6">Заявка не найдена.</Card>;
+  if (!request) return mini ? (
+    <Card className="space-y-3 p-4"><p>Заявка недоступна.</p>
+      <Button variant="secondary" onClick={mini.reload}>Обновить заявку</Button></Card>
+  ) : <Card className="p-6">Заявка не найдена.</Card>;
   const isShelfProposal = request.section === 'CoffeeShelf';
   const isOwnerEditorial = request.section === 'OwnerEditorial';
-  const pending = request.status === 'Pending' && !isShelfProposal && !(isOwnerEditorial && request.isApplying);
+  const pending = request.status === 'Pending' && !isShelfProposal && !request.isApplying;
   const editable = pending && !isOwnerEditorial;
+  const approveLabel = correcting ? 'Исправить и одобрить' : 'Одобрить и применить';
   const editorialChange = request.payload.ownerEditorial;
-  const editorialTags = (ids: string[]) => ids.map(id => tags.find(tag => tag.id === id)?.name ?? `Тег ${id}`).join(', ') || 'Нет тегов';
+  const editorialTags = (ids: string[]) => ids.map(id => tags.find(tag => tag.id === id)?.name ?? (mini ? 'Неизвестный тег' : `Тег ${id}`)).join(', ') || 'Нет тегов';
   const shopThumb = shop?.photos?.[0]?.fullUrl;
   const userName = user?.nickname || user?.userName;
+  const address = shop?.location?.address || publicShop?.address;
+  const missingCatalog = isIdSection(section) && (parsedPayload?.[SECTION_FIELD[section]] ?? [])
+    .some(id => !idEditors[section].items.some(item => item.id === id));
 
   return (
     <div className="w-full min-w-0 space-y-5">
+      {mini ? (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <strong className="text-amber-900 dark:text-amber-300">{sectionLabels[request.section]}</strong>
+            <Badge variant={request.status.toLowerCase() as 'pending' | 'approved' | 'rejected'}>
+              {request.isApplying ? 'Применяется' : ({ Pending: 'На модерации', Approved: 'Одобрено', Rejected: 'Отклонено' } as const)[request.status]}
+            </Badge>
+          </div>
+          <h1 className="text-xl font-bold">{shop?.name || publicShop?.name || 'Изменение кофейни'}</h1>
+          {address && <p className="text-sm">{address}</p>}
+          <p className="text-sm text-text-muted">{userName || 'Пользователь'} · {new Date(request.createdAtUtc).toLocaleString('ru-RU')}</p>
+          {(publicOnly || shopError || menuError) && <p className="text-sm text-text-muted">Текущая версия недоступна</p>}
+          {request.rejectionReason && <p className="text-sm text-red-700 dark:text-red-300">Причина: {request.rejectionReason}</p>}
+          {request.isApplying && !isShelfProposal && <Button variant="secondary" onClick={mini.reload}>Обновить статус</Button>}
+        </div>
+      ) : <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to="/shop-change-requests" className="text-sm text-primary">
@@ -353,20 +416,22 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
         )}
       </Card>
 
-      <Card className="p-6">
+      </>}
+
+      <Card className={mini ? 'p-4' : 'p-6'}>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-text-main dark:text-white">Что меняется</h2>
-            <button
+            {!mini && <button
               type="button"
               onClick={() => setShowRawJson((value) => !value)}
               className="text-sm text-primary"
             >
               {showRawJson ? 'Скрыть JSON' : 'Показать JSON'}
-            </button>
+            </button>}
           </div>
 
-          {editable && (
+          {editable && !mini && (
             <label className="block text-sm font-semibold">
               Секция
               <NativeSelect
@@ -391,7 +456,9 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
                 <dd>{coffeeWaveLabel(editorialChange.proposed.coffeeWave)} · {editorialTags(editorialChange.proposed.tagIds)}</dd></div>
             </dl> : <p role="alert">Не удалось прочитать редакционные изменения.</p>
           ) : parsedPayload ? (
-            pending && isIdSection(section) ? (
+            mini && missingCatalog ? (
+              <p role="status" className="text-sm text-text-muted">Не все позиции найдены в справочнике. Проверьте заявку после обновления данных.</p>
+            ) : pending && isIdSection(section) ? (
               <CatalogMultiSelect
                 label={idEditors[section].label}
                 items={idEditors[section].items}
@@ -404,6 +471,12 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
                 payload={parsedPayload}
                 shop={shop}
                 currentMenu={menuBundle?.menu}
+                compactMenu={mini ? {
+                  drafts,
+                  corrections: request.menuCorrections,
+                  disabled: !!action || !!verify,
+                  onChange: canCorrect ? (slug, value) => setDrafts(prev => new Map(prev).set(slug, value)) : undefined,
+                } : undefined}
               />
             )
           ) : (
@@ -458,7 +531,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </label>
           )}
 
-          {editable && (
+          {editable && !mini && (
             <Button onClick={() => void save()} loading={action === 'save'} disabled={action !== null}>
               Сохранить исправления
             </Button>
@@ -469,10 +542,15 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
       {isShelfProposal && (
         <CoffeeShelfProposalReview key={request.id} initial={request} onUpdated={setRequest} />
       )}
-      {pending && (
-        <Card className="p-6">
+      {mini && verify && <Card className="space-y-3 p-4">
+        <p role="alert" className="text-sm">{verify}</p>
+        <Button onClick={mini.reload} variant="secondary">Обновить заявку</Button>
+      </Card>}
+      {pending && !verify && (
+        <Card className={mini ? 'p-4' : 'p-6'}>
+          {!corrections && <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">Укажите положительную цену с точностью до копейки.</p>}
           <label className="block text-sm font-semibold">
-            Комментарий модератора
+            {correcting ? 'Причина отклонения' : 'Комментарий модератора'}
             <Textarea
               maxLength={500}
               value={comment}
@@ -482,14 +560,14 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
               className="mt-2 w-full rounded-lg border border-border-light bg-white p-3 dark:border-border-dark dark:bg-surface-dark"
             />
           </label>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className={mini ? 'mt-4 grid gap-2 sm:grid-cols-2 [&>button]:min-h-11' : 'mt-4 flex flex-wrap gap-3'}>
             <Button
               variant="success"
               onClick={() => setConfirmApprove(true)}
               loading={action === 'approve'}
-              disabled={action !== null}
+              disabled={action !== null || !corrections || (!!mini && missingCatalog)}
             >
-              Одобрить и применить
+              {approveLabel}
             </Button>
             <Button
               variant="danger"
@@ -505,9 +583,9 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
 
       <ConfirmDialog
         isOpen={confirmApprove}
-        title="Одобрить и применить?"
-        message={isOwnerEditorial ? "После одобрения данные попадут в опубликованную карточку." : "Изменения сразу применятся к опубликованной кофейне."}
-        confirmLabel="Одобрить и применить"
+        title={approveLabel + '?'}
+        message={correcting ? 'Изменено цен: ' + corrections?.length + '. Исходная заявка сохранится.' : mini || isOwnerEditorial ? "После одобрения изменения будут отправлены на применение." : "Изменения сразу применятся к опубликованной кофейне."}
+        confirmLabel={approveLabel}
         variant="success"
         onConfirm={async () => {
           await review('Approved');

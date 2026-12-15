@@ -126,6 +126,7 @@ export const API_ENDPOINTS = {
 
   SHOP_CHANGE_REQUESTS: {
     BASE: '/api/ShopChangeRequests',
+    APPROVE_MENU: (id: string) => `/api/ShopChangeRequests/${encodeURIComponent(id)}/approve-menu`,
     BY_ID: (id: string) => `/api/ShopChangeRequests/${encodeURIComponent(id)}`,
     STATUS: (id: string) => `/api/ShopChangeRequests/${encodeURIComponent(id)}/status`,
   },

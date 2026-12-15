@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
+import { getBrowseCoffeeShopBySlug } from '../api/coffeeShops';
 import { getPublishedShopById } from '../api/admin';
 import {
   getShopChangeRequests,
@@ -38,7 +39,7 @@ const statusLabels: Record<ShopChangeStatus, string> = {
   Rejected: 'Отклонено',
 };
 
-function useEntityLabels(items: ShopChangeRequestDto[]) {
+export function useEntityLabels(items: ShopChangeRequestDto[], publicOnly = false) {
   const shopIds = useMemo(
     () => [...new Set(items.map((item) => item.shopId).filter(Boolean))],
     [items]
@@ -48,10 +49,14 @@ function useEntityLabels(items: ShopChangeRequestDto[]) {
     [items]
   );
 
+  const slugs = new Map(items.map(item => [item.shopId, item.shopSlug]));
   const shopQueries = useQueries({
     queries: shopIds.map((shopId) => ({
-      queryKey: ['admin', 'published-shop', shopId],
-      queryFn: () => getPublishedShopById(shopId).then((r) => r.data),
+      queryKey: publicOnly ? ['telegram-public-shop', slugs.get(shopId) || shopId] : ['admin', 'published-shop', shopId],
+      enabled: !publicOnly || !!slugs.get(shopId),
+      queryFn: ({ signal }: { signal: AbortSignal }) => publicOnly
+        ? getBrowseCoffeeShopBySlug(slugs.get(shopId)!, signal).then(r => r.data)
+        : getPublishedShopById(shopId).then(r => r.data),
       staleTime: 5 * 60 * 1000,
       retry: false,
     })),
@@ -59,6 +64,7 @@ function useEntityLabels(items: ShopChangeRequestDto[]) {
 
   const userQueries = useQueries({
     queries: userIds.map((userId) => ({
+      enabled: !publicOnly,
       queryKey: ['public-user-profile', userId],
       queryFn: () => getUserPublicProfile(userId).then((r) => r.data),
       staleTime: 5 * 60 * 1000,

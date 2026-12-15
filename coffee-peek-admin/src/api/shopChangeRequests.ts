@@ -49,11 +49,14 @@ export interface ShopChangePayloadDto {
 export interface ShopChangeRequestDto {
   id: string;
   shopId: string;
+  shopSlug?: string | null;
   submittedByUserId: string;
   section: ShopChangeSection;
   payload: ShopChangePayloadDto;
   status: ShopChangeStatus;
   isApplying?: boolean;
+  menuReviewToken?: string | null;
+  menuCorrections?: Array<{ slug: string; originalPrice: number | null; price: number }> | null;
   reviewedByUserId: string | null;
   reviewedAtUtc: string | null;
   rejectionReason: string | null;
@@ -91,6 +94,12 @@ export function updateShopChangeRequest(
   body: { section: Exclude<ShopChangeSection, 'CoffeeShelf' | 'OwnerEditorial'>; payload: ShopChangePayloadDto }
 ) {
   return httpClient.put<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id), body);
+}
+
+export function approveCorrectedMenu(
+  id: string, menuReviewToken: string, prices: Array<{ slug: string; price: number }>,
+) {
+  return httpClient.put<unknown>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.APPROVE_MENU(id), { menuReviewToken, prices });
 }
 
 export function reviewShopChangeRequest(
