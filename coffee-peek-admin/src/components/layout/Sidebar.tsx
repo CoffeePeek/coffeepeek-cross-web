@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   AppWindow, BookOpen, ChevronDown, ChevronLeft, CircleGauge, Coffee,
-  Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Upload, UserRound, Users, X,
+  ExternalLink, Flag, History, Link, Logs, LogOut, Map, MessageSquareText, Tags, Upload, UserRound, Users, X,
 } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
 import { cn } from '../../lib/utils';
+import { publicDiscoveryLinks } from '../owner/PublicDiscoveryLinks';
 import LogoMark from '../LogoMark';
 import { Button } from '../ui/Button';
 
@@ -129,6 +130,21 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
 
   const renderLink = (item: NavItem) => {
     const Icon = item.icon;
+    const publicLink = isOwner && !isAdmin && !isModerator
+      ? publicDiscoveryLinks[item.path as keyof typeof publicDiscoveryLinks]
+      : undefined;
+    if (publicLink) return (
+      <a key={item.path} href={publicLink.url} target="_blank" rel="noopener noreferrer"
+        onClick={onNavigate} title={`${publicLink.label} (новая вкладка)`}
+        aria-label={`${publicLink.label} (новая вкладка)`}
+        className={cn(
+          'group relative flex h-9 items-center rounded-md text-sm font-medium text-stone-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+          showLabels ? 'gap-3 px-3' : 'mx-auto w-9 justify-center',
+        )}>
+        <Icon className="h-4 w-4 shrink-0" />
+        {showLabels && <><span className="truncate">{publicLink.label}</span><ExternalLink className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" /></>}
+      </a>
+    );
     const count = badges[item.path] ?? 0;
     return (
       <NavLink
