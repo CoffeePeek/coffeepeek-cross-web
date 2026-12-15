@@ -13,6 +13,7 @@ interface ScheduleEditorProps {
   value: AdminShopSchedule[];
   onChange: (schedules: AdminShopSchedule[]) => void;
   compact?: boolean;
+  ownerView?: boolean;
 }
 
 function ensureWeek(value: AdminShopSchedule[]): AdminShopSchedule[] {
@@ -32,7 +33,7 @@ function utcPreview(dayOfWeek: number, time: string): { dayOfWeek: number; time:
   return normalized ? localTimeToUtc(dayOfWeek, normalized) : null;
 }
 
-export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange, compact = false }) => {
+export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange, compact = false, ownerView = false }) => {
   const schedules = ensureWeek(value);
   const timezoneLabel = getDeviceTimezoneLabel();
 
@@ -99,7 +100,7 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange,
                   onChange={(closeTime) => updateDay(schedule.dayOfWeek, { closeTime, isClosed: false })}
                 />
                 </div>
-                {compact && <TimeRangeSlider openTime={schedule.openTime} closeTime={schedule.closeTime} dayLabel={DAY_NAMES[schedule.dayOfWeek]}
+                {compact && !ownerView && <TimeRangeSlider openTime={schedule.openTime} closeTime={schedule.closeTime} dayLabel={DAY_NAMES[schedule.dayOfWeek]}
                   disabled={schedule.isClosed} onChange={times => updateDay(schedule.dayOfWeek, { ...times, isClosed: false })} />}
               </div>
               {compact ? (!schedule.isClosed && (!openUtc || !closeUtc) && <p className="col-span-2 text-xs text-red-600 dark:text-red-400 @lg:col-span-3">Введите время в формате HH:mm.</p>) : <div className="text-xs font-body">
@@ -119,7 +120,7 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange,
           );
         })}
       </div>
-      {compact && <section aria-label="Время в UTC" className="mt-3 text-xs text-text-muted">
+      {compact && !ownerView && <section aria-label="Время в UTC" className="mt-3 text-xs text-text-muted">
         <h4 className="font-medium">Время в UTC</h4>
         <dl className="mt-2 grid gap-1 sm:grid-cols-2">
           {schedules.map(schedule => {

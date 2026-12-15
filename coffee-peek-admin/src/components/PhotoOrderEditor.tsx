@@ -1,4 +1,5 @@
 import { Input } from '@/src/components/ui/Input';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { PublishedShopPhoto } from '../api/admin';
 import { Button } from './ui/Button';
@@ -13,6 +14,8 @@ interface PhotoOrderEditorProps {
   onSave: (photoIds: string[]) => Promise<unknown>;
   onAddFiles?: (files: File[]) => Promise<unknown>;
   onDelete?: (photoIds: string[]) => Promise<unknown>;
+  onDirtyChange?: (dirty: boolean) => void;
+  compact?: boolean;
 }
 
 const sameOrder = (left: PublishedShopPhoto[], right: PublishedShopPhoto[]) =>
@@ -26,6 +29,8 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
   onSave,
   onAddFiles,
   onDelete,
+  onDirtyChange,
+  compact = false,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loadedPhotos, setLoadedPhotos] = useState(photos);
@@ -71,6 +76,10 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
   };
 
   const dirty = !sameOrder(orderedPhotos, loadedPhotos);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   const busy = isSaving || isUploading || isDeleting;
 
   const toggleSelected = (id: string) => {
@@ -80,13 +89,13 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
   };
 
   return (
-    <Card className="p-6">
+    <Card className={compact ? "p-4 sm:p-5" : "p-6"}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-text-main dark:text-white font-display">Галерея</h3>
-          <p className="mt-1 text-xs text-text-muted dark:text-stone-400 font-body">
+          {!compact && <p className="mt-1 text-xs text-text-muted dark:text-stone-400 font-body">
             Первая фотография — обложка. Перетаскивайте карточки, чтобы изменить порядок.
-          </p>
+          </p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {onAddFiles && (
@@ -144,7 +153,7 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
       {!orderedPhotos.length ? (
         <p className="text-xs text-text-muted dark:text-stone-400 font-body">В галерее пока нет фотографий.</p>
       ) : (
-        <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        <ol className={compact ? "grid gap-3" : "grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3"}>
           {orderedPhotos.map((photo, index) => (
             <li
               key={photo.id}
@@ -192,7 +201,7 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
               <img
                 src={photo.fullUrl}
                 alt={photo.fileName || `Фото ${index + 1}`}
-                className="h-24 w-24 shrink-0 rounded-lg object-cover bg-gray-100 dark:bg-white/5 lg:h-28 lg:w-28"
+                className={compact ? "size-14 shrink-0 rounded-lg object-cover sm:size-20" : "h-24 w-24 shrink-0 rounded-lg object-cover bg-gray-100 dark:bg-white/5 lg:h-28 lg:w-28"}
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -207,13 +216,19 @@ export const PhotoOrderEditor: React.FC<PhotoOrderEditorProps> = ({
                   {photo.fileName || photo.storageKey}
                 </p>
               </div>
-              <span
+              {compact && <div className="flex shrink-0 gap-1">
+                <Button size="icon" variant="ghost" disabled={busy || index === 0} title="Выше"
+                  aria-label={`Переместить фото ${index + 1} выше`} onClick={() => move(photo.id, orderedPhotos[index - 1].id)}><ArrowUp className="size-4" aria-hidden="true" /></Button>
+                <Button size="icon" variant="ghost" disabled={busy || index === orderedPhotos.length - 1} title="Ниже"
+                  aria-label={`Переместить фото ${index + 1} ниже`} onClick={() => move(photo.id, orderedPhotos[index + 1].id)}><ArrowDown className="size-4" aria-hidden="true" /></Button>
+              </div>}
+              {!compact && <span
                 aria-hidden="true"
                 className="shrink-0 select-none text-xl leading-none text-text-muted"
                 title="Перетащить"
               >
                 ⠿
-              </span>
+              </span>}
             </li>
           ))}
         </ol>

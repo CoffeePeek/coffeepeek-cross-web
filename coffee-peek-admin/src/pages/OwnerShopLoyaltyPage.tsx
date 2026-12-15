@@ -1,10 +1,8 @@
-import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { getOwnerShopById } from '../api/owner';
 import type { PublishedShop } from '../api/admin/shops';
 import {
   bindLoyaltyShop, changeLoyaltyStatus, readLoyaltyDrinks, readLoyaltySetup, saveLoyaltyDraft,
@@ -46,33 +44,18 @@ function hasUnpublishedRules(program: LoyaltyProgram) {
     !sameIds(publishedRule.rewardDrinkIds, draft.rewardDrinkIds);
 }
 
-export function OwnerShopLoyaltyPage() {
-  const { id } = useParams<{ id: string }>();
+export function OwnerShopLoyaltyPanel({ shop, onDirtyChange }: {
+  shop: PublishedShop;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const { user } = useUser();
-  const shop = useQuery({
-    queryKey: ['owner', user?.id, 'loyalty-shop', id],
-    enabled: Boolean(id && user),
-    queryFn: () => getOwnerShopById(id!).then((result) => result.data),
-    retry: false,
-  });
-
-  return (
-    <main className="space-y-5 w-full max-w-3xl">
-      <Button variant="ghost" size="sm" asChild><Link to={id ? `/my-shops/${id}` : '/my-shops'}>← Назад к кофейне</Link></Button>
-      <header>
-        <h2 className="text-xl font-bold">Лояльность</h2>
-        {shop.data && <p className="mt-1 text-sm text-text-muted">{shop.data.name}</p>}
-      </header>
-      {shop.isPending ? <p role="status">Загружаем кофейню…</p> : shop.isError ? (
-        <LoadError message={getErrorMessage(shop.error, 'Не удалось открыть кофейню')} onRetry={() => void shop.refetch()} />
-      ) : shop.data && (!shop.data.publicSlug || shop.data.isHidden || shop.data.status !== 'Active') ? (
-        <Card className="p-5">Программу можно настроить только для открытой кофейни с опубликованной карточкой.</Card>
-      ) : shop.data && user ? <ShopLoyalty key={`${user.id}:${shop.data.id}`} shop={shop.data} accountId={user.id} /> : null}
-    </main>
-  );
+  if (!shop.publicSlug || shop.isHidden || shop.status !== 'Active') {
+    return <Card className="p-5">Программа доступна только для открытой кофейни с опубликованной карточкой.</Card>;
+  }
+  return user ? <ShopLoyalty key={user.id} shop={shop} accountId={user.id} onDirtyChange={onDirtyChange} /> : null;
 }
 
-function ShopLoyalty({ shop, accountId }: { shop: PublishedShop; accountId: string }) {
+function ShopLoyalty({ shop, accountId, onDirtyChange }: { shop: PublishedShop; accountId: string; onDirtyChange: (dirty: boolean) => void }) {
   const client = useQueryClient();
   const key = ['loyalty-setup', accountId, shop.id] as const;
   const setup = useQuery({
@@ -99,6 +82,7 @@ function ShopLoyalty({ shop, accountId }: { shop: PublishedShop; accountId: stri
   return <LoyaltyEditor
     key={`${setup.data.program?.programId ?? 'new'}:${setup.data.program?.revision ?? 0}`}
     shop={shop}
+    onDirtyChange={onDirtyChange}
     setup={setup.data}
     drinks={menu.data}
     changeSetup={(value) => client.setQueryData(key, value)}
@@ -107,13 +91,14 @@ function ShopLoyalty({ shop, accountId }: { shop: PublishedShop; accountId: stri
   />;
 }
 
-function LoyaltyEditor({ shop, setup, drinks, changeSetup, reload, reloading }: {
+function LoyaltyEditor({ shop, setup, drinks, changeSetup, reload, reloading, onDirtyChange }: {
   shop: PublishedShop;
   setup: LoyaltySetup;
   drinks: LoyaltyDrink[];
   changeSetup: (value: LoyaltySetup) => void;
   reload: () => void;
   reloading: boolean;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const { program } = setup;
   const [dialog, setDialog] = useState<'publish' | 'resume' | null>(null);
@@ -134,6 +119,11 @@ function LoyaltyEditor({ shop, setup, drinks, changeSetup, reload, reloading }: 
       discountedAccrual: false, rewardValidityDays: 90,
     },
   });
+  const { isDirty } = form.formState;
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
   const eligible = form.watch('eligibleDrinkIds');
   const rewards = form.watch('rewardDrinkIds');
   const validIds = new Set(drinks.map((drink) => drink.id));
