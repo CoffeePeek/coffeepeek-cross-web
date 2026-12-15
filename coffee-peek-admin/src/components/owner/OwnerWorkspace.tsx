@@ -51,7 +51,7 @@ export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
   }, [active]);
 
   return (
-    <div className="w-full min-w-0 space-y-3">
+    <div className="w-full max-w-6xl min-w-0 space-y-2">
       <header className="flex min-w-0 items-center gap-2 rounded-xl border border-border-light bg-white px-2 py-1.5 dark:border-border-dark dark:bg-surface-dark sm:gap-3 sm:px-3">
         <Link to="/my-shops" onClick={guardBack}
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-text-muted hover:text-text-main focus-visible:outline-2 focus-visible:outline-focus dark:hover:text-white">
@@ -63,19 +63,19 @@ export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
             : <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-text-main dark:text-white"><Store className="size-5" aria-hidden="true" /></span>}
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="min-w-0 truncate font-display text-base font-bold leading-tight" title={shop.name}>{shop.name}</h2>
+              <h2 className="min-w-0 truncate font-display text-lg font-bold leading-tight" title={shop.name}>{shop.name}</h2>
               <Badge className="shrink-0 whitespace-nowrap" variant={coffeeShopStatusBadgeVariant(shop.status)}>
                 {COFFEE_SHOP_STATUS_LABELS[shop.status]}
               </Badge>
             </div>
-            {address && <p className="flex min-w-0 items-center gap-1 text-xs leading-tight text-text-muted" title={address}>
+            {address && <p className="flex min-w-0 items-center gap-1 text-sm leading-tight text-text-muted dark:text-stone-300" title={address}>
               <MapPin className="size-3 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate">{address}</span>
             </p>}
           </div>
         </div>
       </header>
       <nav ref={navigation} aria-label="Разделы кофейни"
-        className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto overscroll-x-contain rounded-xl border border-border-light bg-white p-1 dark:border-border-dark dark:bg-surface-dark [scrollbar-width:thin]">
+        className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto overscroll-x-contain border-b border-border-light pb-1 dark:border-border-dark [scrollbar-width:thin]">
         {sections.map(({ id, title, icon: Icon }) => {
           const selected = active === id || (id === 'coffee' && active === 'shelf');
           const dirty = drafts.has(id) || (id === 'coffee' && drafts.has('shelf'));
@@ -90,7 +90,7 @@ export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
           );
         })}
       </nav>
-      <div className="w-full max-w-6xl min-w-0">{children}</div>
+      <div className="w-full min-w-0">{children}</div>
     </div>
   );
 }

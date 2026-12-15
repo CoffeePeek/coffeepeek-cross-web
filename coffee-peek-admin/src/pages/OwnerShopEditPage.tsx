@@ -44,7 +44,7 @@ type SaveSection = 'profile' | 'hours' | 'coffee';
 const segment = {
   profile: { title: 'Карточка кофейни', save: 'Сохранить карточку' },
   hours: { title: 'График работы', save: 'Сохранить график' },
-  coffee: { title: 'Кофе и оборудование', save: 'Сохранить изменения' },
+  coffee: { title: 'Готовим на', save: 'Сохранить изменения' },
 } as const;
 
 const shopKey = (userId: string, shopId: string) => ['owner', userId, 'shop', shopId] as const;
@@ -307,12 +307,12 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           onAddFiles={files => photoAction.mutateAsync({ kind: 'add', files })}
           onDelete={ids => photoAction.mutateAsync({ kind: 'delete', ids })} />
       </section>
-      <div hidden={active !== 'coffee' && active !== 'shelf'} className="space-y-4">
+      <div hidden={active !== 'coffee' && active !== 'shelf'} className="space-y-3">
         <nav className="flex flex-wrap gap-2" aria-label="Разделы кофе">
           <Button asChild size="sm" variant={active === 'coffee' ? 'primary' : 'secondary'}><Link
-            aria-current={active === 'coffee' ? 'page' : undefined} to={ownerSectionPath(shop.id, 'coffee')}>Зёрна и оборудование в кофейне</Link></Button>
+            aria-current={active === 'coffee' ? 'page' : undefined} to={ownerSectionPath(shop.id, 'coffee')}>Готовим на</Link></Button>
           <Button asChild size="sm" variant={active === 'shelf' ? 'primary' : 'secondary'}><Link
-            aria-current={active === 'shelf' ? 'page' : undefined} to={ownerSectionPath(shop.id, 'shelf')}>Кофейная полка</Link></Button>
+            aria-current={active === 'shelf' ? 'page' : undefined} to={ownerSectionPath(shop.id, 'shelf')}>Продаём в пачках</Link></Button>
         </nav>
       <section hidden={active !== 'coffee'} aria-labelledby="owner-coffee">
         {sectionHeader('coffee')}
@@ -336,7 +336,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           </Card>}
         </form>
       </section>
-      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Кофейная полка">
+      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Продажа кофе в пачках">
         <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем полку…</p>}>
           <OwnerShelfPanel key={userId} shopId={shop.id} active={active === 'shelf'} ownerId={userId} profileRevision={shop.profileRevision} onDirtyChange={setShelfDirty} />
         </Suspense>
