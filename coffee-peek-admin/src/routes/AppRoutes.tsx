@@ -32,6 +32,7 @@ const CoffeeEditPage = lazyWithRetry(() => import('../pages/CoffeeEditPage').the
 const CoffeeImportPage = lazyWithRetry(() => import('../pages/CoffeeImportPage').then(m => ({ default: m.CoffeeImportPage })));
 const CoffeeDictionariesPage = lazyWithRetry(() => import('../pages/CoffeeDictionariesPage').then(m => ({ default: m.CoffeeDictionariesPage })));
 const OwnerShopsPage = lazyWithRetry(() => import('../pages/OwnerShopsPage').then((m) => ({ default: m.OwnerShopsPage })));
+const OwnerShopLoyaltyPage = lazyWithRetry(() => import('../pages/OwnerShopLoyaltyPage').then(m => ({ default: m.OwnerShopLoyaltyPage })));
 const OwnerShopEditPage = lazyWithRetry(() => import('../pages/OwnerShopEditPage').then((m) => ({ default: m.OwnerShopEditPage })));
 const BrowseShopsPage = lazyWithRetry(() => import('../pages/BrowseShopsPage').then((m) => ({ default: m.BrowseShopsPage })));
 const BrowseMapPage = lazyWithRetry(() => import('../pages/BrowseMapPage').then((m) => ({ default: m.BrowseMapPage })));
@@ -266,6 +267,7 @@ export const AppRoutes: React.FC = () => (
             </ProtectedRoute>
           }
         />
+        <Route path="/my-shops/:id/loyalty" element={<ProtectedRoute requireOwner><OwnerShopLoyaltyPage /></ProtectedRoute>} />
         <Route
           path="/my-shops/:id"
           element={

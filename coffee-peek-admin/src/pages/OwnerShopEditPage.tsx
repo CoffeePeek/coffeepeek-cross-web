@@ -204,6 +204,16 @@ export const OwnerShopEditPage: React.FC = () => {
         </div>
       </div>
 
+      <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">Лояльность</h3>
+          <p className="text-sm text-text-muted">Настройте штампы и награды для гостей этой точки.</p>
+        </div>
+        <Button type="button" variant="secondary" onClick={() => navigate(`/my-shops/${shop.id}/loyalty`)}>
+          Настроить
+        </Button>
+      </Card>
+
       <Card className="p-6">
         <form
           onSubmit={handleSubmit(async (data) => {

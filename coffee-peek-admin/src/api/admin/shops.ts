@@ -93,6 +93,7 @@ export interface PublishedShopPhoto {
 
 export interface PublishedShop {
   id: string;
+  publicSlug?: string;
   name: string;
   dataCompletenessScore: number;
   cityId: string;
@@ -322,6 +323,7 @@ export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
       ['Active', 'TemporarilyClosed', 'PermanentlyClosed']
     ),
     creatorId: String(shop.creatorId ?? shop.CreatorId ?? ''),
+    publicSlug: pickString(shop.publicSlug, shop.PublicSlug),
     ownerUserId: shop.ownerUserId || shop.OwnerUserId ? String(shop.ownerUserId ?? shop.OwnerUserId) : null,
     moderationId:
       shop.moderationId || shop.ModerationId ? String(shop.moderationId ?? shop.ModerationId) : null,
