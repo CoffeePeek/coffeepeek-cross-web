@@ -279,7 +279,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
             {hours.length ? (
               <fieldset disabled={busy}><ScheduleEditor value={hours} onChange={next => {
                 setHours(next); setHoursDirty(true); setScheduleError(null);
-              }} compact ownerView /></fieldset>
+              }} compact ownerView disabled={busy} /></fieldset>
             ) : <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-text-muted">График не задан</p>
               <Button variant="secondary" disabled={busy} onClick={() => { setHours(getDefaultSchedules()); setHoursDirty(true); }}>Задать график</Button>
