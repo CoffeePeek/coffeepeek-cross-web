@@ -9,6 +9,7 @@ import { brand, card, dark, getThemeColors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AppIcon } from '../components/icons';
 import { ArrowRight, Compass, MagnifyingGlass, MapTrifold } from '../components/Icon';
+import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
 import { EditorialCollectionCard } from '../components/discovery/EditorialCollectionCard';
 import '../components/discovery/Discovery.css';
 import { MobileAppDownload } from '../components/mobile-app';
@@ -134,7 +135,12 @@ const LandingPage: React.FC = () => {
             </div>
 
             <nav aria-label="Кофейни по городам" className="mt-5 flex flex-wrap gap-3">
-              {cityCatalog.map(city => <Link className="landing-link text-sm" key={city.slug} to={`/cities/${city.slug}`}>Кофейни {city.genitive}</Link>)}
+              {cityCatalog.map(city => (
+                <Link className="landing-link text-sm" key={city.slug} to={`/cities/${city.slug}`}>
+                  <CityLandmarkIcon city={city.slug} className="size-4 shrink-0" />
+                  Кофейни {city.genitive}
+                </Link>
+              ))}
               <Link className="landing-link text-sm" to="/cities/minsk/specialty">Спешелти в Минске</Link>
             </nav>
             {previewItems.length > 0 && (
