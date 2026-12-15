@@ -25,9 +25,10 @@ import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 import { useCatalogs } from '../hooks/useCatalogs';
+import { coffeeWaveLabel } from '../constants/coffeeWave';
 import { sectionLabels } from './ShopChangeRequestsPage';
 
-type EditableSection = Exclude<ShopChangeSection, 'CoffeeShelf'>;
+type EditableSection = Exclude<ShopChangeSection, 'CoffeeShelf' | 'OwnerEditorial'>;
 
 const SECTION_FIELD = {
   Photos: 'photos',
@@ -165,7 +166,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   };
 
   const save = async () => {
-    if (!id || section === 'CoffeeShelf' || request?.section === 'CoffeeShelf') return;
+    if (!id || section === 'CoffeeShelf' || section === 'OwnerEditorial' || request?.section === 'CoffeeShelf' || request?.section === 'OwnerEditorial') return;
     const parsed = parsePayload();
     if (!parsed) return;
     setAction('save');
@@ -190,7 +191,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
     }
     setAction(status === 'Approved' ? 'approve' : 'reject');
     try {
-      if (status === 'Approved') {
+      if (status === 'Approved' && section !== 'OwnerEditorial') {
         const parsed = parsePayload();
         if (!parsed) return;
         await updateShopChangeRequest(id, { section, payload: payloadForSection(section, parsed) });
@@ -205,7 +206,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
       }
       qc.invalidateQueries({ queryKey: ['admin', 'published-shops'] });
       showToast(
-        status === 'Approved' ? 'Изменение одобрено и применено' : 'Заявка отклонена',
+        status === 'Approved' ? (section === 'OwnerEditorial' ? 'Решение сохранено' : 'Изменение одобрено и применено') : 'Заявка отклонена',
         'success'
       );
       navigate('/shop-change-requests');
@@ -219,7 +220,11 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   if (loading) return <p className="text-text-muted">Загрузка…</p>;
   if (!request) return <Card className="p-6">Заявка не найдена.</Card>;
   const isShelfProposal = request.section === 'CoffeeShelf';
-  const pending = request.status === 'Pending' && !isShelfProposal;
+  const isOwnerEditorial = request.section === 'OwnerEditorial';
+  const pending = request.status === 'Pending' && !isShelfProposal && !(isOwnerEditorial && request.isApplying);
+  const editable = pending && !isOwnerEditorial;
+  const editorialChange = request.payload.ownerEditorial;
+  const editorialTags = (ids: string[]) => ids.map(id => tags.find(tag => tag.id === id)?.name ?? `Тег ${id}`).join(', ') || 'Нет тегов';
   const shopThumb = shop?.photos?.[0]?.fullUrl;
   const userName = user?.nickname || user?.userName;
 
@@ -361,7 +366,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </button>
           </div>
 
-          {pending && (
+          {editable && (
             <label className="block text-sm font-semibold">
               Секция
               <NativeSelect
@@ -378,7 +383,14 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </label>
           )}
 
-          {isShelfProposal ? <CoffeeShelfProposal proposal={request.payload.coffeeShelf} /> : parsedPayload ? (
+          {isShelfProposal ? <CoffeeShelfProposal proposal={request.payload.coffeeShelf} /> : isOwnerEditorial ? (
+            editorialChange ? <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="font-semibold">На карточке при отправке</dt>
+                <dd>{coffeeWaveLabel(editorialChange.baseline.coffeeWave)} · {editorialTags(editorialChange.baseline.tagIds)}</dd></div>
+              <div><dt className="font-semibold">Предлагается</dt>
+                <dd>{coffeeWaveLabel(editorialChange.proposed.coffeeWave)} · {editorialTags(editorialChange.proposed.tagIds)}</dd></div>
+            </dl> : <p role="alert">Не удалось прочитать редакционные изменения.</p>
+          ) : parsedPayload ? (
             pending && isIdSection(section) ? (
               <CatalogMultiSelect
                 label={idEditors[section].label}
@@ -436,7 +448,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             <label className="block text-sm font-semibold">
               Технический JSON
               <Textarea
-                disabled={!pending}
+                disabled={!editable}
                 value={payload}
                 onChange={(e) => setPayload(e.target.value)}
                 rows={16}
@@ -446,7 +458,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </label>
           )}
 
-          {pending && (
+          {editable && (
             <Button onClick={() => void save()} loading={action === 'save'} disabled={action !== null}>
               Сохранить исправления
             </Button>
@@ -494,7 +506,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
       <ConfirmDialog
         isOpen={confirmApprove}
         title="Одобрить и применить?"
-        message="Изменения сразу применятся к опубликованной кофейне."
+        message={isOwnerEditorial ? "После одобрения данные попадут в опубликованную карточку." : "Изменения сразу применятся к опубликованной кофейне."}
         confirmLabel="Одобрить и применить"
         variant="success"
         onConfirm={async () => {

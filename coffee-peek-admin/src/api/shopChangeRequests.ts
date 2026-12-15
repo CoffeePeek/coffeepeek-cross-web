@@ -1,9 +1,10 @@
 import { httpClient } from './core/httpClient';
+import type { OwnerEditorialChange } from './ownerCatalogMenu';
 import { API_ENDPOINTS } from './core/apiConfig';
 
 export type ShopChangeSection =
   | 'Photos' | 'Contacts' | 'Description' | 'Tags'
-  | 'Roasters' | 'Equipment' | 'Menu' | 'BrewMethods' | 'CoffeeShelf';
+  | 'Roasters' | 'Equipment' | 'Menu' | 'BrewMethods' | 'CoffeeShelf' | 'OwnerEditorial';
 export type ShopChangeStatus = 'Pending' | 'Approved' | 'Rejected';
 export type MenuItemAvailability = 'Unknown' | 'Present' | 'Absent';
 
@@ -16,6 +17,7 @@ export interface UploadedPhotoDto {
 }
 
 export interface ShopChangePayloadDto {
+  ownerEditorial?: OwnerEditorialChange | null;
   description?: string | null;
   contacts?: {
     phoneNumber: string | null;
@@ -86,7 +88,7 @@ export function getShopChangeRequest(id: string, signal?: AbortSignal) {
 
 export function updateShopChangeRequest(
   id: string,
-  body: { section: Exclude<ShopChangeSection, 'CoffeeShelf'>; payload: ShopChangePayloadDto }
+  body: { section: Exclude<ShopChangeSection, 'CoffeeShelf' | 'OwnerEditorial'>; payload: ShopChangePayloadDto }
 ) {
   return httpClient.put<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id), body);
 }

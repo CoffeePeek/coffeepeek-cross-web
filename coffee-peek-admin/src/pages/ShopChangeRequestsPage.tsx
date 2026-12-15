@@ -29,6 +29,7 @@ export const sectionLabels: Record<ShopChangeSection, string> = {
   Menu: 'Меню',
   BrewMethods: 'Методы заваривания',
   CoffeeShelf: 'Полка зерна',
+  OwnerEditorial: 'Волна и редакционные теги',
 };
 
 const statusLabels: Record<ShopChangeStatus, string> = {
