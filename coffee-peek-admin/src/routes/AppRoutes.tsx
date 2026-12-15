@@ -7,6 +7,7 @@ import { useUser } from '../contexts/UserContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
+const TelegramPage = lazyWithRetry(() => import('../pages/TelegramPage'));
 const OwnershipClaimsPage = lazyWithRetry(() => import('../pages/OwnershipClaimsPage').then(m => ({ default: m.OwnershipClaimsPage })));
 const OwnershipClaimDetailPage = lazyWithRetry(() => import('../pages/OwnershipClaimDetailPage').then(m => ({ default: m.OwnershipClaimDetailPage })));
 const OwnershipChangesPage = lazyWithRetry(() => import('../pages/OwnershipChangesPage').then(m => ({ default: m.OwnershipChangesPage })));
@@ -70,6 +71,11 @@ const LogoutRoute = () => {
 export const AppRoutes: React.FC = () => (
   <ErrorBoundary>
     <Routes>
+    <Route path="/telegram" element={
+      <ProtectedRoute requireModerator>
+        <Suspense fallback={<Loader />}><TelegramPage /></Suspense>
+      </ProtectedRoute>
+    } />
     <Route path="/logout" element={<LogoutRoute />} />
     <Route
       path="/login"
