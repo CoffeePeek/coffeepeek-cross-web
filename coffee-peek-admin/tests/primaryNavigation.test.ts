@@ -112,18 +112,13 @@ test('moderator sidebar keeps moderation and users without exposing admin-only t
   }
 });
 
-test('owner sidebar keeps overview, public cafe browsing, the map and owned cafes', () => {
+test('owner sidebar keeps overview and owned cafes without discovery links', () => {
   setRole('Owner');
   const nav = sidebar();
   for (const path of ['/dashboard', '/my-shops']) {
     expect(nav.querySelector(`nav a[href="${path}"]`)).not.toBeNull();
   }
-  for (const path of ['https://coffeepeek.by/search', 'https://coffeepeek.by/map']) {
-    const link = nav.querySelector(`nav a[href="${path}"]`);
-    expect(link?.getAttribute('target')).toBe('_blank');
-    expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
-  }
-  for (const path of ['/published-shops', '/shops', '/check-ins', '/users', '/coffee-shops', '/map']) {
+  for (const path of ['/published-shops', '/shops', '/check-ins', '/users', '/coffee-shops', '/map', 'https://coffeepeek.by/search', 'https://coffeepeek.by/map']) {
     expect(nav.querySelector(`nav a[href="${path}"]`)).toBeNull();
   }
 });

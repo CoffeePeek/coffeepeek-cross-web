@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useRef } from 'react';
-import { OwnerPublicDiscovery } from '../components/owner/PublicDiscoveryLinks';
+import { StaffDiscoveryRoute } from '../components/owner/StaffDiscoveryRoute';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -103,9 +103,9 @@ export const AppRoutes: React.FC = () => (
         <Route path="/check-in-reports" element={<ProtectedRoute requireAdmin><CheckInReportsPage /></ProtectedRoute>} />
         <Route path="/leaderboard" element={<Navigate to="/users" replace />} />
 
-        <Route path="/coffee-shops" element={<OwnerPublicDiscovery path="/coffee-shops"><BrowseShopsPage /></OwnerPublicDiscovery>} />
-        <Route path="/coffee-shops/:id" element={<ShopDetailPage source="public" />} />
-        <Route path="/map" element={<OwnerPublicDiscovery path="/map"><BrowseMapPage /></OwnerPublicDiscovery>} />
+        <Route path="/coffee-shops" element={<StaffDiscoveryRoute><BrowseShopsPage /></StaffDiscoveryRoute>} />
+        <Route path="/coffee-shops/:id" element={<StaffDiscoveryRoute><ShopDetailPage source="public" /></StaffDiscoveryRoute>} />
+        <Route path="/map" element={<StaffDiscoveryRoute><BrowseMapPage /></StaffDiscoveryRoute>} />
 
         <Route path="/editorial-collections" element={<ProtectedRoute requireModerator><EditorialCollectionsPage /></ProtectedRoute>} />
         <Route path="/editorial-collections/new" element={<ProtectedRoute requireModerator><EditorialCollectionEditorPage /></ProtectedRoute>} />
