@@ -25,6 +25,7 @@ import { Textarea } from '../components/ui/Textarea';
 import { getErrorMessage } from '../utils/errors';
 import { latitudeField, longitudeField, parseOptionalNumber, publishedContactShape, validateSchedules } from '../utils/shopForm';
 
+const OwnerShelfPanel = lazy(() => import('../components/moderation/AdminCoffeeShelfEditor').then(module => ({ default: module.AdminCoffeeShelfEditor })));
 const OwnerLoyaltyPanel = lazy(() => import('./OwnerShopLoyaltyPage').then(module => ({ default: module.OwnerShopLoyaltyPanel })));
 const schema = z.object({
   name: z.string().trim().min(1, 'Введите название'),
@@ -123,6 +124,8 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
   const [coffee, setCoffee] = useState(() => catalogIds(shop));
   const [coffeeDirty, setCoffeeDirty] = useState(false);
   const [photosDirty, setPhotosDirty] = useState(false);
+  const [shelfDirty, setShelfDirty] = useState(false);
+  const [shelfVisited, setShelfVisited] = useState(active === 'shelf');
   const [loyaltyDirty, setLoyaltyDirty] = useState(false);
   const [loyaltyVisited, setLoyaltyVisited] = useState(active === 'loyalty');
   const [confirmExit, setConfirmExit] = useState(false);
@@ -131,12 +134,13 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
     defaultValues: profileDefaults(shop), resolver: zodResolver(schema),
   });
 
-  useEffect(() => { if (active === 'loyalty') setLoyaltyVisited(true); }, [active]);
+  useEffect(() => { if (active === 'loyalty') setLoyaltyVisited(true); if (active === 'shelf') setShelfVisited(true); }, [active]);
   const drafts = new Set<OwnerSection>();
   if (isDirty) drafts.add('profile');
   if (hoursDirty) drafts.add('hours');
   if (coffeeDirty) drafts.add('coffee');
   if (photosDirty) drafts.add('photos');
+  if (shelfDirty) drafts.add('shelf');
   if (loyaltyDirty) drafts.add('loyalty');
 
   const apply = (next: OwnerShopProfile) => {
@@ -319,6 +323,11 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           </Card>}
         </form>
       </section>
+      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Кофейная полка">
+        <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем полку…</p>}>
+          <OwnerShelfPanel key={userId} shopId={shop.id} active={active === 'shelf'} ownerId={userId} profileRevision={shop.profileRevision} onDirtyChange={setShelfDirty} />
+        </Suspense>
+      </section>}
       {(active === 'loyalty' || loyaltyVisited) && <section hidden={active !== 'loyalty'} aria-labelledby="owner-loyalty">
         <h3 id="owner-loyalty" className="mb-4 font-display text-lg font-bold">Лояльность</h3>
         <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем лояльность…</p>}>

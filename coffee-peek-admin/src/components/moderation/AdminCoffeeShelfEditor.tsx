@@ -8,7 +8,9 @@ import { Input } from '../ui/Input';
 
 const LIMIT = 100;
 
-export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; active: boolean }) {
+export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevision, onDirtyChange }: {
+  shopId: string; active: boolean; ownerId?: string; profileRevision?: number; onDirtyChange?: (dirty: boolean) => void;
+}) {
   const qc = useQueryClient();
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
@@ -22,10 +24,11 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const key = branchShelfQueryKey(shopId);
+  const scope = ownerId !== undefined ? 'owner' : 'admin';
+  const key = ownerId !== undefined ? ['owner', ownerId, 'branch-coffee-shelf', shopId] as const : branchShelfQueryKey(shopId);
   const current = useQuery({
     queryKey: key,
-    queryFn: ({ signal }) => getAdminCoffeeShelf(shopId, signal),
+    queryFn: ({ signal }) => getAdminCoffeeShelf(shopId, signal, scope),
     enabled: active,
     retry: false,
     staleTime: Infinity,
@@ -43,7 +46,18 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
   const baseline = new Map(current.data?.items.map(item => [shelfItemKey(item), item.isAvailable]));
   const changed = Boolean(current.data) && (items.length !== baseline.size || items.some(item => baseline.get(shelfItemKey(item)) !== item.isAvailable));
   const editingLocked = saving || current.isFetching || !current.data || reloadRequired || current.isError;
+  const refreshShelf = current.refetch;
+  const shelfRevision = current.data?.revision;
+  useEffect(() => {
+    // Owner profile writes share the revision. Refresh only clean drafts.
+    if (active && !changed && !saving && profileRevision !== undefined &&
+      shelfRevision !== undefined && profileRevision > shelfRevision) void refreshShelf();
+  }, [active, changed, saving, profileRevision, shelfRevision, refreshShelf]);
   const canSave = changed && !editingLocked;
+  useEffect(() => {
+    onDirtyChange?.(changed);
+    return () => onDirtyChange?.(false);
+  }, [changed, onDirtyChange]);
 
   async function reload() {
     setConfirmReload(false);
@@ -68,10 +82,11 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
     setError('');
     setMessage('');
     try {
-      const updated = await replaceAdminCoffeeShelf(shopId, current.data.revision, items, run.signal);
+      const updated = await replaceAdminCoffeeShelf(shopId, current.data.revision, items, run.signal, scope);
       if (run.signal.aborted) return;
       qc.setQueryData(key, updated);
-      void qc.invalidateQueries({ queryKey: ['admin', 'published-shop', shopId] });
+      if (ownerId !== undefined) void qc.invalidateQueries({ queryKey: ['owner', ownerId, 'shop', shopId] });
+      else void qc.invalidateQueries({ queryKey: ['admin', 'published-shop', shopId] });
       setDraft(null);
       setMessage('Полка сохранена.');
     } catch (failure) {
@@ -97,7 +112,7 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
   return (
     <Card className="space-y-5 p-4 sm:p-5">
       <div>
-        <h2 className="text-lg font-semibold">Полка зерна</h2>
+        <h2 className="text-lg font-semibold">{ownerId !== undefined ? 'Кофейная полка' : 'Полка зерна'}</h2>
         <p className="text-sm text-text-muted">Остатки конкретной кофейни. Меню, цены и онлайн-предложения обжарщика не изменятся.</p>
       </div>
       {current.isPending && <p role="status">Загружаем полку…</p>}
