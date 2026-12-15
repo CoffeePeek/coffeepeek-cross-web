@@ -14,6 +14,9 @@ import {
 
 export interface UpdateOwnerShopRequest {
   name?: string;
+  priceRange?: 1 | 2 | 3;
+  status?: 0 | 1;
+  factualTagIds?: string[];
   description?: string | null;
   phoneNumber?: string | null;
   email?: string | null;
@@ -61,6 +64,9 @@ export async function updateOwnerShop(
 ): Promise<ApiResponse<OwnerShopProfile>> {
   const body: Record<string, unknown> = {};
   if (data.name !== undefined) body.name = data.name;
+  if (data.status !== undefined) body.status = data.status;
+  if (data.priceRange !== undefined) body.priceRange = data.priceRange;
+  if (data.factualTagIds !== undefined) body.factualTagIds = data.factualTagIds;
   if (data.description !== undefined) body.description = data.description;
   if (data.phoneNumber !== undefined) body.phoneNumber = data.phoneNumber;
   if (data.email !== undefined) body.email = data.email;

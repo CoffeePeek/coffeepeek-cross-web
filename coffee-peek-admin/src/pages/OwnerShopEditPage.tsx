@@ -11,6 +11,10 @@ import { ApiRequestError } from '../api/core/types';
 import { useToast } from '../contexts/ToastContext';
 import { useUser } from '../contexts/UserContext';
 import { readOwnerCatalogs } from '../api/ownerCatalogMenu';
+import { OwnerEditorialPanel } from '../components/owner/OwnerEditorialPanel';
+import { PriceRangePicker } from '../components/PriceRangePicker';
+import { CatalogTagChips } from '../components/shops/catalogControls';
+import { catalogTagLabel } from '../constants/shopCatalog';
 import { PhotoOrderEditor } from '../components/PhotoOrderEditor';
 import { ScheduleEditor, getDefaultSchedules } from '../components/moderation/ScheduleEditor';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
@@ -31,6 +35,8 @@ const OwnerLoyaltyPanel = lazy(() => import('./OwnerShopLoyaltyPage').then(modul
 const schema = z.object({
   name: z.string().trim().min(1, 'Введите название'),
   description: z.string().optional(),
+  priceRange: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  status: z.union([z.literal(0), z.literal(1)]).optional(),
   ...publishedContactShape,
   cityId: z.string().optional(),
   address: z.string().optional(),
@@ -125,6 +131,13 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
+  const [editorialDirty, setEditorialDirty] = useState(false);
+  const [factualDraft, setFactualDraft] = useState<string[] | null>(null);
+  const factualTags = catalogs?.tags?.filter(tag => tag.policy === 'Factual');
+  const approvedTag = (tag: { id: string; slug: string }) => shop.tagIds?.includes(tag.id) || shop.tagSlugs?.includes(tag.slug) || shop.tags?.some(item => item.id === tag.id || item.slug === tag.slug);
+  const currentFactual = factualTags?.filter(approvedTag).map(tag => tag.slug) ?? [];
+  const selectedFactual = factualDraft ?? currentFactual;
+  const factualDirty = factualDraft !== null && (selectedFactual.length !== currentFactual.length || selectedFactual.some(slug => !currentFactual.includes(slug)));
   const [menuDirty, setMenuDirty] = useState(false);
   const [menuVisited, setMenuVisited] = useState(active === 'menu');
   const [hours, setHours] = useState(() => shop.schedules ?? []);
@@ -144,7 +157,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
 
   useEffect(() => { if (active === 'menu') setMenuVisited(true); if (active === 'loyalty') setLoyaltyVisited(true); if (active === 'shelf') setShelfVisited(true); }, [active]);
   const drafts = new Set<OwnerSection>();
-  if (isDirty) drafts.add('profile');
+  if (isDirty || factualDirty) drafts.add('profile');
   if (hoursDirty) drafts.add('hours');
   if (coffeeDirty) drafts.add('coffee');
   if (photosDirty) drafts.add('photos');
@@ -161,7 +174,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
       updateOwnerShop(shop.id, data, shop.profileRevision),
     onSuccess: ({ data }, { section }) => {
       apply(data);
-      if (section === 'profile') reset(profileDefaults(data));
+      if (section === 'profile') { reset(profileDefaults(data)); setFactualDraft(null); }
       if (section === 'hours') { setHours(data.schedules ?? []); setHoursDirty(false); }
       if (section === 'coffee') { setCoffee(catalogIds(data)); setCoffeeDirty(false); }
       showToast('Изменения сохранены', 'success');
@@ -181,7 +194,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
   });
 
   const busy = save.isPending || photoAction.isPending;
-  const hasDrafts = drafts.size > 0;
+  const hasDrafts = drafts.size > 0 || editorialDirty;
   useEffect(() => {
     if (!hasDrafts && !busy) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
@@ -215,7 +228,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
   );
 
   const saveProfile = handleSubmit(values => {
-    if (busy || conflict || !isDirty) return;
+    if (busy || conflict || (!isDirty && !factualDirty) || (factualDirty && !factualTags)) return;
     const addressChanged = dirtyFields.cityId || dirtyFields.address || dirtyFields.latitude || dirtyFields.longitude;
     if (addressChanged && !values.cityId) {
       setError('cityId', { message: 'Выберите город' }, { shouldFocus: true });
@@ -223,6 +236,9 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
     }
     save.mutate({ section: 'profile', data: {
       name: values.name, description: values.description || null,
+      ...(!shop.isHidden && shop.status !== 'PermanentlyClosed' && dirtyFields.status && values.status !== undefined ? { status: values.status } : {}),
+      ...(dirtyFields.priceRange && values.priceRange !== undefined ? { priceRange: values.priceRange } : {}),
+      ...(factualDirty ? { factualTagIds: (factualTags ?? []).filter(tag => selectedFactual.includes(tag.slug)).map(tag => tag.id) } : {}),
       phoneNumber: values.phoneNumber || null, email: values.email || null,
       siteLink: values.siteLink || null, instagramLink: values.instagramLink || null,
       ...(addressChanged ? { location: { cityId: values.cityId, address: values.address || undefined,
@@ -239,9 +255,34 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
         }} noValidate>
           <fieldset disabled={busy} className="space-y-4 [&_:is(input,textarea,select)]:scroll-mt-24">
             <Group title="Основное">
+              {!shop.isHidden && shop.status !== 'PermanentlyClosed' && <div>
+                <label htmlFor="owner-status" className="mb-1.5 block text-sm font-medium">Статус работы</label>
+                <Controller name="status" control={control} render={({ field }) =>
+                  <NativeSelect id="owner-status" name={field.name} ref={field.ref} onBlur={field.onBlur}
+                    value={String(field.value ?? (shop.status === 'TemporarilyClosed' ? 1 : 0))}
+                    onChange={event => field.onChange(event.target.value === '1' ? 1 : 0)}>
+                    <option value="0">Открыта</option>
+                    <option value="1">Временно закрыта</option>
+                  </NativeSelect>} />
+              </div>}
               <EditField label="Название" registration={register('name')} error={errors.name?.message} />
               <div><label htmlFor="owner-description" className="mb-1.5 block text-sm font-medium">Описание</label>
                 <Textarea id="owner-description" {...register('description')} rows={3} /></div>
+            </Group>
+            <Group title="Цена и особенности">
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Ценовая категория</p>
+                <Controller name="priceRange" control={control} render={({ field }) =>
+                  <PriceRangePicker compact value={field.value ?? shop.priceRange} onChange={value => {
+                    if (value === 1 || value === 2 || value === 3) field.onChange(value);
+                  }} disabled={busy} />} />
+              </div>
+              {!!factualTags?.length && <div className="space-y-2">
+                <p className="text-sm font-medium">Удобства и услуги</p>
+                <CatalogTagChips value={selectedFactual} onChange={setFactualDraft} disabled={busy}
+                  options={factualTags.map(tag => ({ slug: tag.slug, label: catalogTagLabel(tag.slug, tag.name) }))} />
+              </div>}
+              {catalogsError && <p className="text-sm text-text-muted">Список тегов недоступен. Цену и остальные поля можно сохранить.</p>}
             </Group>
             <Group title="Адрес">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -275,6 +316,8 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
             </Group>
           </fieldset>
         </form>
+        <div className="mt-4"><OwnerEditorialPanel userId={userId} shop={shop} tags={catalogs?.tags}
+          active={active === 'profile'} onDirtyChange={setEditorialDirty} /></div>
       </section>
       <section hidden={active !== 'hours'} aria-labelledby="owner-hours">
         {sectionHeader('hours')}

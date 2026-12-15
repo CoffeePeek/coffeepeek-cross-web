@@ -4,10 +4,13 @@ import { mapAdminShopMenu, type UpdateShopMenuItemRequest } from './menu';
 
 export const ownerMenuKey = (userId: string, shopId: string) => ['owner', userId, 'menu', shopId] as const;
 
+export type OwnerShopTag = { id: string; slug: string; name: string; policy: 'Factual' | 'Editorial' };
+type OwnerCatalogs = CatalogsBundle & { tags?: OwnerShopTag[] };
+
 const shopPath = (shopId: string) => `/api/owner/coffee-shops/${encodeURIComponent(shopId)}`;
 
 export async function readOwnerCatalogs(shopId: string, signal?: AbortSignal) {
-  const { data } = await httpClient.get<CatalogsBundle>(`${shopPath(shopId)}/catalogs`, { cache: 'no-store', signal });
+  const { data } = await httpClient.get<OwnerCatalogs>(`${shopPath(shopId)}/catalogs`, { cache: 'no-store', signal });
   return data;
 }
 
@@ -37,4 +40,23 @@ export async function saveOwnerMenu(shopId: string, revision: number, items: Upd
     items: items.map(({ slug, availability, price, volumeMl }) => ({ slug, availability, price, volumeMl })),
   }, { headers: { 'If-Match': String(revision) } });
   return readMenuSnapshot(data);
+}
+
+export type OwnerEditorialState = { coffeeWave: 1 | 2 | 3 | 4 | null; tagIds: string[] };
+export type OwnerEditorialChange = { baseline: OwnerEditorialState; proposed: OwnerEditorialState };
+type OwnerEditorialProposal = { id: string; status: 'Pending' | 'Approved' | 'Rejected' | 0 | 1 | 2; payload?: { ownerEditorial?: OwnerEditorialChange }; rejectionReason?: string | null };
+const proposals = '/api/ShopChangeRequests';
+
+export async function readOwnerEditorialProposal(shopSlug: string, signal?: AbortSignal) {
+  const { data } = await httpClient.get<{ items: OwnerEditorialProposal[] }>(`${proposals}/mine`, {
+    cache: 'no-store', signal, params: { shop: shopSlug, section: 9, page: 1, pageSize: 1 },
+  });
+  return data.items[0] ?? null;
+}
+
+export async function proposeOwnerEditorial(shopId: string, change: OwnerEditorialChange) {
+  const { data } = await httpClient.post<OwnerEditorialProposal>(
+    `${proposals}/owner-editorial/${encodeURIComponent(shopId)}`, change,
+  );
+  return data;
 }
