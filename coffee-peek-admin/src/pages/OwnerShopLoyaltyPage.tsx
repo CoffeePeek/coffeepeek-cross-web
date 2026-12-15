@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { ownerSectionPath } from '../components/owner/OwnerWorkspace';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -76,7 +78,10 @@ function ShopLoyalty({ shop, accountId, onDirtyChange }: { shop: PublishedShop; 
   if (menu.isError) return <LoadError message={getErrorMessage(menu.error, 'Не удалось загрузить меню')} onRetry={() => void menu.refetch()} retrying={menu.isFetching} />;
   if (!setup.data || !menu.data) return <p role="status">Загружаем программу и меню…</p>;
   if (!menu.data.length) {
-    return <Card className="p-5">В меню пока нет доступных напитков. Добавьте их в меню кофейни, затем вернитесь сюда.</Card>;
+    return <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+      <p className="text-sm text-text-muted">В меню пока нет доступных напитков.</p>
+      <Button asChild><Link to={ownerSectionPath(shop.id, 'menu')}>Добавить напитки</Link></Button>
+    </Card>;
   }
 
   return <LoyaltyEditor
