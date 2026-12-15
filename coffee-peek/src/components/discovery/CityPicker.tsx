@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CityLandmarkIcon } from './CityLandmarkIcon';
-import './CityPicker.css';
 
 type City = { id: string; name: string };
 type Props = {
