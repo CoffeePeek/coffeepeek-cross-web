@@ -35,3 +35,16 @@ test('the owner menu snapshot exposes only available canonical drinks to Loyalty
     loyaltyDrinks: [{ id: 'canonical-latte', name: 'Латте' }], missingLoyaltyDrinkIds: false,
   });
 });
+
+test('owner can save only ordering without overwriting existing prices', async () => {
+  const menu = { inputRevision: 8, items: [
+    { slug: 'latte', availability: 'Present', price: 8 },
+    { slug: 'espresso', availability: 'Present', price: 6 },
+  ] };
+  jest.mocked(httpClient.put).mockResolvedValueOnce({ isSuccess: true, message: '', data: { menu, unmatched: [] } });
+  const result = await saveOwnerMenu('my shop', 7, [], ['latte', 'espresso']);
+  expect(httpClient.put).toHaveBeenLastCalledWith('/api/owner/coffee-shops/my%20shop/menu',
+    { items: [], orderedSlugs: ['latte', 'espresso'] }, { headers: { 'If-Match': '7' } });
+  expect(result.revision).toBe(8);
+  expect(result.menu?.items.map(({ slug, price }) => [slug, price])).toEqual([['latte', 8], ['espresso', 6]]);
+});
