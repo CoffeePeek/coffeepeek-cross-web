@@ -63,3 +63,20 @@ test('catalog candidates include offline weights, ignore unknown/invalid weights
     q: 'эфиопия', filters: { availableOnly: false }, sort: 'name_asc', page: 3, pageSize: 24,
   }, { requiresAuth: false, signal: undefined });
 });
+
+test('owner shelf uses owner paths and a private account-scoped cache', async () => {
+  jest.mocked(useQuery).mockReturnValue({ data: snapshot, isSuccess: true } as never);
+  renderToStaticMarkup(createElement(AdminCoffeeShelfEditor, { shopId: 'branch', ownerId: 'owner-a', active: true }));
+  expect(useQuery).toHaveBeenCalledWith(expect.objectContaining({
+    queryKey: ['owner', 'owner-a', 'branch-coffee-shelf', 'branch'], enabled: true,
+  }));
+  const signal = new AbortController().signal;
+  jest.mocked(httpClient.get).mockResolvedValue({ isSuccess: true, message: '', data: snapshot });
+  jest.mocked(httpClient.put).mockResolvedValue({ isSuccess: true, message: '', data: snapshot });
+  await getAdminCoffeeShelf('branch', signal, 'owner');
+  await replaceAdminCoffeeShelf('branch', 42, [stock], signal, 'owner');
+  expect(httpClient.get).toHaveBeenCalledWith('/api/owner/coffee-shops/branch/coffee-shelf', { cache: 'no-store', signal });
+  expect(httpClient.put).toHaveBeenCalledWith('/api/owner/coffee-shops/branch/coffee-shelf',
+    { items: [{ coffeeSlug: 'guji', weightGrams: 250, isAvailable: false }] },
+    { headers: { 'If-Match': '"42"' }, signal });
+});
