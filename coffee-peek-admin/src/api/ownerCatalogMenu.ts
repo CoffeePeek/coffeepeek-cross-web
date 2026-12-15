@@ -35,9 +35,10 @@ export async function readOwnerMenu(shopId: string, signal?: AbortSignal) {
   return readMenuSnapshot(data);
 }
 
-export async function saveOwnerMenu(shopId: string, revision: number, items: UpdateShopMenuItemRequest[]) {
+export async function saveOwnerMenu(shopId: string, revision: number, items: UpdateShopMenuItemRequest[], orderedSlugs?: string[]) {
   const { data } = await httpClient.put<unknown>(`${shopPath(shopId)}/menu`, {
     items: items.map(({ slug, availability, price, volumeMl }) => ({ slug, availability, price, volumeMl })),
+    ...(orderedSlugs === undefined ? {} : { orderedSlugs }),
   }, { headers: { 'If-Match': String(revision) } });
   return readMenuSnapshot(data);
 }
