@@ -17,6 +17,7 @@ export interface UpdateOwnerShopRequest {
   priceRange?: 1 | 2 | 3;
   status?: 0 | 1;
   factualTagIds?: string[];
+  factualTagScopeIds?: string[];
   description?: string | null;
   phoneNumber?: string | null;
   email?: string | null;
@@ -66,7 +67,10 @@ export async function updateOwnerShop(
   if (data.name !== undefined) body.name = data.name;
   if (data.status !== undefined) body.status = data.status;
   if (data.priceRange !== undefined) body.priceRange = data.priceRange;
-  if (data.factualTagIds !== undefined) body.factualTagIds = data.factualTagIds;
+  if (data.factualTagIds !== undefined) {
+    body.factualTagIds = data.factualTagIds;
+    if (data.factualTagScopeIds !== undefined) body.factualTagScopeIds = data.factualTagScopeIds;
+  }
   if (data.description !== undefined) body.description = data.description;
   if (data.phoneNumber !== undefined) body.phoneNumber = data.phoneNumber;
   if (data.email !== undefined) body.email = data.email;
