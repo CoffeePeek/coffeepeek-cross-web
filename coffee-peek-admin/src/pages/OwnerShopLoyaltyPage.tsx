@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { ownerSectionPath } from '../components/owner/OwnerWorkspace';
+import { ownerMenuKey, readOwnerMenu } from '../api/ownerCatalogMenu';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -5,7 +8,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { PublishedShop } from '../api/admin/shops';
 import {
-  bindLoyaltyShop, changeLoyaltyStatus, readLoyaltyDrinks, readLoyaltySetup, saveLoyaltyDraft,
+  bindLoyaltyShop, changeLoyaltyStatus, readLoyaltySetup, saveLoyaltyDraft,
   type LoyaltyDrink, type LoyaltyProgram, type LoyaltyRules, type LoyaltySetup,
 } from '../api/loyalty';
 import { ApiRequestError } from '../api/core/types';
@@ -66,8 +69,9 @@ function ShopLoyalty({ shop, accountId, onDirtyChange }: { shop: PublishedShop; 
     retry: false,
   });
   const menu = useQuery({
-    queryKey: ['loyalty-menu', shop.publicSlug],
-    queryFn: ({ signal }) => readLoyaltyDrinks(shop.publicSlug!, signal),
+    queryKey: ownerMenuKey(accountId, shop.id),
+    queryFn: ({ signal }) => readOwnerMenu(shop.id, signal),
+    staleTime: Infinity,
     retry: false,
   });
 
@@ -75,8 +79,14 @@ function ShopLoyalty({ shop, accountId, onDirtyChange }: { shop: PublishedShop; 
   if (setup.data?.blocked) return <Card className="p-5">{setup.data.blocked}</Card>;
   if (menu.isError) return <LoadError message={getErrorMessage(menu.error, 'Не удалось загрузить меню')} onRetry={() => void menu.refetch()} retrying={menu.isFetching} />;
   if (!setup.data || !menu.data) return <p role="status">Загружаем программу и меню…</p>;
-  if (!menu.data.length) {
-    return <Card className="p-5">В меню пока нет доступных напитков. Добавьте их в меню кофейни, затем вернитесь сюда.</Card>;
+  if (menu.data.missingLoyaltyDrinkIds) return <Card className="p-5">
+    Некоторые напитки не связаны с каталогом. Обновите меню, прежде чем публиковать программу.
+  </Card>;
+  if (!menu.data.loyaltyDrinks.length) {
+    return <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+      <p className="text-sm text-text-muted">В меню пока нет доступных напитков.</p>
+      <Button asChild><Link to={ownerSectionPath(shop.id, 'menu')}>Добавить напитки</Link></Button>
+    </Card>;
   }
 
   return <LoyaltyEditor
@@ -84,7 +94,7 @@ function ShopLoyalty({ shop, accountId, onDirtyChange }: { shop: PublishedShop; 
     shop={shop}
     onDirtyChange={onDirtyChange}
     setup={setup.data}
-    drinks={menu.data}
+    drinks={menu.data.loyaltyDrinks}
     changeSetup={(value) => client.setQueryData(key, value)}
     reload={() => void setup.refetch()}
     reloading={setup.isFetching}

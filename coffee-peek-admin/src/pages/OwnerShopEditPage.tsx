@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,11 +10,11 @@ import { uploadShopPhotoFiles } from '../api/photos';
 import { ApiRequestError } from '../api/core/types';
 import { useToast } from '../contexts/ToastContext';
 import { useUser } from '../contexts/UserContext';
-import { useCatalogs } from '../hooks/useCatalogs';
+import { readOwnerCatalogs } from '../api/ownerCatalogMenu';
 import { PhotoOrderEditor } from '../components/PhotoOrderEditor';
 import { ScheduleEditor, getDefaultSchedules } from '../components/moderation/ScheduleEditor';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
-import { OwnerWorkspace, ownerSectionFromUrl, type OwnerSection } from '../components/owner/OwnerWorkspace';
+import { OwnerWorkspace, ownerSectionFromUrl, ownerSectionPath, type OwnerSection } from '../components/owner/OwnerWorkspace';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -25,6 +25,7 @@ import { Textarea } from '../components/ui/Textarea';
 import { getErrorMessage } from '../utils/errors';
 import { latitudeField, longitudeField, parseOptionalNumber, publishedContactShape, validateSchedules } from '../utils/shopForm';
 
+const OwnerMenuPanel = lazy(() => import('../components/owner/OwnerMenuPanel').then(module => ({ default: module.OwnerMenuPanel })));
 const OwnerShelfPanel = lazy(() => import('../components/moderation/AdminCoffeeShelfEditor').then(module => ({ default: module.AdminCoffeeShelfEditor })));
 const OwnerLoyaltyPanel = lazy(() => import('./OwnerShopLoyaltyPage').then(module => ({ default: module.OwnerShopLoyaltyPanel })));
 const schema = z.object({
@@ -43,7 +44,7 @@ type SaveSection = 'profile' | 'hours' | 'coffee';
 const segment = {
   profile: { title: 'Карточка кофейни', save: 'Сохранить карточку' },
   hours: { title: 'График работы', save: 'Сохранить график' },
-  coffee: { title: 'Кофе и оборудование', save: 'Сохранить изменения' },
+  coffee: { title: 'Готовим на', save: 'Сохранить изменения' },
 } as const;
 
 const shopKey = (userId: string, shopId: string) => ['owner', userId, 'shop', shopId] as const;
@@ -118,7 +119,14 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { showToast } = useToast();
-  const { data: catalogs, isPending: catalogsLoading, isError: catalogsError, refetch } = useCatalogs();
+  const { data: catalogs, isPending: catalogsLoading, isError: catalogsError } = useQuery({
+    queryKey: ['owner', userId, 'catalogs', shop.id],
+    queryFn: ({ signal }) => readOwnerCatalogs(shop.id, signal),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const [menuDirty, setMenuDirty] = useState(false);
+  const [menuVisited, setMenuVisited] = useState(active === 'menu');
   const [hours, setHours] = useState(() => shop.schedules ?? []);
   const [hoursDirty, setHoursDirty] = useState(false);
   const [coffee, setCoffee] = useState(() => catalogIds(shop));
@@ -134,12 +142,13 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
     defaultValues: profileDefaults(shop), resolver: zodResolver(schema),
   });
 
-  useEffect(() => { if (active === 'loyalty') setLoyaltyVisited(true); if (active === 'shelf') setShelfVisited(true); }, [active]);
+  useEffect(() => { if (active === 'menu') setMenuVisited(true); if (active === 'loyalty') setLoyaltyVisited(true); if (active === 'shelf') setShelfVisited(true); }, [active]);
   const drafts = new Set<OwnerSection>();
   if (isDirty) drafts.add('profile');
   if (hoursDirty) drafts.add('hours');
   if (coffeeDirty) drafts.add('coffee');
   if (photosDirty) drafts.add('photos');
+  if (menuDirty) drafts.add('menu');
   if (shelfDirty) drafts.add('shelf');
   if (loyaltyDirty) drafts.add('loyalty');
 
@@ -250,7 +259,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
                 </div>
                 <EditField label="Улица и номер дома" registration={register('address')} />
               </div>
-              {catalogsError && <Button variant="secondary" onClick={() => void refetch()}>Повторить загрузку городов</Button>}
+              {catalogsError && <p className="text-sm text-text-muted">Список городов сейчас недоступен. Остальные поля можно сохранить.</p>}
               <div className="grid gap-4 sm:grid-cols-2">
                   <EditField label="Широта" registration={register('latitude')} error={errors.latitude?.message} inputMode="decimal" />
                   <EditField label="Долгота" registration={register('longitude')} error={errors.longitude?.message} inputMode="decimal" />
@@ -298,6 +307,13 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           onAddFiles={files => photoAction.mutateAsync({ kind: 'add', files })}
           onDelete={ids => photoAction.mutateAsync({ kind: 'delete', ids })} />
       </section>
+      <div hidden={active !== 'coffee' && active !== 'shelf'} className="space-y-3">
+        <nav className="flex flex-wrap gap-2" aria-label="Разделы кофе">
+          <Button asChild size="sm" variant={active === 'coffee' ? 'primary' : 'secondary'}><Link
+            aria-current={active === 'coffee' ? 'page' : undefined} to={ownerSectionPath(shop.id, 'coffee')}>Готовим на</Link></Button>
+          <Button asChild size="sm" variant={active === 'shelf' ? 'primary' : 'secondary'}><Link
+            aria-current={active === 'shelf' ? 'page' : undefined} to={ownerSectionPath(shop.id, 'shelf')}>Продаём в пачках</Link></Button>
+        </nav>
       <section hidden={active !== 'coffee'} aria-labelledby="owner-coffee">
         {sectionHeader('coffee')}
         <form id="owner-form-coffee" className="space-y-4" onSubmit={event => {
@@ -305,7 +321,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           if (!busy && !conflict && coffeeDirty && catalogs) save.mutate({ section: 'coffee', data: { ...requiredProfile(shop), catalogs: coffee } });
         }}>
           {catalogsLoading && <p role="status" className="text-sm text-text-muted">Загружаем справочники…</p>}
-          {catalogsError && <LoadError message="Не удалось загрузить список кофе и оборудования" onRetry={() => void refetch()} />}
+          {catalogsError && <p role="alert" className="text-sm text-text-muted">Справочник сейчас недоступен. Данные кофейни не изменились.</p>}
           {catalogs && <Card className="p-4 sm:p-5">
             <fieldset disabled={busy} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {([
@@ -320,9 +336,16 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           </Card>}
         </form>
       </section>
-      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Кофейная полка">
+      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Продажа кофе в пачках">
         <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем полку…</p>}>
           <OwnerShelfPanel key={userId} shopId={shop.id} active={active === 'shelf'} ownerId={userId} profileRevision={shop.profileRevision} onDirtyChange={setShelfDirty} />
+        </Suspense>
+      </section>}
+      </div>
+      {(active === 'menu' || menuVisited) && <section hidden={active !== 'menu'} aria-labelledby="owner-menu">
+        <h3 id="owner-menu" className="mb-4 font-display text-lg font-bold">Меню</h3>
+        <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем меню…</p>}>
+          <OwnerMenuPanel userId={userId} shopId={shop.id} active={active === 'menu'} onDirtyChange={setMenuDirty} />
         </Suspense>
       </section>}
       {(active === 'loyalty' || loyaltyVisited) && <section hidden={active !== 'loyalty'} aria-labelledby="owner-loyalty">

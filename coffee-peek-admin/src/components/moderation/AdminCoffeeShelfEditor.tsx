@@ -24,7 +24,8 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const scope = ownerId !== undefined ? 'owner' : 'admin';
+  const isOwner = ownerId !== undefined;
+  const scope = isOwner ? 'owner' : 'admin';
   const key = ownerId !== undefined ? ['owner', ownerId, 'branch-coffee-shelf', shopId] as const : branchShelfQueryKey(shopId);
   const current = useQuery({
     queryKey: key,
@@ -54,6 +55,9 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
       shelfRevision !== undefined && profileRevision > shelfRevision) void refreshShelf();
   }, [active, changed, saving, profileRevision, shelfRevision, refreshShelf]);
   const canSave = changed && !editingLocked;
+  // Owner shelf loads by itself. Offer a manual fetch only to recover from a failed fetch or stale write.
+  const showReload = !isOwner || current.isError || reloadRequired;
+  const showSave = !isOwner || (changed && !reloadRequired && !current.isError);
   useEffect(() => {
     onDirtyChange?.(changed);
     return () => onDirtyChange?.(false);
@@ -110,10 +114,10 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
   }
 
   return (
-    <Card className="space-y-5 p-4 sm:p-5">
+    <Card className="space-y-4 p-4 sm:p-5">
       <div>
-        <h2 className="text-lg font-semibold">{ownerId !== undefined ? 'Кофейная полка' : 'Полка зерна'}</h2>
-        <p className="text-sm text-text-muted">Остатки конкретной кофейни. Меню, цены и онлайн-предложения обжарщика не изменятся.</p>
+        <h2 className="text-lg font-semibold">{isOwner ? 'Кофе в продаже' : 'Полка зерна'}</h2>
+        <p className="text-sm text-text-muted">{isOwner ? 'Пачки, которые гости могут купить в этой кофейне.' : 'Остатки конкретной кофейни. Меню, цены и онлайн-предложения обжарщика не изменятся.'}</p>
       </div>
       {current.isPending && <p role="status">Загружаем полку…</p>}
       {current.isError && !error && <p className="text-sm text-red-700 dark:text-red-300" role="alert">Не удалось загрузить полку.</p>}
@@ -121,7 +125,7 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
       {message && <p className="text-sm text-text-muted" role="status">{message}</p>}
       {current.data && (
         <>
-          <ul className="divide-y divide-border-light dark:divide-border-dark" role="list">
+          {items.length > 0 && <ul className="divide-y divide-border-light dark:divide-border-dark" role="list">
             {items.map(item => (
               <li key={shelfItemKey(item)} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                 <span className="min-w-0 break-words"><strong>{item.coffeeName}</strong> · {item.weightGrams} г</span>
@@ -141,14 +145,14 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
                 </div>
               </li>
             ))}
-          </ul>
-          {!items.length && <p className="text-sm text-text-muted">На полке пока нет фасовок.</p>}
+          </ul>}
+          {!isOwner && !items.length && <p className="text-sm text-text-muted">На полке пока нет фасовок.</p>}
           <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
             event.preventDefault();
             if (term.trim() && !editingLocked) setQuery({ term: term.trim(), page: 1 });
           }}>
             <label className="min-w-0 flex-1 text-sm font-medium">
-              Найти пачку в каталоге
+              {isOwner ? 'Добавить пачку из каталога' : 'Найти пачку в каталоге'}
               <Input value={term} onChange={event => setTerm(event.target.value)} maxLength={120} disabled={editingLocked}
                 placeholder="Название кофе" className="mt-1 min-h-11" />
             </label>
@@ -164,7 +168,7 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
                   <span>{item.coffeeName} · {item.weightGrams} г</span>
                   <Button variant="secondary" size="sm" className="min-h-11"
                     disabled={editingLocked || items.length >= LIMIT || selected.has(shelfItemKey(item))}
-                    onClick={() => setDraft([...items, item])}>{selected.has(shelfItemKey(item)) ? 'На полке' : 'Добавить'}</Button>
+                    onClick={() => { setMessage(''); setDraft([...items, item]); }}>{selected.has(shelfItemKey(item)) ? 'На полке' : 'Добавить'}</Button>
                 </li>
               ))}
             </ul>}
@@ -178,12 +182,12 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
           </div>}
         </>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" loading={saving} disabled={!canSave} className="min-h-11"
-          onClick={() => items.length ? void save() : setConfirmClear(true)}>Сохранить полку</Button>
-        <Button type="button" variant="secondary" disabled={saving || current.isFetching} className="min-h-11"
-          onClick={() => changed ? setConfirmReload(true) : void reload()}>Загрузить актуальную полку</Button>
-      </div>
+      {(showSave || showReload) && <div className="flex flex-wrap gap-2">
+        {showSave && <Button type="button" loading={saving} disabled={!canSave} className="min-h-11"
+          onClick={() => items.length ? void save() : setConfirmClear(true)}>Сохранить полку</Button>}
+        {showReload && <Button type="button" variant="secondary" disabled={saving || current.isFetching} className="min-h-11"
+          onClick={() => changed ? setConfirmReload(true) : void reload()}>{isOwner && !reloadRequired ? 'Повторить загрузку' : 'Загрузить актуальную полку'}</Button>}
+      </div>}
       <ConfirmDialog isOpen={confirmClear} title="Очистить полку?"
         message="Все пачки будут убраны из этой кофейни. Остальные филиалы не изменятся."
         confirmLabel="Очистить полку" variant="danger" onConfirm={save} onCancel={() => setConfirmClear(false)} />
