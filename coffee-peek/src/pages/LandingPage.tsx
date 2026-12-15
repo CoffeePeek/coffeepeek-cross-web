@@ -8,7 +8,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { brand, card, dark, getThemeColors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AppIcon } from '../components/icons';
-import { ArrowRight, Compass, MagnifyingGlass, MapTrifold } from '../components/Icon';
+import { ArrowRight, Compass, MagnifyingGlass, MapTrifold, Sparkle } from '../components/Icon';
 import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
 import { EditorialCollectionCard } from '../components/discovery/EditorialCollectionCard';
 import '../components/discovery/Discovery.css';
@@ -134,27 +134,34 @@ const LandingPage: React.FC = () => {
               ))}
             </div>
 
-            <nav aria-label="Кофейни по городам" className="mt-5 flex flex-wrap gap-3">
-              {cityCatalog.map(city => (
-                <Link className="landing-link text-sm" key={city.slug} to={`/cities/${city.slug}`}>
-                  <CityLandmarkIcon city={city.slug} className="size-4 shrink-0" />
-                  Кофейни {city.genitive}
+            <nav aria-labelledby="landing-cities-title" className="mt-8 sm:mt-12">
+              <h3 id="landing-cities-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">Кофейни по городам</h3>
+              <div className="landing-cities mt-3 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 xl:grid-cols-8">
+                {cityCatalog.map(city => (
+                  <Link className="landing-city" key={city.slug} to={`/cities/${city.slug}`} title={`Кофейни ${city.genitive}`}>
+                    <span className="landing-city-icon"><CityLandmarkIcon city={city.slug} className="size-6" /></span>
+                    {city.name}
+                  </Link>
+                ))}
+                <Link className="landing-city landing-specialty" to="/cities/minsk/specialty">
+                  <span className="landing-city-icon"><Sparkle size={21} weight="fill" aria-hidden /></span>
+                  <span>Спешелти <span className="block text-xs font-medium">в Минске</span></span>
                 </Link>
-              ))}
-              <Link className="landing-link text-sm" to="/cities/minsk/specialty">Спешелти в Минске</Link>
+              </div>
             </nav>
             {previewItems.length > 0 && (
-              <div className="mt-12">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-xl font-extrabold tracking-tight sm:text-2xl">Подборки CoffeePeek</h3>
-                  <Link to="/picks" className="landing-link text-sm">
-                    Все подборки <ArrowRight size={17} aria-hidden />
+              <section className="mt-8 sm:mt-12" aria-labelledby="landing-picks-title">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="landing-picks-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">Подборки CoffeePeek</h3>
+                  <Link to="/picks" className="landing-all-picks" aria-label="Все подборки">
+                    <span>Все<span className="hidden sm:inline"> подборки</span></span>
+                    <ArrowRight size={17} weight="bold" aria-hidden />
                   </Link>
                 </div>
-                <div className="discovery-picks-strip mt-5">
-                  {previewItems.map(item => <EditorialCollectionCard key={item.slug} item={item} />)}
+                <div className="discovery-picks-strip landing-picks mt-2">
+                  {previewItems.map(item => <EditorialCollectionCard key={item.slug} item={item} preview />)}
                 </div>
-              </div>
+              </section>
             )}
           </div>
         </section>
