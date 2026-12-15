@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Clock3, Coffee, Package, Gift, Image, MapPin, Store } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Clock3, Coffee, Utensils, Gift, Image, MapPin, Store } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PublishedShop } from '../../api/admin';
@@ -9,12 +9,12 @@ const sections = [
   { id: 'profile', title: 'Карточка', icon: Store },
   { id: 'hours', title: 'График', icon: Clock3 },
   { id: 'photos', title: 'Фото', icon: Image },
-  { id: 'coffee', title: 'Кофе и оборудование', icon: Coffee },
-  { id: 'shelf', title: 'Кофейная полка', icon: Package },
+  { id: 'coffee', title: 'Кофе', icon: Coffee },
+  { id: 'menu', title: 'Меню', icon: Utensils },
   { id: 'loyalty', title: 'Лояльность', icon: Gift },
 ] as const;
 
-export type OwnerSection = typeof sections[number]['id'];
+export type OwnerSection = typeof sections[number]['id'] | 'shelf';
 
 export function ownerSectionPath(shopId: string, section: OwnerSection): string {
   const root = `/my-shops/${encodeURIComponent(shopId)}`;
@@ -26,7 +26,7 @@ export function ownerSectionPath(shopId: string, section: OwnerSection): string 
 export function ownerSectionFromUrl(subroute: string | undefined, query: string | null): OwnerSection | undefined {
   if (subroute === 'loyalty') return 'loyalty';
   if (subroute) return undefined;
-  return query === 'hours' || query === 'photos' || query === 'coffee' || query === 'shelf' ? query : 'profile';
+  return query === 'hours' || query === 'photos' || query === 'coffee' || query === 'shelf' || query === 'menu' ? query : 'profile';
 }
 
 export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
@@ -59,12 +59,12 @@ export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
         <nav aria-label="Разделы кофейни"
           className="grid grid-cols-2 gap-1 rounded-xl border border-border-light bg-white p-2 dark:border-border-dark dark:bg-surface-dark sm:grid-cols-3 xl:sticky xl:top-2 xl:grid-cols-1">
           {sections.map(({ id, title, icon: Icon }) => (
-            <Link key={id} to={ownerSectionPath(shop.id, id)} aria-current={active === id ? 'page' : undefined}
+            <Link key={id} to={ownerSectionPath(shop.id, id)} aria-current={(active === id || (id === 'coffee' && active === 'shelf')) ? 'page' : undefined}
               className={`flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus
-                ${active === id ? 'bg-primary/20 text-text-main ring-1 ring-inset ring-primary/60 dark:text-white' : 'text-text-muted hover:bg-stone-100 hover:text-text-main dark:hover:bg-white/10 dark:hover:text-white'}`}>
+                ${(active === id || (id === 'coffee' && active === 'shelf')) ? 'bg-primary/20 text-text-main ring-1 ring-inset ring-primary/60 dark:text-white' : 'text-text-muted hover:bg-stone-100 hover:text-text-main dark:hover:bg-white/10 dark:hover:text-white'}`}>
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">{title}</span>
-              {drafts.has(id) && <span className="size-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Не сохранено" />}
+              {(drafts.has(id) || (id === 'coffee' && drafts.has('shelf'))) && <span className="size-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Не сохранено" />}
               <ChevronRight className="hidden size-4 shrink-0 opacity-40 xl:block" aria-hidden="true" />
             </Link>
           ))}
