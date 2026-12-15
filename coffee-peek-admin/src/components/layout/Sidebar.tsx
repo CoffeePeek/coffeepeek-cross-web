@@ -129,6 +129,7 @@ export const Sidebar = ({ collapsed, mobileOpen, isDesktop, onNavigate, onToggle
 
   const renderLink = (item: NavItem) => {
     const Icon = item.icon;
+    const count = badges[item.path] ?? 0;
     return (
       <NavLink
         key={item.path}

@@ -55,9 +55,9 @@ export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
           {address && <p className="mt-1 flex items-start gap-1.5 break-words text-sm text-text-muted"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{address}</p>}
         </div>
       </header>
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-start xl:gap-4">
+      <div className="grid min-w-0 gap-4">
         <nav aria-label="Разделы кофейни"
-          className="grid grid-cols-2 gap-1 rounded-xl border border-border-light bg-white p-2 dark:border-border-dark dark:bg-surface-dark sm:grid-cols-3 xl:sticky xl:top-2 xl:grid-cols-1">
+          className="grid grid-cols-2 gap-1 rounded-xl border border-border-light bg-white p-2 dark:border-border-dark dark:bg-surface-dark sm:grid-cols-3 xl:grid-cols-5">
           {sections.map(({ id, title, icon: Icon }) => (
             <Link key={id} to={ownerSectionPath(shop.id, id)} aria-current={active === id ? 'page' : undefined}
               className={`flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus
