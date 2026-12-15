@@ -323,7 +323,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
           </Card>}
         </form>
       </section>
-      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Полка зерна">
+      {(active === 'shelf' || shelfVisited) && <section hidden={active !== 'shelf'} aria-label="Кофейная полка">
         <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем полку…</p>}>
           <OwnerShelfPanel key={userId} shopId={shop.id} active={active === 'shelf'} ownerId={userId} profileRevision={shop.profileRevision} onDirtyChange={setShelfDirty} />
         </Suspense>

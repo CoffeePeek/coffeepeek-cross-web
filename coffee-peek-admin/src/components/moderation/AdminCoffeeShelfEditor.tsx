@@ -112,7 +112,7 @@ export function AdminCoffeeShelfEditor({ shopId, active, ownerId, profileRevisio
   return (
     <Card className="space-y-5 p-4 sm:p-5">
       <div>
-        <h2 className="text-lg font-semibold">Полка зерна</h2>
+        <h2 className="text-lg font-semibold">{ownerId !== undefined ? 'Кофейная полка' : 'Полка зерна'}</h2>
         <p className="text-sm text-text-muted">Остатки конкретной кофейни. Меню, цены и онлайн-предложения обжарщика не изменятся.</p>
       </div>
       {current.isPending && <p role="status">Загружаем полку…</p>}

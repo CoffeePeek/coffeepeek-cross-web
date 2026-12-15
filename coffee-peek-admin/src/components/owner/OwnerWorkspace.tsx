@@ -10,7 +10,7 @@ const sections = [
   { id: 'hours', title: 'График', icon: Clock3 },
   { id: 'photos', title: 'Фото', icon: Image },
   { id: 'coffee', title: 'Кофе и оборудование', icon: Coffee },
-  { id: 'shelf', title: 'Полка зерна', icon: Package },
+  { id: 'shelf', title: 'Кофейная полка', icon: Package },
   { id: 'loyalty', title: 'Лояльность', icon: Gift },
 ] as const;
 
