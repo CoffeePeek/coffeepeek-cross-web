@@ -4,20 +4,21 @@ export type ShelfSelection = { coffeeSlug: string; weightGrams: number; isAvaila
 export type AdminShelfItem = ShelfSelection & { coffeeName: string };
 export type AdminCoffeeShelf = { revision: number; items: AdminShelfItem[] };
 
-const path = (shopId: string) => `/api/admin/shops/${encodeURIComponent(shopId)}/coffee-shelf`;
+const path = (shopId: string, scope: 'admin' | 'owner') =>
+  `/api/${scope === 'owner' ? 'owner/coffee-shops' : 'admin/shops'}/${encodeURIComponent(shopId)}/coffee-shelf`;
 export const branchShelfQueryKey = (shopId: string) => ['admin', 'branch-coffee-shelf', shopId] as const;
 export const shelfItemKey = ({ coffeeSlug, weightGrams }: Pick<ShelfSelection, 'coffeeSlug' | 'weightGrams'>) => `${coffeeSlug}:${weightGrams}`;
 
-export async function getAdminCoffeeShelf(shopId: string, signal?: AbortSignal): Promise<AdminCoffeeShelf> {
-  const { data } = await httpClient.get<AdminCoffeeShelf>(path(shopId), { cache: 'no-store', signal });
+export async function getAdminCoffeeShelf(shopId: string, signal?: AbortSignal, scope: 'admin' | 'owner' = 'admin'): Promise<AdminCoffeeShelf> {
+  const { data } = await httpClient.get<AdminCoffeeShelf>(path(shopId, scope), { cache: 'no-store', signal });
   return data;
 }
 
-export async function replaceAdminCoffeeShelf(shopId: string, revision: number, items: readonly ShelfSelection[], signal?: AbortSignal) {
+export async function replaceAdminCoffeeShelf(shopId: string, revision: number, items: readonly ShelfSelection[], signal?: AbortSignal, scope: 'admin' | 'owner' = 'admin') {
   if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Не удалось прочитать версию полки.');
   // The backend accepts only slug/weight/availability, never a product or online offer update.
   const body = { items: items.map(({ coffeeSlug, weightGrams, isAvailable }) => ({ coffeeSlug, weightGrams, isAvailable })) };
-  const { data } = await httpClient.put<AdminCoffeeShelf>(path(shopId), body, {
+  const { data } = await httpClient.put<AdminCoffeeShelf>(path(shopId, scope), body, {
     headers: { 'If-Match': `"${revision}"` }, signal,
   });
   return data;

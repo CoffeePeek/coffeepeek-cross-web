@@ -8,7 +8,9 @@ import { Input } from '../ui/Input';
 
 const LIMIT = 100;
 
-export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; active: boolean }) {
+export function AdminCoffeeShelfEditor({ shopId, active, ownerId, onDirtyChange }: {
+  shopId: string; active: boolean; ownerId?: string; onDirtyChange?: (dirty: boolean) => void;
+}) {
   const qc = useQueryClient();
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
@@ -22,10 +24,11 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const key = branchShelfQueryKey(shopId);
+  const scope = ownerId ? 'owner' : 'admin';
+  const key = ownerId ? ['owner', ownerId, 'branch-coffee-shelf', shopId] as const : branchShelfQueryKey(shopId);
   const current = useQuery({
     queryKey: key,
-    queryFn: ({ signal }) => getAdminCoffeeShelf(shopId, signal),
+    queryFn: ({ signal }) => getAdminCoffeeShelf(shopId, signal, scope),
     enabled: active,
     retry: false,
     staleTime: Infinity,
@@ -44,6 +47,10 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
   const changed = Boolean(current.data) && (items.length !== baseline.size || items.some(item => baseline.get(shelfItemKey(item)) !== item.isAvailable));
   const editingLocked = saving || current.isFetching || !current.data || reloadRequired || current.isError;
   const canSave = changed && !editingLocked;
+  useEffect(() => {
+    onDirtyChange?.(changed);
+    return () => onDirtyChange?.(false);
+  }, [changed, onDirtyChange]);
 
   async function reload() {
     setConfirmReload(false);
@@ -68,10 +75,11 @@ export function AdminCoffeeShelfEditor({ shopId, active }: { shopId: string; act
     setError('');
     setMessage('');
     try {
-      const updated = await replaceAdminCoffeeShelf(shopId, current.data.revision, items, run.signal);
+      const updated = await replaceAdminCoffeeShelf(shopId, current.data.revision, items, run.signal, scope);
       if (run.signal.aborted) return;
       qc.setQueryData(key, updated);
-      void qc.invalidateQueries({ queryKey: ['admin', 'published-shop', shopId] });
+      if (ownerId) void qc.invalidateQueries({ queryKey: ['owner', ownerId, 'shop', shopId] });
+      else void qc.invalidateQueries({ queryKey: ['admin', 'published-shop', shopId] });
       setDraft(null);
       setMessage('Полка сохранена.');
     } catch (failure) {
