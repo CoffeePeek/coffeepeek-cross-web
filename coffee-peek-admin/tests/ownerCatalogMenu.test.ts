@@ -22,3 +22,16 @@ test('owner menu reads input revision and saves changed items with that revision
   expect(httpClient.put).toHaveBeenLastCalledWith('/api/owner/coffee-shops/my%20shop/menu',
     { items: [{ slug: 'latte', availability: 'Present', price: 8 }] }, { headers: { 'If-Match': '7' } });
 });
+
+test('the owner menu snapshot exposes only available canonical drinks to Loyalty', async () => {
+  jest.mocked(httpClient.get).mockResolvedValueOnce({ isSuccess: true, message: '', data: {
+    menu: { inputRevision: 7, items: [
+      { slug: 'latte', availability: 'Present', price: 8, nameRu: 'Латте', drinkDefinitionId: 'canonical-latte' },
+      { slug: 'espresso', availability: 'Unknown', drinkDefinitionId: 'canonical-espresso' },
+      { slug: 'other', availability: 'Present', price: 8, drinkDefinitionId: 'canonical-other' },
+    ] }, unmatched: [],
+  } });
+  expect(await readOwnerMenu('my shop')).toMatchObject({
+    loyaltyDrinks: [{ id: 'canonical-latte', name: 'Латте' }], missingLoyaltyDrinkIds: false,
+  });
+});

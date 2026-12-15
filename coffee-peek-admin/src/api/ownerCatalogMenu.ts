@@ -2,6 +2,8 @@ import { httpClient } from './core/httpClient';
 import type { CatalogsBundle } from './catalogs';
 import { mapAdminShopMenu, type UpdateShopMenuItemRequest } from './menu';
 
+export const ownerMenuKey = (userId: string, shopId: string) => ['owner', userId, 'menu', shopId] as const;
+
 const shopPath = (shopId: string) => `/api/owner/coffee-shops/${encodeURIComponent(shopId)}`;
 
 export async function readOwnerCatalogs(shopId: string, signal?: AbortSignal) {
@@ -10,11 +12,19 @@ export async function readOwnerCatalogs(shopId: string, signal?: AbortSignal) {
 }
 
 function readMenuSnapshot(raw: unknown) {
-  const revision = (raw as { menu?: { inputRevision?: unknown } } | undefined)?.menu?.inputRevision;
+  const menu = (raw as { menu?: { inputRevision?: unknown; items?: Array<{
+    slug: string; availability: string | number; price?: number | null; nameRu?: string; nameEn?: string; drinkDefinitionId?: string;
+  }> } } | undefined)?.menu;
+  const revision = menu?.inputRevision;
   if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
     throw new Error('Не удалось прочитать версию меню.');
   }
-  return { ...mapAdminShopMenu(raw), revision };
+  const present = (menu?.items ?? []).filter(item =>
+    item.slug !== 'other' && typeof item.price === 'number' && item.price > 0 && (item.availability === 'Present' || item.availability === 1));
+  const loyaltyDrinks = present.flatMap(item => item.drinkDefinitionId ? [{
+    id: item.drinkDefinitionId, name: item.nameRu || item.nameEn || item.slug,
+  }] : []);
+  return { ...mapAdminShopMenu(raw), revision, loyaltyDrinks, missingLoyaltyDrinkIds: loyaltyDrinks.length !== present.length };
 }
 
 export async function readOwnerMenu(shopId: string, signal?: AbortSignal) {

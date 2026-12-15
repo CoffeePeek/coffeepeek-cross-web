@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '../../api/core/types';
-import { readOwnerMenu, saveOwnerMenu } from '../../api/ownerCatalogMenu';
+import { ownerMenuKey, readOwnerMenu, saveOwnerMenu } from '../../api/ownerCatalogMenu';
 import type { ShopMenuItemDto } from '../../api/menu';
 import { getErrorMessage } from '../../utils/errors';
 import { Button } from '../ui/Button';
@@ -14,11 +14,11 @@ type Edit = { present: boolean; price: string };
 const priceValue = (price: string) => /^\d{1,7}([.,]\d{1,2})?$/.test(price.trim()) && Number(price.replace(',', '.')) > 0
   ? Number(price.replace(',', '.')) : null;
 
-export function OwnerMenuPanel({ userId, shopId, publicSlug, active, onDirtyChange }: {
-  userId: string; shopId: string; publicSlug?: string; active: boolean; onDirtyChange: (dirty: boolean) => void;
+export function OwnerMenuPanel({ userId, shopId, active, onDirtyChange }: {
+  userId: string; shopId: string; active: boolean; onDirtyChange: (dirty: boolean) => void;
 }) {
   const qc = useQueryClient();
-  const key = ['owner', userId, 'menu', shopId] as const;
+  const key = ownerMenuKey(userId, shopId);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => readOwnerMenu(shopId, signal),
     enabled: active, staleTime: Infinity, retry: false });
   const [draft, setDraft] = useState<{ revision: number; edits: Record<string, Edit> }>();
@@ -53,7 +53,6 @@ export function OwnerMenuPanel({ userId, shopId, publicSlug, active, onDirtyChan
     onSuccess: data => {
       qc.setQueryData(key, data);
       setDraft(undefined);
-      if (publicSlug) void qc.invalidateQueries({ queryKey: ['loyalty-menu', publicSlug] });
     },
   });
   const conflict = save.error instanceof ApiRequestError && save.error.status === 409;

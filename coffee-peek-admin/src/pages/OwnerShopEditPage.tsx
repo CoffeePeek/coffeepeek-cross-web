@@ -348,7 +348,7 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
       {(active === 'menu' || menuVisited) && <section hidden={active !== 'menu'} aria-labelledby="owner-menu">
         <h3 id="owner-menu" className="mb-4 font-display text-lg font-bold">Меню</h3>
         <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем меню…</p>}>
-          <OwnerMenuPanel userId={userId} shopId={shop.id} publicSlug={shop.publicSlug} active={active === 'menu'} onDirtyChange={setMenuDirty} />
+          <OwnerMenuPanel userId={userId} shopId={shop.id} active={active === 'menu'} onDirtyChange={setMenuDirty} />
         </Suspense>
       </section>}
       {(active === 'loyalty' || loyaltyVisited) && <section hidden={active !== 'loyalty'} aria-labelledby="owner-loyalty">
