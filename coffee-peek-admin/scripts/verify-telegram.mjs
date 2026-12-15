@@ -50,6 +50,7 @@ await page.route('**/*', async route => {
       writes.push([req.method(), api, req.postDataJSON()]);
       return reply(null, conflict ? 409 : 200);
     }
+    if (role === 'Moderator' && url.searchParams.get('pageSize') !== '1') assert.equal(url.searchParams.get('includeShopSlug'), 'true');
     if (api === base) return reply({ items: [request], totalItems: 1, totalPages: 1, pageSize: 8, currentPage: 1 });
     assert.equal(api, base + '/' + id);
     details++;

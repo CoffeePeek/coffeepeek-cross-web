@@ -106,7 +106,7 @@ export const ShopChangeRequestDetailPage: React.FC<DetailProps> = ({ mini }) => 
     let active = true;
     setLoading(true);
     setRequest(null);
-    getShopChangeRequest(id)
+    getShopChangeRequest(id, undefined, publicOnly)
       .then((response) => {
         if (!active) return;
         setRequest(response.data);
@@ -122,7 +122,7 @@ export const ShopChangeRequestDetailPage: React.FC<DetailProps> = ({ mini }) => 
     return () => {
       active = false;
     };
-  }, [id, showToast]);
+  }, [id, showToast, publicOnly]);
 
   const parsedPayload = useMemo(() => parsePayloadText(payload), [payload]);
   const updatePayload = (patch: ShopChangePayloadDto) =>

@@ -28,8 +28,8 @@ function Queue() {
   const page = Math.max(1, Math.min(10000, Math.trunc(Number(params.get('page'))) || 1));
   const query = useQuery({
     ...moderationQueueRefresh,
-    queryKey: ['admin', 'shop-change-requests', 'telegram', page],
-    queryFn: ({ signal }) => getShopChangeRequests({ page, pageSize: 8, status: 'Pending' }, signal).then(r => r.data),
+    queryKey: ['admin', 'shop-change-requests', 'telegram', page, isAdmin],
+    queryFn: ({ signal }) => getShopChangeRequests({ page, pageSize: 8, status: 'Pending', includeShopSlug: !isAdmin || undefined }, signal).then(r => r.data),
   });
   const items = query.data?.items ?? [];
   const { shopNames, userNames } = useEntityLabels(items, !isAdmin);

@@ -73,6 +73,7 @@ export interface ShopChangeRequestPageDto {
 }
 
 export interface ShopChangeRequestQuery {
+  includeShopSlug?: boolean;
   page?: number;
   pageSize?: number;
   status?: ShopChangeStatus;
@@ -85,8 +86,8 @@ export function getShopChangeRequests(query: ShopChangeRequestQuery = {}, signal
   return httpClient.get<ShopChangeRequestPageDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BASE, { params: query, signal, cache: 'no-store' });
 }
 
-export function getShopChangeRequest(id: string, signal?: AbortSignal) {
-  return httpClient.get<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id), { cache: 'no-store', signal });
+export function getShopChangeRequest(id: string, signal?: AbortSignal, includeShopSlug = false) {
+  return httpClient.get<ShopChangeRequestDto>(API_ENDPOINTS.SHOP_CHANGE_REQUESTS.BY_ID(id), { cache: 'no-store', signal, ...(includeShopSlug ? { params: { includeShopSlug } } : {}) });
 }
 
 export function updateShopChangeRequest(
