@@ -251,13 +251,10 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
                 <EditField label="Улица и номер дома" registration={register('address')} />
               </div>
               {catalogsError && <Button variant="secondary" onClick={() => void refetch()}>Повторить загрузку городов</Button>}
-              <details open={errors.latitude || errors.longitude ? true : undefined}>
-                <summary className="w-fit cursor-pointer rounded py-2 text-sm text-text-muted focus-visible:outline-2 focus-visible:outline-focus">Положение на карте</summary>
-                <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                   <EditField label="Широта" registration={register('latitude')} error={errors.latitude?.message} inputMode="decimal" />
                   <EditField label="Долгота" registration={register('longitude')} error={errors.longitude?.message} inputMode="decimal" />
-                </div>
-              </details>
+              </div>
             </Group>
             <Group title="Контакты">
               <div className="grid gap-4 sm:grid-cols-2">
