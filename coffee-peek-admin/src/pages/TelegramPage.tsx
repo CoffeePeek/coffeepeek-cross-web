@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Bean, Camera, ChevronRight, CircleAlert, Coffee, LayoutGrid, LogOut, MessageSquareWarning, Moon, RefreshCw, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bean, Camera, ChevronRight, CircleAlert, Coffee, ExternalLink, LayoutGrid, LogOut, MessageSquareWarning, Moon, RefreshCw, Sun } from 'lucide-react';
 import { getShopChangeRequests } from '../api/shopChangeRequests';
 import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
@@ -35,6 +35,14 @@ function Queue() {
   const { shopNames, userNames } = useEntityLabels(items, !isAdmin);
   return (
     <>
+      {isAdmin && (
+        <a href="https://analcoc.vercel.app/telegram" rel="noreferrer"
+          className="flex min-h-12 items-center gap-3 rounded-xl border border-border-light bg-white px-3 text-sm font-medium hover:border-primary focus-visible:outline-focus dark:border-border-dark dark:bg-surface-dark">
+          <Coffee size={17} className="text-text-muted" aria-hidden="true" />
+          <span className="flex-1">Кофейный радар</span>
+          <ExternalLink size={16} className="text-text-muted" aria-hidden="true" />
+        </a>
+      )}
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-bold">Правки кофеен {query.data && <span className="text-text-muted">{query.data.totalItems}</span>}</h1>
         <Button size="icon" className="size-11" variant="ghost" aria-label="Обновить заявки" disabled={query.isFetching} onClick={() => void query.refetch()}>
