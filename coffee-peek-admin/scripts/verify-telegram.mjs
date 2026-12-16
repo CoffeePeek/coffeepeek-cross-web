@@ -102,6 +102,10 @@ try {
   await price.fill('7,50');
   await confirm('Исправить и одобрить');
   await page.getByText('Другие очереди').waitFor();
+  const radar = page.getByRole('link', { name: 'Кофейный радар', exact: true });
+  assert.equal(await radar.getAttribute('href'), 'https://analcoc.vercel.app/telegram');
+  assert.equal(await radar.getAttribute('rel'), 'noreferrer');
+  assert.equal(await radar.getAttribute('target'), null);
   assert.deepEqual(writes[0], writes[1]);
   assert.equal(await page.getByText('Жалобы на чекины').count(), 1);
   await button('Переключить тему').click();
@@ -130,6 +134,7 @@ try {
   await page.getByText('К заявкам').click();
   await page.getByText('Публичная кофейня').waitFor();
   assert.equal(await page.getByText('Жалобы на чекины').count(), 0);
+  assert.equal(await radar.count(), 0);
   const count = details;
   role = 'Owner';
   await login('/telegram?request=' + id);
