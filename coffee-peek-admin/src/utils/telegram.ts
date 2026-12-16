@@ -48,8 +48,32 @@ export function telegramEntry(search: string, hash: string): string {
 export let telegramSession = false;
 
 export function prepareTelegram() {
-  if (!/^\/telegram\/?$/i.test(window.location.pathname)) return;
-  telegramSession = true;
+  const entry = /^\/telegram\/?$/i.test(window.location.pathname);
+  let stored = false;
+  try {
+    if (entry) window.sessionStorage.setItem('coffeepeek-admin:telegram-ui', '1');
+    stored = window.sessionStorage.getItem('coffeepeek-admin:telegram-ui') === '1';
+  } catch { /* The entry screen still works with storage disabled. */ }
+  telegramSession = entry || stored;
+  if (!telegramSession) return;
+
+  const root = document.documentElement;
+  root.dataset.adminTelegram = '';
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+  const viewport = window.visualViewport;
+  const syncViewport = () => {
+    root.style.setProperty('--admin-telegram-viewport-height', `${Math.round(viewport?.height ?? window.innerHeight)}px`);
+    root.style.setProperty('--admin-telegram-viewport-bottom', `${Math.max(0, Math.round(window.innerHeight - (viewport ? viewport.height + viewport.offsetTop : window.innerHeight)))}px`);
+    const editing = document.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]');
+    root.toggleAttribute('data-admin-keyboard', Boolean(editing && window.innerHeight - (viewport?.height ?? window.innerHeight) > 120));
+  };
+  syncViewport();
+  viewport?.addEventListener('resize', syncViewport);
+  viewport?.addEventListener('scroll', syncViewport);
+  window.addEventListener('resize', syncViewport);
+  document.addEventListener('focusin', syncViewport);
+  document.addEventListener('focusout', () => window.requestAnimationFrame(syncViewport));
+  if (!entry) return;
   const { search, hash } = window.location;
   window.history.replaceState(null, '', telegramEntry(search, hash));
   const host = window as Window & {

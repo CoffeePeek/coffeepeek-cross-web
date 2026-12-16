@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Bean, Camera, ChevronRight, CircleAlert, Coffee, ExternalLink, LayoutGrid, LogOut, MessageSquareWarning, Moon, RefreshCw, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bean, Camera, ChevronRight, CircleAlert, Coffee, ExternalLink, MessageSquareWarning, RefreshCw } from 'lucide-react';
 import { getShopChangeRequests } from '../api/shopChangeRequests';
-import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -35,16 +34,8 @@ function Queue() {
   const { shopNames, userNames } = useEntityLabels(items, !isAdmin);
   return (
     <>
-      {isAdmin && (
-        <a href="https://analcoc.vercel.app/telegram" rel="noreferrer"
-          className="flex min-h-12 items-center gap-3 rounded-xl border border-border-light bg-white px-3 text-sm font-medium hover:border-primary focus-visible:outline-focus dark:border-border-dark dark:bg-surface-dark">
-          <Coffee size={17} className="text-text-muted" aria-hidden="true" />
-          <span className="flex-1">Кофейный радар</span>
-          <ExternalLink size={16} className="text-text-muted" aria-hidden="true" />
-        </a>
-      )}
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">Правки кофеен {query.data && <span className="text-text-muted">{query.data.totalItems}</span>}</h1>
+        <h2 className="text-xl font-bold">Правки кофеен {query.data && <span className="text-text-muted">{query.data.totalItems}</span>}</h2>
         <Button size="icon" className="size-11" variant="ghost" aria-label="Обновить заявки" disabled={query.isFetching} onClick={() => void query.refetch()}>
           <RefreshCw className={query.isFetching ? 'size-4 animate-spin' : 'size-4'} />
         </Button>
@@ -55,7 +46,7 @@ function Queue() {
         {query.data && !items.length && <p className="p-4 text-sm text-text-muted">{page > 1 ? 'На этой странице больше нет заявок.' : 'Все правки проверены'}</p>}
         {items.map(item => (
           <Link key={item.id} to={'/telegram?request=' + encodeURIComponent(item.id) + '&page=' + page}
-            className="flex items-center gap-2 p-4 hover:bg-primary/10 focus-visible:outline-focus">
+            className="flex items-center gap-2 p-3 hover:bg-primary/10 focus-visible:outline-focus">
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-amber-900 dark:text-amber-300">{sectionLabels[item.section]}</span>
@@ -74,15 +65,22 @@ function Queue() {
         <Button variant="secondary" disabled={page >= (query.data?.totalPages ?? 0)} aria-label="Следующая страница" onClick={() => setParams({ page: String(page + 1) })}><ArrowRight size={16} /></Button>
       </div>}
       <h2 className="pt-3 font-semibold">Другие очереди</h2>
-      <nav className="grid gap-2 sm:grid-cols-2" aria-label="Другие очереди">
+      <nav className="grid grid-cols-2 gap-2" aria-label="Другие очереди">
         {queues.filter(q => !q.adminOnly || isAdmin).map(({ path, label, icon: Icon }) => (
-          <Link key={path} to={path} className="flex min-h-12 items-center gap-3 rounded-xl border border-border-light bg-white px-3 text-sm font-medium hover:border-primary dark:border-border-dark dark:bg-surface-dark">
-            <Icon size={17} className="text-text-muted" /> <span className="flex-1">{label}</span>
+          <Link key={path} to={path} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-border-light bg-white px-2 py-2 text-sm font-medium leading-tight hover:border-primary dark:border-border-dark dark:bg-surface-dark">
+            <Icon size={17} className="shrink-0 text-text-muted" aria-hidden="true" /> <span className="flex-1">{label}</span>
             {badges[path] > 0 && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs">{badges[path]}</span>}
-            <ChevronRight size={16} />
           </Link>
         ))}
       </nav>
+      {isAdmin && (
+        <a href="https://analcoc.vercel.app/telegram" rel="noreferrer"
+          className="flex min-h-12 items-center gap-3 rounded-xl border border-border-light bg-white px-3 text-sm font-medium hover:border-primary focus-visible:outline-focus dark:border-border-dark dark:bg-surface-dark">
+          <Coffee size={17} className="text-text-muted" aria-hidden="true" />
+          <span className="flex-1">Кофейный радар</span>
+          <ExternalLink size={16} className="text-text-muted" aria-hidden="true" />
+        </a>
+      )}
     </>
   );
 }
@@ -90,24 +88,18 @@ function Queue() {
 export default function TelegramPage() {
   const { search } = useLocation();
   const target = telegramDestination(search);
-  const { isDark, toggleTheme } = useTheme();
   const [revision, setRevision] = useState(0);
-  useEffect(() => { window.scrollTo(0, 0); }, [search, revision]);
+  useEffect(() => { document.querySelector('main')?.scrollTo(0, 0); }, [search, revision]);
   if (target.redirect) return <Navigate to={target.redirect} replace />;
   const page = Number(new URLSearchParams(search).get('page'));
   const back = page > 1 && Number.isSafeInteger(page) ? '/telegram?page=' + page : '/telegram';
   return (
-    <main className="mx-auto min-h-[100dvh] max-w-2xl space-y-3 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] [overflow-wrap:anywhere]">
-      <header className="flex items-center gap-1 border-b border-border-light pb-2 dark:border-border-dark">
-        {target.request || target.invalid ?
-          <Link className="mr-auto flex min-h-11 items-center gap-1 text-sm font-semibold" to={back} replace><ArrowLeft size={16} /> К заявкам</Link> :
-          <strong className="mr-auto text-base">CoffeePeek</strong>}
-        <Button asChild size="icon" variant="ghost" className="size-11"><Link to="/dashboard" aria-label="Открыть админку"><LayoutGrid size={18} /></Link></Button>
-        <Button size="icon" variant="ghost" className="size-11" onClick={toggleTheme} aria-label="Переключить тему">{isDark ? <Sun size={18} /> : <Moon size={18} />}</Button>
-        <Button size="icon" variant="ghost" className="size-11" asChild><Link to="/logout" aria-label="Выйти"><LogOut size={18} /></Link></Button>
-      </header>
+    <section className="mx-auto max-w-2xl space-y-3 [overflow-wrap:anywhere]">
+      {(target.request || target.invalid) && (
+        <Link className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold" to={back} replace><ArrowLeft size={16} /> К заявкам</Link>
+      )}
       {target.invalid ? <Card className="p-4" role="alert">Ссылка на заявку некорректна.</Card> :
         target.request ? <ShopChangeRequestDetailPage key={target.request + ':' + revision} mini={{ id: target.request, back, reload: () => setRevision(n => n + 1) }} /> : <Queue />}
-    </main>
+    </section>
   );
 }

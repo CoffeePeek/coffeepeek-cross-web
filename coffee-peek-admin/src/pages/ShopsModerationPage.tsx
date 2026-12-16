@@ -150,9 +150,9 @@ export const ShopsModerationPage: React.FC = () => {
       cell: ({ row }) => <><Link to={`/shops/${row.original.id}`} className="font-body font-medium text-text-main transition-colors hover:text-primary dark:text-white">{row.original.name}</Link><p className="mt-1 font-body text-xs text-text-muted dark:text-stone-400">{row.original.photos?.length ? `${row.original.photos.length} фото` : 'Без фото'}</p></>,
       meta: { className: 'max-w-[200px]' },
     },
-    { id: 'address', header: () => <SortButton label="Адрес" column="address" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.address}</span>, meta: { className: 'max-w-[220px]' } },
+    { id: 'address', header: () => <SortButton label="Адрес" column="address" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.address}</span>, meta: { mobileLabel: 'Адрес', className: 'max-w-[220px]' } },
     { id: 'coffeeWave', header: 'Волна', cell: ({ row }) => <span className="whitespace-nowrap">{coffeeWaveLabel(row.original.coffeeWave)}</span> },
-    { id: 'description', header: () => <SortButton label="Описание" column="description" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.description || '—'}</span>, meta: { className: 'max-w-[260px]' } },
+    { id: 'description', header: () => <SortButton label="Описание" column="description" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.description || '—'}</span>, meta: { mobileLabel: 'Описание', className: 'max-w-[260px]' } },
     { id: 'completeness', header: () => <SortButton label="Заполненность" column="dataCompletenessScore" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant="info">{row.original.dataCompletenessScore}%</Badge> },
     { id: 'status', header: () => <SortButton label="Статус" column="status" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant={statusToBadgeVariant(row.original.status)}>{statusLabels[row.original.status]}</Badge> },
     { id: 'createdAtUtc', header: () => <SortButton label="Создана" column="createdAtUtc" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => row.original.createdAtUtc ? new Date(row.original.createdAtUtc).toLocaleDateString('ru') : '—' },
@@ -241,7 +241,7 @@ export const ShopsModerationPage: React.FC = () => {
       </section>
       {isError && <LoadError message={getErrorMessage(error, data ? 'Не удалось обновить заявки. Показаны последние загруженные данные.' : 'Не удалось загрузить заявки на кофейни.')} onRetry={() => void refetch()} retrying={isFetching} />}
       {(!isError || data) && <Card>
-        <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />
+        <DataTable telegramCards columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Кофейни не найдены" getRowId={(shop) => shop.id} />
       </Card>}
       {data && <Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} />}
 

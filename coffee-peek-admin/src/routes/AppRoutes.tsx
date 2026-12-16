@@ -71,11 +71,6 @@ const LogoutRoute = () => {
 export const AppRoutes: React.FC = () => (
   <ErrorBoundary>
     <Routes>
-    <Route path="/telegram" element={
-      <ProtectedRoute requireModerator>
-        <Suspense fallback={<Loader />}><TelegramPage /></Suspense>
-      </ProtectedRoute>
-    } />
     <Route path="/logout" element={<LogoutRoute />} />
     <Route
       path="/login"
@@ -96,6 +91,7 @@ export const AppRoutes: React.FC = () => (
         <Route path="/ownership-claims" element={<ProtectedRoute requireAdmin><OwnershipClaimsPage /></ProtectedRoute>} />
         <Route path="/ownership-claims/:id" element={<ProtectedRoute requireAdmin><OwnershipClaimDetailPage /></ProtectedRoute>} />
         <Route path="/ownership-changes" element={<ProtectedRoute requireAdmin><OwnershipChangesPage /></ProtectedRoute>} />
+        <Route path="/telegram" element={<ProtectedRoute requireModerator><TelegramPage /></ProtectedRoute>} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/notifications" element={<ProtectedRoute requireAdmin><NotificationsPage /></ProtectedRoute>} />
         <Route path="/logs" element={<ProtectedRoute requireAdmin><OperationalLogsPage /></ProtectedRoute>} />

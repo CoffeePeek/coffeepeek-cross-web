@@ -100,7 +100,7 @@ export const RoastersModerationPage: React.FC = () => {
         </div>
       </div>
 
-      <Card><DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Обжарщики не найдены" getRowId={(roaster) => roaster.id} /></Card>
+      <Card><DataTable telegramCards columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Обжарщики не найдены" getRowId={(roaster) => roaster.id} /></Card>
       {data && <Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} />}
 
       <ConfirmDialog

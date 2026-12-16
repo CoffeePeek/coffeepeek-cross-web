@@ -199,7 +199,7 @@ export const ShopChangeRequestsPage: React.FC = () => {
 
       {isError && <LoadError message={data ? 'Не удалось обновить правки кофеен. Показаны последние загруженные данные.' : 'Не удалось загрузить правки кофеен.'} onRetry={() => void refetch()} retrying={isFetching} />}
       {(!isError || data) && <Card>
-        <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Заявок не найдено" getRowId={(request) => request.id} />
+        <DataTable telegramCards columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Заявок не найдено" getRowId={(request) => request.id} />
       </Card>}
 
       {data && <Pagination
