@@ -93,6 +93,19 @@ try {
   assert(await button('Исправить и одобрить').isDisabled());
   await price.fill('7,50');
   assert.equal(await page.getByLabel('Цена: Эспрессо').count(), 0);
+  await price.focus();
+  assert(await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    Object.defineProperty(viewport, 'height', { configurable: true, value: window.innerHeight - 250 });
+    viewport.dispatchEvent(new Event('resize'));
+    return document.documentElement.hasAttribute('data-admin-keyboard');
+  }));
+  assert(!(await page.getByRole('navigation', { name: 'Быстрые разделы' }).isVisible()));
+  await page.evaluate(() => {
+    Reflect.deleteProperty(window.visualViewport, 'height');
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  assert(await page.getByRole('navigation', { name: 'Быстрые разделы' }).isVisible());
   await screenshot('menu-dark');
   await confirm('Исправить и одобрить');
   await button('Обновить заявку').waitFor();
@@ -107,7 +120,7 @@ try {
   assert.equal(await radar.getAttribute('rel'), 'noreferrer');
   assert.equal(await radar.getAttribute('target'), null);
   assert.deepEqual(writes[0], writes[1]);
-  assert.equal(await page.getByText('Жалобы на чекины').count(), 1);
+  assert.equal(await page.getByRole('navigation', { name: 'Другие очереди' }).getByRole('link', { name: 'Жалобы на чекины' }).count(), 1);
   await button('Переключить тему').click();
   await page.setViewportSize({ width: 320, height: 700 });
   await page.getByText('Кофейня у парка').waitFor();
@@ -133,9 +146,19 @@ try {
   await page.waitForURL('**/check-ins');
   await page.reload();
   await login('/check-ins');
-  assert(await quickNav.isVisible(), 'Mini App layout should survive reload and login');
+  await quickNav.waitFor();
   await quickNav.getByRole('button', { name: 'Ещё' }).click();
   const menu = page.getByRole('dialog', { name: 'Меню админки' });
+  await menu.getByRole('link', { name: 'Правки кофеен' }).click();
+  await page.waitForURL('**/shop-change-requests');
+  const row = page.locator('[data-telegram-card]').first();
+  await row.waitFor();
+  assert.equal(await row.evaluate(node => getComputedStyle(node).display), 'grid');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await row.evaluate(node => getComputedStyle(node).display), 'table-row');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await quickNav.waitFor();
+  await quickNav.getByRole('button', { name: 'Ещё' }).click();
   await menu.getByRole('link', { name: 'Обзор', exact: true }).click();
   await page.waitForURL('**/dashboard');
   await quickNav.getByRole('link', { name: /^Заявки/ }).click();
@@ -146,7 +169,7 @@ try {
     assert(await quickNav.isVisible());
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  assert.equal(await quickNav.count(), 0);
+  await quickNav.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 360, height: 780 });
   role = 'Moderator';
   await login('/telegram?request=' + id);
@@ -154,7 +177,7 @@ try {
   await page.getByText('Текущая версия недоступна').waitFor();
   await page.getByText('К заявкам').click();
   await page.getByText('Публичная кофейня').waitFor();
-  assert.equal(await page.getByText('Жалобы на чекины').count(), 0);
+  assert.equal(await page.getByRole('navigation', { name: 'Другие очереди' }).getByRole('link', { name: 'Жалобы на чекины' }).count(), 0);
   assert.equal(await radar.count(), 0);
   const count = details;
   role = 'Owner';
