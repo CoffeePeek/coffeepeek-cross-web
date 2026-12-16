@@ -127,6 +127,27 @@ try {
   await confirm('Одобрить и применить');
   await page.getByText('Другие очереди').waitFor();
   assert.deepEqual(writes.slice(3), [['PUT', base + '/' + id + '/status', { status: 'Approved', comment: null }]]);
+  const quickNav = page.getByRole('navigation', { name: 'Быстрые разделы' });
+  assert(await quickNav.isVisible());
+  await quickNav.getByRole('link', { name: 'Чекины', exact: true }).click();
+  await page.waitForURL('**/check-ins');
+  await page.reload();
+  await login('/check-ins');
+  assert(await quickNav.isVisible(), 'Mini App layout should survive reload and login');
+  await quickNav.getByRole('button', { name: 'Ещё' }).click();
+  const menu = page.getByRole('dialog', { name: 'Меню админки' });
+  await menu.getByRole('link', { name: 'Обзор', exact: true }).click();
+  await page.waitForURL('**/dashboard');
+  await quickNav.getByRole('link', { name: /^Заявки/ }).click();
+  await page.waitForURL('**/telegram');
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 780 });
+    await screenshot('queue-' + width);
+    assert(await quickNav.isVisible());
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await quickNav.count(), 0);
+  await page.setViewportSize({ width: 360, height: 780 });
   role = 'Moderator';
   await login('/telegram?request=' + id);
   await page.getByText('Публичная кофейня').waitFor();
