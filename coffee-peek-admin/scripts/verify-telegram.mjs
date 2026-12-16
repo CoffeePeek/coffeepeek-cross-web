@@ -33,7 +33,7 @@ await page.addInitScript(() => {
   localStorage.setItem('admin_theme', 'dark');
   localStorage.setItem('coffeepeek-admin:logged-out', '1');
   window.events = [];
-  window.TelegramWebviewProxy = { postEvent: (type, data) => window.events.push([type, data]) };
+  if (!sessionStorage.getItem('fixture-no-bridge')) window.TelegramWebviewProxy = { postEvent: (type, data) => window.events.push([type, data]) };
 });
 await page.route('**/*', async route => {
   const req = route.request(), url = new URL(req.url());
@@ -171,6 +171,22 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await quickNav.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 360, height: 780 });
+  await login('/dashboard#tgWebAppPlatform=android&tgWebAppVersion=9.0&tgWebAppData=secret-fixture');
+  await quickNav.waitFor();
+  assert.equal(page.url(), origin + '/dashboard');
+  assert.equal(await page.locator('html').getAttribute('data-admin-telegram'), '');
+  assert(!JSON.stringify(await page.evaluate(() => history.state)).includes('secret-fixture'));
+  await page.evaluate(() => {
+    sessionStorage.removeItem('coffeepeek-admin:telegram-ui');
+    sessionStorage.setItem('fixture-no-bridge', '1');
+  });
+  await login('/dashboard');
+  await quickNav.waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-admin-telegram'), null);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await quickNav.waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.evaluate(() => sessionStorage.removeItem('fixture-no-bridge'));
   role = 'Moderator';
   await login('/telegram?request=' + id);
   await page.getByText('Публичная кофейня').waitFor();

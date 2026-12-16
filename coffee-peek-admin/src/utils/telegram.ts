@@ -42,19 +42,49 @@ export function telegramEntry(search: string, hash: string): string {
   return '/telegram';
 }
 
+// A Mini App can start on /, /dashboard or an existing staff route.
+// These values select layout only. They are never used for identity or permissions.
+const launchKeys = ['tgWebAppData', 'tgWebAppPlatform', 'tgWebAppVersion', 'tgWebAppThemeParams',
+  'tgWebAppStartParam', 'tgWebAppBotInline', 'tgWebAppFullscreen', 'tgWebAppShowSettings'];
+
+export function telegramLaunch(pathname: string, search: string, hash: string, nativeBridge: boolean) {
+  if (/^\/telegram\/?$/i.test(pathname)) return telegramEntry(search, hash);
+
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.slice(1));
+  const hasLaunchData = (params: URLSearchParams) =>
+    params.has('tgWebAppData') || (params.has('tgWebAppPlatform') && params.has('tgWebAppVersion'));
+  if (!nativeBridge && !hasLaunchData(query) && !hasLaunchData(fragment)) return null;
+
+  const start = query.get('tgWebAppStartParam') ?? fragment.get('tgWebAppStartParam');
+  if (start) {
+    const target = new URLSearchParams({ tgWebAppStartParam: start }).toString();
+    if (!telegramDestination(target).invalid) return telegramEntry(target, '');
+  }
+  for (const key of launchKeys) query.delete(key);
+  const queryString = query.toString();
+  const cleanHash = launchKeys.some(key => fragment.has(key)) ? '' : hash;
+  return pathname + (queryString ? '?' + queryString : '') + cleanHash;
+}
+
 // Use only the outbound native events. No foreign script on the staff origin,
 // no iframe exception, and no inbound event can trigger an admin operation.
 // https://core.telegram.org/api/web-events
 export let telegramSession = false;
 
 export function prepareTelegram() {
-  const entry = /^\/telegram\/?$/i.test(window.location.pathname);
+  const host = window as Window & {
+    TelegramWebviewProxy?: { postEvent: (type: string, data: string) => void };
+    external: { notify?: (message: string) => void };
+  };
+  const { pathname, search, hash } = window.location;
+  const entry = telegramLaunch(pathname, search, hash, typeof host.TelegramWebviewProxy?.postEvent === 'function');
   let stored = false;
   try {
     if (entry) window.sessionStorage.setItem('coffeepeek-admin:telegram-ui', '1');
     stored = window.sessionStorage.getItem('coffeepeek-admin:telegram-ui') === '1';
   } catch { /* The entry screen still works with storage disabled. */ }
-  telegramSession = entry || stored;
+  telegramSession = entry !== null || stored;
   if (!telegramSession) return;
 
   const root = document.documentElement;
@@ -74,12 +104,7 @@ export function prepareTelegram() {
   document.addEventListener('focusin', syncViewport);
   document.addEventListener('focusout', () => window.requestAnimationFrame(syncViewport));
   if (!entry) return;
-  const { search, hash } = window.location;
-  window.history.replaceState(null, '', telegramEntry(search, hash));
-  const host = window as Window & {
-    TelegramWebviewProxy?: { postEvent: (type: string, data: string) => void };
-    external: { notify?: (message: string) => void };
-  };
+  if (entry !== pathname + search + hash) window.history.replaceState(null, '', entry);
   for (const eventType of ['web_app_ready', 'web_app_expand']) {
     try {
       if (host.TelegramWebviewProxy) host.TelegramWebviewProxy.postEvent(eventType, '{}');

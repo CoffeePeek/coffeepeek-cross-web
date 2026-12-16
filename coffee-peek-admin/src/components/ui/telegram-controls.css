@@ -1,22 +1,22 @@
 .telegram-card-label { display: none; }
 
 @media (max-width: 639px) {
-  html[data-admin-telegram] [data-telegram-cards],
-  html[data-admin-telegram] [data-telegram-cards] :is(thead, tbody) {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards],
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] :is(thead, tbody) {
     display: block;
     width: 100%;
   }
-  html[data-admin-telegram] [data-telegram-cards] thead tr {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] thead tr {
     display: flex;
     flex-wrap: wrap;
     gap: 0.125rem;
   }
-  html[data-admin-telegram] [data-telegram-cards] thead th {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] thead th {
     height: auto;
     min-width: 0;
     padding: 0.125rem 0.5rem;
   }
-  html[data-admin-telegram] [data-telegram-cards] thead th:not([data-telegram-sort]) {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] thead th:not([data-telegram-sort]) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -25,29 +25,29 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  html[data-admin-telegram] [data-telegram-cards] [data-telegram-card] {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] [data-telegram-card] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
     padding: 0.75rem;
   }
-  html[data-admin-telegram] [data-telegram-cards] [data-telegram-card] > td {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] [data-telegram-card] > td {
     min-width: 0;
     max-width: none;
     padding: 0;
     overflow-wrap: anywhere;
   }
-  html[data-admin-telegram] [data-telegram-cards] [data-telegram-card] > td :is(a, button) {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] [data-telegram-card] > td :is(a, button) {
     min-height: 44px;
     max-width: 100%;
     white-space: normal;
     text-align: left;
   }
-  html[data-admin-telegram] [data-telegram-cards] tbody tr:not([data-telegram-card]),
-  html[data-admin-telegram] [data-telegram-cards] tbody tr:not([data-telegram-card]) > td {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] tbody tr:not([data-telegram-card]),
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] tbody tr:not([data-telegram-card]) > td {
     display: block;
   }
-  html[data-admin-telegram] [data-telegram-cards] .telegram-card-label {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-cards] .telegram-card-label {
     display: block;
     margin-bottom: 0.125rem;
     font-size: 0.75rem;
@@ -56,7 +56,7 @@
 }
 
 @media (max-width: 639px) {
-  html[data-admin-telegram] [data-telegram-dialog] {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-dialog] {
     top: auto;
     bottom: 0;
     width: 100%;
@@ -67,10 +67,10 @@
     border-radius: 1rem 1rem 0 0;
     overscroll-behavior: contain;
   }
-  html[data-admin-telegram] [data-telegram-dialog] :is(button, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-dialog] :is(button, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
     min-height: 44px;
   }
-  html[data-admin-telegram] [data-telegram-dialog] :is(input, select, textarea) {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-dialog] :is(input, select, textarea) {
     font-size: 16px;
   }
 }
