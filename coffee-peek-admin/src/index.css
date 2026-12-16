@@ -2,6 +2,7 @@
 @import "react-image-crop/dist/ReactCrop.css";
 @import "./components/editorial/EditorialCropper.css";
 @import "./components/notifications/NotificationPreview.css";
+@import "./components/ui/telegram-controls.css";
 @config "../tailwind.config.js";
 @custom-variant dark (&:where(.dark, .dark *));
 

@@ -1,6 +1,5 @@
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { cn } from '../../lib/utils';
-import './telegram-controls.css';
 import { buttonVariants } from './Button';
 
 export const AlertDialog = AlertDialogPrimitive.Root;
