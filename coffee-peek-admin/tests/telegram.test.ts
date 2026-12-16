@@ -1,4 +1,4 @@
-import { telegramDestination, telegramEntry } from '../src/utils/telegram';
+import { telegramDestination, telegramEntry, telegramLaunch } from '../src/utils/telegram';
 import { priceChanges } from '../src/utils/menuReview';
 
 const id = '11111111-2222-4333-a444-555555555555';
@@ -25,6 +25,21 @@ test.each(['?request=../../users', '?request=' + id + '&shop=' + id, '?request='
   '?queue=//example.test', '?queue=logout', '?tgWebAppStartParam=approve_' + id, '?request=' + id + '%2Fstatus',
 ])('ignores malformed or ambiguous target %s', query => {
   expect(telegramDestination(query)).toEqual({ invalid: true });
+});
+
+test('recognizes the Android bridge on the original bot dashboard URL', () => {
+  expect(telegramLaunch('/dashboard', '', '', true)).toBe('/dashboard');
+  expect(telegramLaunch('/', '', '', true)).toBe('/');
+  expect(telegramLaunch('/dashboard', '', '', false)).toBeNull();
+});
+
+test('scrubs Telegram launch data on direct staff routes and preserves filters', () => {
+  expect(telegramLaunch('/catalogs', '?kind=roasters&tgWebAppData=opaque', '#tgWebAppPlatform=android&tgWebAppVersion=9.0', false))
+    .toBe('/catalogs?kind=roasters');
+  expect(telegramLaunch('/dashboard', '', '#tgWebAppData=opaque&tgWebAppStartParam=change_' + id, false))
+    .toBe('/telegram?request=' + id);
+  expect(telegramLaunch('/dashboard', '?view=stats', '#totals', true)).toBe('/dashboard?view=stats#totals');
+  expect(telegramLaunch('/dashboard', '?tgWebAppStartParam=approve_' + id, '', true)).toBe('/dashboard');
 });
 
 const menu = {
