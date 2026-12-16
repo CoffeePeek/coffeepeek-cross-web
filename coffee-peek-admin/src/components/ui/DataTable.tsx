@@ -1,11 +1,13 @@
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef, type RowData } from '@tanstack/react-table';
 import { Fragment, type ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
+import './telegram-controls.css';
 
 declare module '@tanstack/react-table' {
   interface ColumnMeta<TData extends RowData, TValue> {
     className?: string;
     headerClassName?: string;
+    mobileLabel?: string;
     // Render changing controls as content to preserve their DOM nodes and focus.
     headerContent?: ReactNode;
     renderCell?: (row: TData) => ReactNode;
@@ -19,6 +21,7 @@ interface DataTableProps<TData> {
   loading?: boolean;
   loadingRows?: number;
   tableClassName?: string;
+  telegramCards?: boolean;
   getRowId?: (row: TData, index: number) => string;
   getRowClassName?: (row: TData) => string | undefined;
   expandedRowId?: string | null;
@@ -32,6 +35,7 @@ export function DataTable<TData>({
   loading = false,
   loadingRows = 8,
   tableClassName,
+  telegramCards = false,
   getRowId,
   getRowClassName,
   expandedRowId,
@@ -41,19 +45,19 @@ export function DataTable<TData>({
   const columnCount = table.getAllLeafColumns().length;
 
   return (
-    <Table className={tableClassName}>
-      <TableHeader>
+    <Table className={tableClassName} data-telegram-cards={telegramCards ? '' : undefined} role="table">
+      <TableHeader role="rowgroup">
         {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id} className="hover:bg-transparent">
+          <TableRow key={group.id} role="row" className="hover:bg-transparent">
             {group.headers.map((header) => (
-              <TableHead key={header.id} className={header.column.columnDef.meta?.headerClassName}>
+              <TableHead key={header.id} role="columnheader" data-telegram-sort={typeof header.column.columnDef.header === 'function' || header.column.columnDef.meta?.headerContent != null ? '' : undefined} className={header.column.columnDef.meta?.headerClassName}>
                 {header.isPlaceholder ? null : header.column.columnDef.meta?.headerContent ?? flexRender(header.column.columnDef.header, header.getContext())}
               </TableHead>
             ))}
           </TableRow>
         ))}
       </TableHeader>
-      <TableBody>
+      <TableBody role="rowgroup">
         {loading ? Array.from({ length: loadingRows }, (_, index) => (
           <TableRow key={index}>
             <TableCell colSpan={columnCount} className="px-5 py-2">
@@ -62,9 +66,12 @@ export function DataTable<TData>({
           </TableRow>
         )) : table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
           <Fragment key={row.id}>
-            <TableRow className={getRowClassName?.(row.original)}>
+            <TableRow role="row" data-telegram-card="" className={getRowClassName?.(row.original)}>
               {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
+                <TableCell key={cell.id} role="cell" className={cell.column.columnDef.meta?.className}>
+                  {telegramCards && (cell.column.columnDef.meta?.mobileLabel ?? (typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : '')) && (
+                    <span className="telegram-card-label" aria-hidden="true">{cell.column.columnDef.meta?.mobileLabel ?? cell.column.columnDef.header as string}</span>
+                  )}
                   {cell.column.columnDef.meta?.renderCell
                     ? cell.column.columnDef.meta.renderCell(row.original)
                     : flexRender(cell.column.columnDef.cell, cell.getContext())}
