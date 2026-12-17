@@ -205,6 +205,31 @@ test('editorial pick detail SSR resolves API-relative cover image, curator note,
   });
 });
 
+test('editorial pick SSR renders every ordered shop link and hydrates the complete collection', async () => {
+  const items = Array.from({ length: 26 }, (_, index) => {
+    const slug = `branch-${index + 1}`;
+    return { shopId: slug, address: { slug, canonicalPath: `/coffee-shops/${slug}` }, name: 'Одна сеть' };
+  });
+  await withMock(url => {
+    const limit = Number(url.searchParams.get('limit') ?? 20);
+    assert.equal(url.pathname, '/api/v1/editorial-collections/many');
+    assert.equal(limit, 50);
+    return Response.json({ isSuccess: true, data: {
+      slug: 'many', canonicalPath: '/picks/many', title: 'Подборка',
+      visibleShopCount: items.length, items: items.slice(0, limit), nextCursor: limit < items.length ? 'more' : null,
+    } });
+  }, async calls => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=pick&slug=many'));
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.deepEqual([...html.matchAll(/href="(\/coffee-shops\/branch-\d+)"/g)].map(match => match[1]),
+      items.map(item => item.address.canonicalPath));
+    const ssr = JSON.parse(html.match(/<script[^>]+id="coffeepeek-ssr-data"[^>]*>(.*?)<\/script>/s)[1]);
+    assert.deepEqual(ssr.data.items, items);
+    assert.equal(calls.length, 1);
+  });
+});
+
 test('search is noindex, and roasters, roaster detail and map preserve their SSR metadata and CSP', async () => {
   await withMock(url => {
     if (url.pathname === '/api/v1/coffee-shops/search') return Response.json({ isSuccess: true, data: { items: [shop], totalPages: 1, totalItems: 1 } });

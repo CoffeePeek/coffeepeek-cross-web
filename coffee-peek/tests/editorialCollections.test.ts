@@ -78,26 +78,31 @@ test('getAllEditorialCollections queries global and per-city endpoints anonymous
   expect(getMock.mock.calls[0][1]).toMatchObject({ requiresAuth: false });
 });
 
-test('getEditorialCollectionBySlug follows pagination cursors safely', async () => {
-  getMock
-    .mockResolvedValueOnce({
-      isSuccess: true,
-      data: {
-        id: '1', slug: 'minsk-1', canonicalPath: '/picks/minsk-1', title: 'Подборка', scope: 'City', sortOrder: 1, visibleShopCount: 2,
-        items: [{ shopId: 's1', address: { slug: 's1', canonicalPath: '/coffee-shops/s1', revision: 1, isAlias: false }, name: 'Кофейня 1' }],
-        nextCursor: 'c2',
-      },
-    })
-    .mockResolvedValueOnce({
-      isSuccess: true,
-      data: {
-        id: '1', slug: 'minsk-1', canonicalPath: '/picks/minsk-1', title: 'Подборка', scope: 'City', sortOrder: 1, visibleShopCount: 2,
-        items: [{ shopId: 's2', address: { slug: 's2', canonicalPath: '/coffee-shops/s2', revision: 1, isAlias: false }, name: 'Кофейня 2' }],
-        nextCursor: null,
-      },
-    });
-  const detail = await getEditorialCollectionBySlug('minsk-1');
-  expect(detail.items.map(item => item.name)).toEqual(['Кофейня 1', 'Кофейня 2']);
+test('getEditorialCollectionBySlug requests the full 50-shop limit and preserves branches with the same name', async () => {
+  const items = Array.from({ length: 50 }, (_, index) => {
+    const slug = `shop-${index + 1}`;
+    return {
+      shopId: slug,
+      address: { slug, canonicalPath: `/coffee-shops/${slug}`, revision: 1, isAlias: false },
+      name: 'Филиал одной сети',
+    };
+  });
+  getMock.mockImplementationOnce(async (_path, { params }) => ({
+    data: {
+      id: '1', slug: 'minsk-1', canonicalPath: '/picks/minsk-1', title: 'Подборка',
+      scope: 'City', sortOrder: 1, visibleShopCount: items.length,
+      items: items.slice(0, params?.limit ?? 20),
+      nextCursor: params?.limit === 50 ? null : 'more',
+    },
+  }));
+  const signal = new AbortController().signal;
+  const detail = await getEditorialCollectionBySlug('minsk-1', signal);
+  expect(getMock).toHaveBeenCalledTimes(1);
+  expect(getMock).toHaveBeenCalledWith('/api/v1/editorial-collections/minsk-1', {
+    params: { limit: 50 }, requiresAuth: false, signal,
+  });
+  expect(detail.items).toEqual(items);
+  expect(detail.nextCursor).toBeNull();
 });
 
 test('PicksPage renders editorial collection cards and city filter pills without auth controls', () => {

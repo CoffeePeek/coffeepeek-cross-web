@@ -6,6 +6,8 @@ import business from '../src/content/business.json' with { type: 'json' };
 
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
+// The Shops service caps editorial collections and the detail page size at 50.
+const EDITORIAL_COLLECTION_ITEM_LIMIT = 50;
 const DEFAULT_IMAGE = `${SITE_URL}/favicon/android-chrome-512x512.png`;
 const SOCIAL_COVER = `${SITE_URL}/images/social/coffeepeek-share-v1.jpg`;
 const SOCIAL_COVER_ALT = 'CoffeePeek. Карта кофеен Беларуси и экран приложения с картой.';
@@ -636,7 +638,9 @@ export async function renderPublicPage(request) {
     const slug = url.searchParams.get('slug') || '';
     const path = url.searchParams.get('path') || `/picks/${encodeURIComponent(slug)}`;
     const validSlug = /^[^/?#\\\s]+$/.test(slug);
-    const result = validSlug ? await fetchJson(`/api/v1/editorial-collections/${encodeURIComponent(slug)}`) : { ok: false, status: 404 };
+    const result = validSlug
+      ? await fetchJson(`/api/v1/editorial-collections/${encodeURIComponent(slug)}?limit=${EDITORIAL_COLLECTION_ITEM_LIMIT}`)
+      : { ok: false, status: 404 };
     const data = result.body?.data;
     if (!result.ok || !data || !Array.isArray(data.items)) {
       const status = result.ok ? 503 : result.status;
