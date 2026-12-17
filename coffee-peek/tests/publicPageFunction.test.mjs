@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import handler, { HOME_TITLE, renderBusinessPage, renderHomePage, renderPublicPage, renderStaticSeoPage } from '../api/public-page.mjs';
 import business from '../src/content/business.json' with { type: 'json' };
 import vercelConfig from '../vercel.json' with { type: 'json' };
@@ -27,6 +28,17 @@ async function withMock(body, run, status = 200) {
   };
   try { await run(calls); } finally { globalThis.fetch = original; }
 }
+
+test('home ships a full-width link preview using the checked-in JPEG', () => {
+  const html = renderHomePage(shell);
+  assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
+  assert.match(html, /property="og:image:type" content="image\/jpeg"/);
+  assert.match(html, /property="og:image:width" content="1200"/);
+  assert.match(html, /property="og:image:height" content="630"/);
+  assert.match(html, /name="twitter:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
+  const asset = readFileSync(new URL('../public/images/social/coffeepeek-share-v1.jpg', import.meta.url));
+  assert.equal(asset.readUInt16BE(0), 0xffd8);
+});
 
 test('home is an indexable informational landing with discovery links, geo-focused title, and FAQPage schema', () => {
   const html = renderHomePage(shell);
@@ -342,8 +354,8 @@ test('a photo without a usable URL does not hide a later valid photo', async () 
 test('shops without photos get an absolute public fallback image and no invented rating', async () => {
   await withMock({ isSuccess: true, data: { ...shop, description: '', photos: [], rating: 0, checkInCount: 0 } }, async () => {
     const { html } = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
-    assert.match(html, /property="og:image" content="https:\/\/coffeepeek.by\/favicon\/android-chrome-512x512.png"/);
-    assert.match(html, /property="og:image:width" content="512"/);
+    assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
+    assert.match(html, /property="og:image:width" content="1200"/);
     assert.doesNotMatch(html, /Оценка посетителей|AggregateRating/);
   });
 });
@@ -533,7 +545,7 @@ test('home check-in without text or photos describes the brew and uses the fallb
     assert.equal(status, 200);
     assert.match(html, /<title>Кофе дома — Андрэй — CoffeePeek<\/title>/);
     assert.match(html, /property="og:description" content="Кофе дома — Андрэй. Зерно: Перу Valle Sagrado. Напиток: капучино х2. Оценка: 5 из 5."/);
-    assert.match(html, /property="og:image" content="https:\/\/coffeepeek.by\/favicon\/android-chrome-512x512.png"/);
+    assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
     assert.doesNotMatch(html, /coffee-shops/);
   });
 });
@@ -604,7 +616,7 @@ test('check-in unsafe image schemes fall back to default image and 200 responses
     const html = await response.text();
     assert.doesNotMatch(html, /javascript:/i);
     assert.doesNotMatch(html, /data:text\/html/i);
-    assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/favicon\/android-chrome-512x512\.png"/);
+    assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
   });
 });
 

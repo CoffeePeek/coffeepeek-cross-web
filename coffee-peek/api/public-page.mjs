@@ -7,6 +7,8 @@ import business from '../src/content/business.json' with { type: 'json' };
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
 const DEFAULT_IMAGE = `${SITE_URL}/favicon/android-chrome-512x512.png`;
+const SOCIAL_COVER = `${SITE_URL}/images/social/coffeepeek-share-v1.jpg`;
+const SOCIAL_COVER_ALT = 'CoffeePeek. Карта кофеен Беларуси и экран приложения с картой.';
 export const HOME_TITLE = 'CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы';
 export const HOME_DESCRIPTION = 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, меню с ценами, фотографии, часы работы и впечатления.';
 const HOME_QUESTIONS = [
@@ -140,6 +142,9 @@ function injectSsrPayload(html, payload) {
 }
 
 function replaceMeta(html, { title, description, canonical, type = 'website', image = DEFAULT_IMAGE, imageWidth, imageHeight, structuredData, noindex = false }) {
+  const useSocialCover = image === DEFAULT_IMAGE;
+  const socialImage = useSocialCover ? SOCIAL_COVER : image;
+  const imageAlt = useSocialCover ? SOCIAL_COVER_ALT : title;
   const tags = [
     `<meta name="robots" content="${noindex ? 'noindex' : 'index'}, follow">`,
     `<meta name="description" content="${escapeHtml(description)}">`,
@@ -150,12 +155,12 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
     `<meta property="og:type" content="${type}">`,
     `<meta property="og:site_name" content="CoffeePeek">`,
     '<meta property="og:locale" content="ru_BY">',
-    `<meta property="og:image" content="${escapeHtml(image)}">`,
-    `<meta property="og:image:alt" content="${escapeHtml(title)}">`,
-    ...(image === DEFAULT_IMAGE ? [
-      '<meta property="og:image:type" content="image/png">',
-      '<meta property="og:image:width" content="512">',
-      '<meta property="og:image:height" content="512">',
+    `<meta property="og:image" content="${escapeHtml(socialImage)}">`,
+    `<meta property="og:image:alt" content="${escapeHtml(imageAlt)}">`,
+    ...(useSocialCover ? [
+      '<meta property="og:image:type" content="image/jpeg">',
+      '<meta property="og:image:width" content="1200">',
+      '<meta property="og:image:height" content="630">',
     ] : imageWidth && imageHeight ? [
       `<meta property="og:image:width" content="${escapeHtml(imageWidth)}">`,
       `<meta property="og:image:height" content="${escapeHtml(imageHeight)}">`,
@@ -163,8 +168,8 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${escapeHtml(title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(description)}">`,
-    `<meta name="twitter:image" content="${escapeHtml(image)}">`,
-    `<meta name="twitter:image:alt" content="${escapeHtml(title)}">`,
+    `<meta name="twitter:image" content="${escapeHtml(socialImage)}">`,
+    `<meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}">`,
     structuredData ? jsonLd(structuredData) : '',
   ].filter(Boolean).join('\n    ');
 
