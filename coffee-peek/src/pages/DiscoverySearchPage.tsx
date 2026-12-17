@@ -14,6 +14,8 @@ import { useTheme } from '../contexts/ThemeContext';
 import { brand, getThemeColors, shadow } from '../design-system';
 import { useLoadMoreOnScroll } from '../hooks/useLoadMoreOnScroll';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { captureAnalyticsEvent } from '../lib/analytics';
+import { coffeeWaveFilterEvent } from '../utils/discoveryAnalytics';
 import { consumeSsrPageData } from '../lib/ssrHydration';
 import { filterRoasters, normalizeQuery, shopFiltersSchema, type ShopFilters } from '../utils/catalogSearch';
 import { COFFEE_WAVES, getCoffeeWaveLabel, getCoffeeWaveRoman } from '../utils/coffeeWave';
@@ -287,6 +289,8 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
 
   const updateShops = (nextQ: string, nextFilters: ShopFilters) => {
     const next = writeShopSearchParams(nextQ, nextFilters);
+    const event = coffeeWaveFilterEvent(shopFilters, nextFilters);
+    if (event) captureAnalyticsEvent('filters_applied', event);
     if (isCatalog) navigate({ pathname: '/search', search: next.toString() });
     else setSearchParams(next, { replace: false });
   };
