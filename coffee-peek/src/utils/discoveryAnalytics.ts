@@ -1,4 +1,4 @@
-import type { CatalogKind, SearchState } from './catalogSearch';
+import type { CatalogKind, SearchState, ShopFilters } from './catalogSearch';
 
 export interface CatalogAnalyticsContext {
   source: 'list' | 'map' | 'favorites' | 'related';
@@ -32,7 +32,7 @@ export interface DiscoveryAnalyticsEvents {
 // Keep a closed vocabulary even when filters came from an untrusted URL.
 const filterPaths = [
   'city', 'tags', 'excludeTags', 'roasters', 'isOpen', 'minRating', 'isNew', 'equipments', 'beans', 'brewMethods',
-  'priceRange', 'type', 'visitedOnly', 'favoritesOnly', 'origin', 'radiusKm', 'countries', 'productKind', 'productForm',
+  'priceRange', 'coffeeWave', 'type', 'visitedOnly', 'favoritesOnly', 'origin', 'radiusKm', 'countries', 'productKind', 'productForm',
   'brew', 'caffeine', 'roast', 'acidity', 'processing', 'fermentation', 'taste', 'composition', 'weightGrams', 'currency',
   'minPrice', 'maxPrice', 'availabilityScope', 'availableOnly', 'menu.brew', 'menu.currency', 'menu.minPrice',
   'menu.maxPrice', 'menu.volumeMl', 'budget.currency', 'budget.minDrinkPrice', 'budget.maxDrinkPrice',
@@ -50,6 +50,17 @@ export function analyticsFilterKeys(filters: Record<string, unknown>): string[] 
 export function changedAnalyticsFilterKeys(previous: Record<string, unknown>, next: Record<string, unknown>): string[] {
   return filterPaths.filter(path => JSON.stringify(valueAt(previous, path)) !== JSON.stringify(valueAt(next, path)))
     .map(path => path === 'origin' ? 'nearby' : path).sort();
+}
+
+export function coffeeWaveFilterEvent(previous: ShopFilters, next: ShopFilters): DiscoveryAnalyticsEvents['filters_applied'] | undefined {
+  if (previous.coffeeWave === next.coffeeWave) return;
+  const filterKeys = analyticsFilterKeys(next);
+  return {
+    catalog: 'shops',
+    filter_keys: filterKeys,
+    changed_filter_keys: changedAnalyticsFilterKeys(previous, next),
+    action: filterKeys.length ? 'apply' : 'reset',
+  };
 }
 
 /** This fingerprint stays in component memory. Never send it to an analytics provider. */
