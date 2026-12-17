@@ -145,35 +145,21 @@ export async function getAllEditorialCollections(
   return mergeEditorialCollections(fulfilled);
 }
 
+// The Shops service caps editorial collections and the detail page size at 50.
+const EDITORIAL_COLLECTION_ITEM_LIMIT = 50;
+
 export async function getEditorialCollectionBySlug(
   slug: string,
   signal?: AbortSignal,
 ): Promise<PublicEditorialDetail> {
-  const items: PublicEditorialShop[] = [];
-  let firstPage: PublicEditorialDetail | null = null;
-  let cursor: string | undefined;
-  const seenCursors = new Set<string>();
-
-  for (let page = 0; page < 10; page++) {
-    const response = await httpClient.get<PublicEditorialDetail>(API_ENDPOINTS.EDITORIAL_COLLECTIONS.BY_SLUG(slug), {
-      params: cursor ? { cursor } : undefined,
-      requiresAuth: false,
-      signal,
-    });
-    const data = response.data;
-    if (!data || !Array.isArray(data.items)) {
-      throw new Error('Не удалось загрузить подборку');
-    }
-    if (!firstPage) firstPage = data;
-    items.push(...data.items);
-    if (!data.nextCursor || seenCursors.has(data.nextCursor)) break;
-    seenCursors.add(data.nextCursor);
-    cursor = data.nextCursor;
+  const response = await httpClient.get<PublicEditorialDetail>(API_ENDPOINTS.EDITORIAL_COLLECTIONS.BY_SLUG(slug), {
+    params: { limit: EDITORIAL_COLLECTION_ITEM_LIMIT },
+    requiresAuth: false,
+    signal,
+  });
+  const data = response.data;
+  if (!data || !Array.isArray(data.items)) {
+    throw new Error('Не удалось загрузить подборку');
   }
-
-  return {
-    ...firstPage!,
-    items,
-    nextCursor: null,
-  };
+  return data;
 }
