@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { filterRows, parseReport, statuses, verifyPhoto } from '../utils/temporaryCoverReport';
 import type { Report, ReportRow, Status } from '../utils/temporaryCoverReport';
 
