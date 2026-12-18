@@ -7,6 +7,7 @@ import { useUser } from '../contexts/UserContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
+const TemporaryCoverReviewPage = lazyWithRetry(() => import('../pages/TemporaryCoverReviewPage'));
 const TelegramPage = lazyWithRetry(() => import('../pages/TelegramPage'));
 const OwnershipClaimsPage = lazyWithRetry(() => import('../pages/OwnershipClaimsPage').then(m => ({ default: m.OwnershipClaimsPage })));
 const OwnershipClaimDetailPage = lazyWithRetry(() => import('../pages/OwnershipClaimDetailPage').then(m => ({ default: m.OwnershipClaimDetailPage })));
@@ -169,6 +170,7 @@ export const AppRoutes: React.FC = () => (
             </ProtectedRoute>
           }
         />
+        <Route path="/published-shops/temporary-covers" element={<ProtectedRoute requireAdmin><TemporaryCoverReviewPage /></ProtectedRoute>} />
         <Route path="/published-shops/new" element={<ProtectedRoute requireAdmin><CreateShopPage /></ProtectedRoute>} />
         <Route
           path="/published-shops/:id"
