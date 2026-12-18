@@ -147,7 +147,10 @@ export const PublishedShopsPage: React.FC = () => {
             Управление созданными и опубликованными кофейнями
           </p>
         </div>
-        <Button asChild><Link to="/published-shops/new">Добавить кофейню</Link></Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary"><Link to="/published-shops/temporary-covers">Предпросмотр обложек</Link></Button>
+          <Button asChild><Link to="/published-shops/new">Добавить кофейню</Link></Button>
+        </div>
       </div>
 
       <section aria-label="Поиск и фильтры кофеен" className="rounded-xl border border-border-light bg-white shadow-sm dark:border-border-dark dark:bg-surface-dark">
