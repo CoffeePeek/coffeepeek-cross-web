@@ -104,6 +104,10 @@ window.fetch = async (input, init) => {
     shop = { ...shop, ...body, photos: [], schedules: body.schedules ?? [], coffeeFocus: body.type };
     return Response.json({ success: true, isSuccess: true, data: shop }, { status: 201 });
   }
+  if (method === 'GET' && path === `${base}/photo-imports`) return json({items: [{
+    assetId: uuid(601), source: 'yandex_maps', batchId: uuid(602), position: 1,
+    expiresAtUtc: '2027-01-01T00:00:00Z', endedAtUtc: null, endReason: null, displayEligible: false,
+  }]});
   if (path === base) {
     if (method === 'GET') return params.has('shopError') ? fail('Тестовая ошибка загрузки.') : json(shop);
     if (method === 'PUT') {
