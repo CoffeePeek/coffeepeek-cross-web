@@ -21,7 +21,7 @@ export default function CheckInPage() {
   const item = unavailable ? undefined : query.data;
   useAttributionReady(query.isSuccess && !!item);
   const title = !item ? 'Публикация' : item.kind === 'Home'
-    ? `Кофе дома — ${item.username || 'Пользователь'}` : `${item.username || 'Пользователь'} в «${item.shopName || 'кофейне'}»`;
+    ? `Кофе дома — ${item.username || 'Пользователь'}` : `${item.username || 'Пользователь'} — чекин в кофейне «${item.shopName || 'Без названия'}»`;
   const description = item
     ? (item.text?.trim() || `${[
       title,

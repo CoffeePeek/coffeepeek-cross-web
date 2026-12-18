@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import handler, { HOME_TITLE, renderBusinessPage, renderHomePage, renderPublicPage, renderStaticSeoPage } from '../api/public-page.mjs';
 import business from '../src/content/business.json' with { type: 'json' };
+import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
 import vercelConfig from '../vercel.json' with { type: 'json' };
 
 const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
@@ -548,7 +549,7 @@ test('shop check-in keeps OpenGraph previews and followable shop links while mar
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
     assert.deepEqual(calls.map(call => call.url), [`https://api.coffeepeek.by/api/v1/check-ins/${checkInId}`]);
     assert.match(head, /name="robots" content="noindex, follow"/);
-    assert.match(head, /<title>Maria в «Memories» — CoffeePeek<\/title>/);
+    assert.match(head, /<title>Maria — чекин в кофейне «Memories» — CoffeePeek<\/title>/);
     assert.match(head, /property="og:description" content="Пробовала тут воронку. Пока мой фаворит"/);
     assert.match(head, /property="og:type" content="article"/);
     assert.match(head, new RegExp(`<link rel="canonical" href="https://coffeepeek.by/check-ins/${checkInId}">`));
@@ -572,6 +573,25 @@ test('home check-in without text or photos describes the brew and uses the fallb
     assert.match(html, /property="og:description" content="Кофе дома — Андрэй. Зерно: Перу Valle Sagrado. Напиток: капучино х2. Оценка: 5 из 5."/);
     assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
     assert.doesNotMatch(html, /coffee-shops/);
+  });
+});
+
+test('a real visit to a cafe named 404 Error is explicit post content, not a missing-page placeholder', async () => {
+  const post = { ...shopCheckIn, username: 'alis', shopName: '404 Error', text: '',
+    visitedAt: '2026-11-29T08:49:10.925659Z', rating: { coffee: 5, service: 4, place: 3 } };
+  await withMock({ isSuccess: true, data: post }, async () => {
+    const response = await handler.fetch(checkInRequest());
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
+    assert.match(html, /<h1[^>]*>alis — чекин в кофейне «404 Error»<\/h1>/);
+    assert.match(html, /<article aria-label="Публичный чекин">/);
+    assert.match(html, /<time datetime="2026-11-29T08:49:10.925659Z">29 ноября 2026 г\.<\/time>/);
+    assert.match(html, /<dt>Напиток<\/dt><dd>V60 \/ воронка<\/dd>/);
+    assert.match(html, /<dt>Кофе<\/dt><dd>5 из 5<\/dd>/);
+    assert.match(html, /<dt>Сервис<\/dt><dd>4 из 5<\/dd>/);
+    assert.match(html, /<dt>Атмосфера<\/dt><dd>3 из 5<\/dd>/);
+    assert.doesNotMatch(html, /Страница не найдена|Публикация недоступна/);
   });
 });
 
@@ -675,4 +695,28 @@ test('a read-only exact bag detail route has a true HTTP result and stays out of
     assert.equal(unavailable.status, 503);
     assert.equal(unavailable.headers.get('Retry-After'), '20');
   });
+});
+
+test('reviewed coffee aliases redirect before serving stale data and agree with client canonical URLs', async () => {
+  for (const [from, to] of Object.entries(canonicalAliases)) {
+    await withMock(url => {
+      assert.equal(url.pathname, `/api/v1${to}`);
+      return Response.json({ isSuccess: true, data: {
+        address: { slug: to.split('/').pop(), canonicalPath: to }, name: 'Текущая карточка кофе',
+      } });
+    }, async calls => {
+      const request = path => new Request(`https://coffeepeek.by/api/public-page?page=coffee&slug=${path.split('/').pop()}`);
+      const redirect = await handler.fetch(request(from));
+      assert.equal(redirect.status, 301);
+      assert.equal(redirect.headers.get('Location'), to);
+      assert.equal(calls.length, 0);
+      assert.equal(await redirect.text(), '');
+      const target = await handler.fetch(request(to));
+      assert.equal(target.status, 200);
+      assert.equal(target.headers.get('X-Robots-Tag'), 'noindex, follow');
+      const html = await target.text();
+      assert.ok(html.includes(`<link rel="canonical" href="https://coffeepeek.by${to}">`));
+      assert.equal(calls.length, 1);
+    });
+  }
 });

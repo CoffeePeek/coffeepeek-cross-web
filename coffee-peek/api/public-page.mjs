@@ -3,6 +3,7 @@ import cityCatalog from '../src/seo/cityCatalog.json' with { type: 'json' };
 import shopCatalog from '../src/seo/shopCatalog.json' with { type: 'json' };
 import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
 import business from '../src/content/business.json' with { type: 'json' };
+import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
 
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
@@ -441,7 +442,7 @@ function excerpt(text, limit = 200) {
 
 export function checkInTitle(checkIn) {
   const author = checkIn.username || 'Пользователь';
-  return checkIn.kind === 'Home' ? `Кофе дома — ${author}` : `${author} в «${checkIn.shopName || 'кофейне'}»`;
+  return checkIn.kind === 'Home' ? `Кофе дома — ${author}` : `${author} — чекин в кофейне «${checkIn.shopName || 'Без названия'}»`;
 }
 
 export function checkInDescription(checkIn, title = checkInTitle(checkIn)) {
@@ -472,12 +473,33 @@ function checkInImage(checkIn) {
   return { image: DEFAULT_IMAGE };
 }
 
+function renderCheckInFacts(checkIn) {
+  const timestamp = [checkIn.visitedAt, checkIn.createdAtUtc]
+    .find(value => typeof value === 'string' && Number.isFinite(Date.parse(value)));
+  const date = timestamp ? new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Minsk',
+  }).format(new Date(timestamp)) : '';
+  const score = value => Number.isFinite(value) && value >= 1 && value <= 5 ? `${value} из 5` : '';
+  const facts = [
+    ['Напиток', checkIn.drinkNameRu || checkIn.customDrinkName],
+    ['Зерно', checkIn.home?.beanName],
+    ['Кофе', score(checkIn.rating?.coffee)],
+    ['Сервис', score(checkIn.rating?.service)],
+    ['Атмосфера', score(checkIn.rating?.place)],
+    ['Вкус', score(checkIn.home?.tasteScore)],
+  ].filter(([, value]) => typeof value === 'string' && value.trim());
+  return `<p>Публичный ${checkIn.kind === 'Home' ? 'домашний чекин' : 'чекин в кофейне'}${date
+    ? ` · <time datetime="${escapeHtml(timestamp)}">${escapeHtml(date)}</time>` : ''}</p>
+    ${facts.length ? `<dl>${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>` : ''}`;
+}
+
 function renderCheckIn(checkIn, title, description, image) {
   const links = [
     entityPath({ address: checkIn.shop }, 'coffee-shops') && `<a href="${escapeHtml(checkIn.shop.canonicalPath)}" style="color:#EAB308">${escapeHtml(checkIn.shopName || 'Кофейня')}</a>`,
     entityPath({ address: checkIn.author }, 'users') ? `<a href="${escapeHtml(checkIn.author.canonicalPath)}" style="color:#EAB308">${escapeHtml(checkIn.username || 'Пользователь')}</a>` : `<span>${escapeHtml(checkIn.username || 'Пользователь')}</span>`,
   ].filter(Boolean);
-  return pageLayout(title, checkIn.text?.trim() || description, `<article>
+  return pageLayout(title, checkIn.text?.trim() || description, `<article aria-label="Публичный чекин">
+      ${renderCheckInFacts(checkIn)}
       ${image !== DEFAULT_IMAGE ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" style="display:block;max-width:100%;max-height:640px;border-radius:16px;margin:0 0 24px">` : ''}
       ${links.length ? `<p>${links.join(' · ')}</p>` : ''}
       <p><a href="/" aria-label="На главную" style="color:#EAB308;font-size:24px">←</a></p>
@@ -819,6 +841,8 @@ export async function renderPublicPage(request) {
   if (page === 'coffee') {
     const slug = url.searchParams.get('slug') || '';
     const path = `/coffees/${encodeURIComponent(slug)}`;
+    const alias = canonicalAliases[path];
+    if (alias) return { html: '', status: 301, location: alias };
     const result = slug && !/[/?#\\\s]/.test(slug)
       ? await fetchJson(`/api/v1/coffees/${encodeURIComponent(slug)}`)
       : { ok: false, status: 404 };
