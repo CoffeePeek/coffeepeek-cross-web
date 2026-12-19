@@ -47,6 +47,23 @@ try {
     await alert.waitFor(); assert.equal(await list.count(),0);
   }
   assert.deepEqual(await page.evaluate(()=>window.__shopEditorFixture.requests.filter(r=>!['GET','HEAD'].includes(r.method) && r.path!=='/api/tokens')),[]);
+  // No staging capability -> no upload controls. Locally healthy preview still works.
+  await loadRows(rows);await input.setInputFiles(files);await list.waitFor();
+  assert.equal(await page.getByRole('button',{name:'Сохранить три фото для закрытой проверки'}).count(),0);
+  await page.goto(origin+'/tests/browser/shop-editor.html?privateReview=1');
+  await page.getByRole('tab',{name:'Фото',exact:true}).click();
+  await page.getByText('Проверить три фото до импорта',{exact:true}).click();
+  await loadRows(rows);await input.setInputFiles([files[2],files[0],files[1]]);
+  const btn=page.getByRole('button',{name:'Сохранить три фото для закрытой проверки'});
+  await btn.waitFor();
+  assert.equal(await page.evaluate(()=>window.__shopEditorFixture.requests.filter(r=>r.path.includes('/private-review/') && r.method==='POST').length),0);
+  await btn.click();
+  const server=page.getByRole('region',{name:'Закрытая проверка на сервере'});
+  await server.getByRole('status').waitFor();
+  assert.match(await server.getByRole('status').innerText(),/считаны из закрытого/);
+  assert.equal(await server.getByText('Яндекс Карты',{exact:true}).count(),3);
+  assert.deepEqual(await server.getByRole('img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];}))),[[96,64],[96,64],[96,64]]);
+  assert.equal(await page.evaluate(()=>window.__shopEditorFixture.requests.filter(r=>r.path.includes('/private-review/') && r.method==='POST').length),1);
   assert.deepEqual(failures,[]);
   console.log('Real Фото tab: three decoded PNGs in manifest order, three badges; duplicate, digest and branch errors atomic; no writes.');
 } finally { await browser.close(); }

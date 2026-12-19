@@ -85,6 +85,7 @@ const json = (data: unknown) => Response.json({ success: true, isSuccess: true, 
 const fail = (message: string) => Response.json({ isSuccess: false, message, data: null }, { status: 503 });
 const emptyPage = { items: [], moderationShops: [], totalCount: 0, totalItems: 0, totalPages: 0, currentPage: 1, pageSize: 1 };
 
+let privateTestBlobs: Blob[] = [];
 window.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
   const path = url.pathname.replace(/^\/backend/, '').toLowerCase();
@@ -95,6 +96,20 @@ window.fetch = async (input, init) => {
   if (output) output.textContent = JSON.stringify(requests);
   if (path.startsWith('/api/admin/stats/')) return fail('Статистика недоступна в тесте редактора.');
   if (path === '/api/tokens') return json({ accessToken: token });
+  const privateBase='/api/photos/private-review/'+shopId+'/test';
+  if (params.has('privateReview') && path.startsWith(privateBase)) {
+    if (method==='GET' && path===privateBase+'/capability') return json({privateReview:true,maxFileBytes:2097152});
+    if (method==='POST' && path===privateBase) {
+      if (!(init?.body instanceof FormData) || new Headers(init.headers).get('X-CoffeePeek-Photo-Review')!=='1') return new Response(null,{status:400});
+      const parts=init.body.getAll('files');
+      if(parts.length!==3 || parts.some(p=>!(p instanceof Blob))) return new Response(null,{status:400});
+      // Fixture selection order is 3,1,2. Real service orders by its previously approved digests.
+      privateTestBlobs=[parts[1],parts[2],parts[0]] as Blob[]; return json({staged:true});
+    }
+    const position=Number(path.slice(privateBase.length+1));const blob=privateTestBlobs[position-1];
+    if(method==='GET' && blob) return new Response(blob,{headers:{'Content-Type':blob.type,'Cache-Control':'private, no-store'}});
+    return new Response(null,{status:404});
+  }
   const base = `/api/admin/shops/${shopId}`;
   if (path === '/api/admin/shops' && method === 'POST') {
     if (fixture.failNextSave) {

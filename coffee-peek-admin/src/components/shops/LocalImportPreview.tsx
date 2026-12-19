@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseReport } from '../../utils/temporaryCoverReport';
 
-type Preview = { position: number; url: string };
+import { PrivateStageTriple } from './PrivateStageTriple';
+
+type Preview = { position: number; url: string; sha256: string };
 const limit = 8 * 1024 * 1024;
 const invalid = (message: string): never => { throw new Error(message); };
 
@@ -26,15 +28,16 @@ async function matchImages(shopId: string, report: File, files: File[], urls: st
     const url = URL.createObjectURL(file); urls.push(url);
     const image = new Image(); image.src = url;
     await image.decode();
-    result.push({position: row.position, url});
+    result.push({position: row.position, url, sha256: hex});
   }
-  return result.sort((a,b) => a.position - b.position);
+  return {rows: result.sort((a,b) => a.position - b.position), batchId:data.batchId};
 }
 
 export function LocalImportPreview({shopId}: {shopId: string}) {
   const [report,setReport] = useState<File | null>(null);
   const [files,setFiles] = useState<File[]>([]);
   const [preview,setPreview] = useState<Preview[]>([]);
+  const [batch,setBatch] = useState('');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -45,7 +48,7 @@ export function LocalImportPreview({shopId}: {shopId: string}) {
     if (report && files.length) {
       setBusy(true);
       void matchImages(shopId,report,files,urls)
-        .then(rows => { if (!disposed) setPreview(rows); })
+        .then(value => { if (!disposed) {setBatch(value.batchId); setPreview(value.rows);} })
         .catch((e: unknown) => { release(); if (!disposed) setError(e instanceof Error && e.name === 'Error' ? e.message : 'Не удалось прочитать отчёт или фотографию.'); })
         .finally(() => { if (disposed) release(); else setBusy(false); });
     }
@@ -54,7 +57,7 @@ export function LocalImportPreview({shopId}: {shopId: string}) {
   const clear = () => { setPreview([]); setError(''); setBusy(false); };
   return <details className="space-y-2 rounded border p-3">
     <summary>Проверить три фото до импорта</summary>
-    <p>Локальный предпросмотр. Файлы не отправляются на сервер и не добавляются в галерею.</p>
+    <p>Локальный предпросмотр. Проверка проходит в браузере. Без отдельного нажатия файлы никуда не отправляются.</p>
     <label className="block">Отчёт проверки JSON<input type="file" accept=".json,application/json" className="block max-w-full" onChange={e => {
       clear(); setFiles([]); if (input.current) input.current.value = ''; setReport(e.target.files?.[0] ?? null);
     }} /></label>
@@ -67,5 +70,6 @@ export function LocalImportPreview({shopId}: {shopId: string}) {
       {preview.map(p => <li key={p.position}><img className="max-w-full rounded" src={p.url} alt={'Кандидат ' + p.position + ' из 3'} />
         <span className="rounded bg-muted px-2 py-1 text-xs">Яндекс Карты</span> · Фото №{p.position}</li>)}
     </ul>}
+    {preview.length === 3 && <PrivateStageTriple shopId={shopId} batch={batch} files={files} expected={preview} />}
   </details>;
 }
