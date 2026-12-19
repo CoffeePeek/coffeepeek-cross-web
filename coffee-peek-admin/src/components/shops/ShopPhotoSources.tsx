@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { httpClient } from '../../api/core/httpClient';
 
+import { LocalImportPreview } from './LocalImportPreview';
+
 interface Receipt {
   assetId: string; source: 'yandex_maps'; batchId: string; position: number;
   expiresAtUtc: string; displayEligible: boolean; endedAtUtc: string | null; endReason: string | null;
@@ -21,6 +23,7 @@ export function ShopPhotoSources({shopId, active, children}: {shopId: string; ac
     <div hidden={filter === 'yandex'}>{children}</div>
     {filter !== 'gallery' && <section aria-label="Импорт из Яндекс Карт" className="space-y-2">
       <h3>Импорт из Яндекс Карт</h3>
+      {active && <LocalImportPreview key={shopId} shopId={shopId} />}
       {query.isError && <p role="alert">Не удалось загрузить сведения об импорте. <button type="button" onClick={() => void query.refetch()}>Повторить</button></p>}
       {query.isPending && <p>Загружаем сведения об импорте…</p>}
       {query.isSuccess && !query.data.length && <p>Для этой кофейни нет импортированных фото.</p>}
