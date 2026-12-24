@@ -37,7 +37,6 @@ export interface MenuPhotoDto {
 }
 
 export interface ShopMenuDto {
-  capturedAtUtc?: string | null;
   updatedAtUtc?: string | null;
   currency: string;
   parseStatus: MenuParseStatus;
@@ -125,7 +124,7 @@ export function formatMenuPrice(price: number, currency = 'BYN'): string {
   })} ${currency}`;
 }
 
-export function formatMenuCapturedAt(iso: string): string {
+export function formatMenuUpdatedAt(iso: string): string {
   return new Date(iso).toLocaleDateString('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -148,11 +147,10 @@ export function mapShopMenu(rawInput: unknown): ShopMenuDto | null {
   const parseStatus = asEnum(pick(raw, 'parseStatus', 'ParseStatus'), PARSE_STATUSES, 'None');
   const items = Array.isArray(itemsRaw) ? itemsRaw.map(mapMenuItem) : [];
   const photos = Array.isArray(photosRaw) ? photosRaw.map(mapMenuPhoto) : [];
-  if (items.length === 0 && photos.length === 0 && parseStatus === 'None' && !pick(raw, 'capturedAtUtc', 'CapturedAtUtc')) {
+  if (items.length === 0 && photos.length === 0 && parseStatus === 'None' && !pick(raw, 'updatedAtUtc', 'UpdatedAtUtc')) {
     return null;
   }
   return {
-    capturedAtUtc: asString(pick(raw, 'capturedAtUtc', 'CapturedAtUtc')) ?? null,
     updatedAtUtc: asString(pick(raw, 'updatedAtUtc', 'UpdatedAtUtc')) ?? null,
     currency: asString(pick(raw, 'currency', 'Currency')) ?? 'BYN',
     parseStatus,

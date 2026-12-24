@@ -62,7 +62,7 @@ let source = {
   schedules: [], shopContact: null, menu: null,
 };
 let menu = {
-  currency: 'BYN', capturedAtUtc: '2026-12-01T10:00:00Z', updatedAtUtc: '2026-12-01T10:00:00Z',
+  currency: 'BYN', updatedAtUtc: '2026-12-01T10:00:00Z',
   parseStatus: 'Ready', suggestedPriceRange: 'Moderate', photos: [] as ReturnType<typeof photo>[],
   items: [
     { slug: 'espresso', nameRu: 'Эспрессо', nameEn: 'Espresso', category: 'Espresso', availability: 'Present', price: 4.5, currency: 'BYN', volumeMl: 30, source: 'Manual' },

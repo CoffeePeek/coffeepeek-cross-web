@@ -39,7 +39,6 @@ export interface MenuPhotoDto {
 }
 
 export interface ShopMenuDto {
-  capturedAtUtc?: string | null;
   updatedAtUtc?: string | null;
   currency: string;
   parseStatus: MenuParseStatus;
@@ -54,14 +53,6 @@ export function formatMenuPrice(price: number, currency = 'BYN'): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })} ${currency}`;
-}
-
-export function formatMenuCapturedAt(iso: string): string {
-  return new Date(iso).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
 }
 
 function unwrapDrinks(data: unknown): CoffeeDrinkDefinitionDto[] {

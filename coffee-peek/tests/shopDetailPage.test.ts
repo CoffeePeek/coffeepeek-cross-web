@@ -51,7 +51,7 @@ const baseShop: DetailedCoffeeShop = {
   brewMethods: [{ id: 'v60', name: 'V60' }], tags: [{ id: 'wifi', slug: 'wifi', name: 'Wi-Fi', sortOrder: 1 }],
   schedules: [{ dayOfWeek: 4, openTime: '05:00', closeTime: '19:00' }],
   shopContact: { phone: '+375 29 123-45-67', website: 'https://example.com', email: 'coffee@example.com', instagram: '@public_cafe' },
-  menu: { currency: 'BYN', parseStatus: 'Ready', capturedAtUtc: '2026-12-01T10:00:00Z', items: [{ slug: 'cappuccino', nameRu: 'Капучино', nameEn: 'Cappuccino', category: 'Espresso', availability: 'Present', price: 8, currency: 'BYN', volumeMl: 250, source: 'Manual' }], photos: [] },
+  menu: { currency: 'BYN', parseStatus: 'Ready', updatedAtUtc: '2026-12-01T10:00:00Z', items: [{ slug: 'cappuccino', nameRu: 'Капучино', nameEn: 'Cappuccino', category: 'Espresso', availability: 'Present', price: 8, currency: 'BYN', volumeMl: 250, source: 'Manual' }], photos: [] },
   checkIns: [checkIn('public-visit')], userCheckIns: [checkIn('private-visit', 'Private')],
 };
 

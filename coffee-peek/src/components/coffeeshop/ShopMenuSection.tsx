@@ -44,8 +44,7 @@ export const ShopMenuSection: React.FC<ShopMenuSectionProps> = ({ menu }) => {
   const exposureRef = useFeatureExposure<HTMLElement>('shop_menu', 'shop_detail', hasContent);
   if (!menu || !hasContent) return null;
 
-  const captured = formatShopMenuDate(menu.capturedAtUtc);
-  const updated = menu.updatedAtUtc !== menu.capturedAtUtc ? formatShopMenuDate(menu.updatedAtUtc) : null;
+  const updated = formatShopMenuDate(menu.updatedAtUtc);
   const currentIndex = Math.min(previewIndex, Math.max(photos.length - 1, 0));
   const openPhoto = () => {
     captureAnalyticsEvent('shop_content_interacted', { section: 'menu', action: 'open' });
@@ -81,9 +80,8 @@ export const ShopMenuSection: React.FC<ShopMenuSectionProps> = ({ menu }) => {
           </div>
         </div>}
       </div>
-      {(captured || updated) && <div className="mt-4 border-t pt-3 text-xs leading-5" style={{ color: 'var(--shop-muted)', borderColor: 'var(--shop-border)' }}>
-        {captured && <p>Актуально на <time dateTime={menu.capturedAtUtc!}>{captured}</time></p>}
-        {updated && <p>Обновлено <time dateTime={menu.updatedAtUtc!}>{updated}</time></p>}
+      {updated && <div className="mt-4 border-t pt-3 text-xs leading-5" style={{ color: 'var(--shop-muted)', borderColor: 'var(--shop-border)' }}>
+        <p>Обновлено <time dateTime={menu.updatedAtUtc!}>{updated}</time></p>
       </div>}
       {lightboxIndex !== null && photos.length > 0 && <PhotoLightbox
         key={`${photos[0].storageKey}-${photos.length}-${lightboxIndex}`} images={photos} shopName="Меню" initialIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} />}
