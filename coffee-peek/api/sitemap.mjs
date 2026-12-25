@@ -1,6 +1,7 @@
 import { fetchAllEditorialCollections, fetchJson } from './public-page.mjs';
 
 import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
+import extraTopics from '../src/seo/cityTopics.json' with { type: 'json' };
 import cityCatalog from '../src/seo/cityCatalog.json' with { type: 'json' };
 
 const SITE_URL = 'https://coffeepeek.by';
@@ -78,6 +79,17 @@ export async function renderSitemap() {
     });
     if (probe.ok && probe.body?.data?.items?.length) entries.set(SITE_URL + specialty.path, '');
   }
+
+  const topics = await Promise.all(extraTopics.topics.map(async ({ path, filters }) => {
+    const city = path.split('/')[2];
+    if (!visibleCities.has(city)) return '';
+    const probe = await fetchJson('/api/v1/coffee-shops/search', {
+      body: { filters: { city, ...filters }, page: 1, pageSize: 1 },
+      signal: AbortSignal.timeout(3000),
+    });
+    return probe.ok && probe.body?.data?.totalItems >= extraTopics.minimumShops ? path : '';
+  }));
+  for (const path of topics) if (path) entries.set(SITE_URL + path, '');
 
   const editorial = await fetchAllEditorialCollections({ strict: true });
   addItems(editorial.items, '/picks/');

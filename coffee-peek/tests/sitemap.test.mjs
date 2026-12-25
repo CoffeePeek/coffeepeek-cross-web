@@ -32,6 +32,12 @@ const publicFetch = async (input, init) => {
     assert.deepEqual(body, { filters: { city: 'minsk', type: 'specialty' }, page: 1, pageSize: 1 });
     return Response.json({ isSuccess: true, data: { items: [item('/coffee-shops/shop-1')] } });
   }
+  if (body.filters.origin) {
+    assert.equal(body.filters.city, 'minsk');
+    const nemiga = body.filters.origin.latitude === 53.90584;
+    const vostok = body.filters.origin.latitude === 53.93445;
+    return Response.json({ isSuccess: true, data: { items: [item('/coffee-shops/shop-1')], totalItems: nemiga ? 5 : vostok ? 4 : 0 } });
+  }
   assert.deepEqual(body, { filters: {}, page: body.page, pageSize: 100 });
   const path = `/coffee-shops/shop-${body.page}`;
   return Response.json({
@@ -70,6 +76,8 @@ test('sitemap includes informational, discovery hubs, shops, picks, and roasters
     }
     assert.ok(xml.includes('<url><loc>https://coffeepeek.by/coffee-shops/shop-1</loc><lastmod>2026-12-08</lastmod></url>'));
     assert.ok(xml.includes('<url><loc>https://coffeepeek.by/picks/minsk-first</loc><lastmod>2026-12-03</lastmod></url>'));
+    assert.ok(xml.includes('<loc>https://coffeepeek.by/cities/minsk/metro/nemiga</loc>'));
+    assert.doesNotMatch(xml, /metro\/vostok|cities\/grodno/);
     assert.equal(xml.match(/roast&amp;coffee/g)?.length, 1);
     assert.doesNotMatch(xml, /<loc>https:\/\/coffeepeek\.by\/coffees<\/loc>/);
     assert.doesNotMatch(xml, /\/check-ins\/|\/users\/|\/login|\/settings|\/api\/|\/feed<|\/search<|\/coffees\/|undefined|null/);

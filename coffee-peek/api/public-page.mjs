@@ -2,6 +2,7 @@ import { buildShopMetadata, getShopTitle, renderShopOpeningHours } from '../src/
 import cityCatalog from '../src/seo/cityCatalog.json' with { type: 'json' };
 import shopCatalog from '../src/seo/shopCatalog.json' with { type: 'json' };
 import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
+import extraTopics from '../src/seo/cityTopics.json' with { type: 'json' };
 import business from '../src/content/business.json' with { type: 'json' };
 import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
 
@@ -229,6 +230,17 @@ function renderGonePage() {
   ${body}
 </body>
 </html>`;
+}
+
+const cityTopics = [...Object.values(minsk.collections), ...extraTopics.topics];
+
+/** The Minsk collections are already part of the links on every page. */
+function renderTopicLinks(city) {
+  const topics = extraTopics.topics.filter(topic => topic.path.startsWith(`/cities/${city.slug}/`));
+  if (!topics.length) return '';
+  const heading = `Подборки кофеен ${city.genitive}`;
+  return `<nav aria-label="${heading}"><h2>${heading}</h2><ul>${topics.map(topic =>
+    `<li><a href="${topic.path}">${topic.heading}</a></li>`).join('')}</ul></nav>`;
 }
 
 function renderCityLinks() {
@@ -712,7 +724,7 @@ export async function renderPublicPage(request) {
     const isSearch = page === 'search';
     const city = page === 'city' ? cityCatalog.find(entry => entry.slug === url.searchParams.get('catalogCity')) : undefined;
     const topic = url.searchParams.get('catalogTopic');
-    const cityTopic = city?.slug === 'minsk' && Object.hasOwn(minsk.collections, topic) ? minsk.collections[topic] : undefined;
+    const cityTopic = city && topic ? cityTopics.find(entry => entry.path === `/cities/${city.slug}/${topic}`) : undefined;
     const basePath = isSearch ? '/search' : cityTopic?.path || (city ? `/cities/${city.slug}` : '/shops');
     const rawPage = isSearch ? '1' : url.searchParams.get('catalogPage') ?? '1';
     const current = Number(rawPage);
@@ -740,7 +752,7 @@ export async function renderPublicPage(request) {
     }
     const filters = city ? { city: city.slug, ...cityTopic?.filters } : {};
     const result = await fetchJson('/api/v1/coffee-shops/search', {
-      body: { filters, sort: 'recommended', page: current, pageSize: shopCatalog.pageSize },
+      body: { filters, sort: filters.origin ? 'distance_asc' : 'recommended', page: current, pageSize: shopCatalog.pageSize },
     });
     const data = result.body?.data;
     if (!result.ok || !Array.isArray(data?.items) || !Number.isInteger(data.totalPages) || data.totalPages < 0) {
@@ -779,6 +791,7 @@ export async function renderPublicPage(request) {
       ${cityTopic ? `<p>${escapeHtml(cityTopic.guide)}</p>` : ''}
       <section><h2>Адреса кофеен</h2>${shopLinks ? `<ul>${shopLinks}</ul>` : '<p>Список кофеен обновляется.</p>'}</section>
       ${isSearch ? '' : renderCatalogPagination(basePath, current, Math.min(data.totalPages, shopCatalog.maxPage))}
+      ${city ? renderTopicLinks(city) : ''}
       ${renderCityLinks()}`;
     let html = replaceMeta(shell, { title, description, canonical, noindex, structuredData });
     if (!hasFilter) html = injectSsrPayload(html, { kind: 'shops-list', key: canonicalPath, data });

@@ -76,6 +76,37 @@ test('server HTML exposes real next/previous links, distinct cards, canonical, s
   assert.equal((await request('view=city&catalogCity=unknown')).status, 404);
 });
 
+test('metro and Grodno topic pages request their own shops and link to sibling topics', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    if (new URL(input).pathname === '/spa-shell.html') return new Response(shell);
+    calls.push(JSON.parse(init.body));
+    return Response.json({ isSuccess: true, data: { items: [{ address: { canonicalPath: '/coffee-shops/near' }, name: 'Near' }], totalPages: 1, totalItems: 5 } });
+  });
+  const rule = routes.rewrites.find(entry => entry.source === '/cities/minsk/metro/:station');
+  const metro = await request(rule.destination.split('?')[1].replace(':station', 'nemiga'));
+  assert.equal(metro.status, 200);
+  const html = await metro.text();
+  assert.match(html, /<link rel="canonical" href="https:\/\/coffeepeek.by\/cities\/minsk\/metro\/nemiga">/);
+  assert.match(html, /Кофейни у метро «Немига»/);
+  assert.match(html, /href="\/cities\/minsk\/metro\/vostok"/);
+  assert.match(html, /"kind":"shops-list","key":"\/cities\/minsk\/metro\/nemiga"/);
+  assert.equal(calls[0].sort, 'distance_asc');
+  assert.equal(calls[0].filters.radiusKm, 0.7);
+  assert.equal(calls[0].filters.city, 'minsk');
+
+  const grodno = await request('view=city&catalogCity=grodno&catalogTopic=pet-friendly');
+  assert.equal(grodno.status, 200);
+  assert.match(await grodno.text(), /Кофейни Гродно, куда можно с собакой/);
+  assert.deepEqual(calls[1].filters, { city: 'grodno', tags: ['pet-friendly'] });
+  assert.equal(calls[1].sort, 'recommended');
+
+  for (const missing of ['catalogCity=brest&catalogTopic=pet-friendly', 'catalogCity=minsk&catalogTopic=metro/unknown', 'catalogCity=grodno&catalogTopic=metro/nemiga']) {
+    assert.equal((await request('view=city&' + missing)).status, 404, missing);
+  }
+  assert.equal(calls.length, 2);
+});
+
 test('temporary API errors return retryable 503, not a 200 or a false 404', async t => {
   t.mock.method(globalThis, 'fetch', async input => new URL(input).pathname === '/spa-shell.html'
     ? new Response(shell)

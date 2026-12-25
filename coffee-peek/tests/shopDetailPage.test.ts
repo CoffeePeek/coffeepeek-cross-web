@@ -24,7 +24,7 @@ jest.mock('../src/pages/CoffeeShopPage.css', () => ({}));
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { useQuery } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useShopData } from '../src/hooks/useShopData';
 import { usePublicCheckIns } from '../src/hooks/queries/useCheckIns';
@@ -62,8 +62,9 @@ function render(shop: DetailedCoffeeShop | null = baseShop, options: { loading?:
     isPending: false, isSuccess: !options.queryError, isError: !!options.queryError,
     hasNextPage: false, isFetching: false, isFetchNextPageError: false, fetchNextPage: jest.fn(), refetch: jest.fn(),
   } as unknown as ReturnType<typeof usePublicCheckIns>);
-  return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/coffee-shops/public-cafe'] },
-    React.createElement(Routes, {}, React.createElement(Route, { path: '/coffee-shops/:shopId', element: React.createElement(CoffeeShopPage) }))));
+  return renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() },
+    React.createElement(MemoryRouter, { initialEntries: ['/coffee-shops/public-cafe'] },
+      React.createElement(Routes, {}, React.createElement(Route, { path: '/coffee-shops/:shopId', element: React.createElement(CoffeeShopPage) })))));
 }
 
 beforeEach(() => {
@@ -71,6 +72,13 @@ beforeEach(() => {
   jest.mocked(useQuery).mockReturnValue({ isSuccess: false } as never);
 });
 afterEach(() => jest.restoreAllMocks());
+
+test.each([false, true])('the app offer appears once with its benefit (desktop: %s)', desktop => {
+  jest.mocked(useDesktopShopLayout).mockReturnValue(desktop);
+  const html = render();
+  expect(html.match(/Сохранить в приложении/g)).toHaveLength(1);
+  expect(html).toContain('Добавьте её в избранное в приложении CoffeePeek');
+});
 
 test('public cafe exposes mobile content and guest actions without account controls or retired links', () => {
   const html = render();

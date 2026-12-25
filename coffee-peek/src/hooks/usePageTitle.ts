@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LEGAL } from '../constants/legal';
 import canonicalAliases from '../seo/canonicalAliases.json';
-import minsk from '../constants/minskCatalog.json';
+import { cityTopics } from '../seo/cityTopics';
 import cityCatalog from '../seo/cityCatalog.json';
 import shopCatalog from '../seo/shopCatalog.json';
 import business from '../content/business.json';
@@ -40,7 +40,7 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const catalogPath = pathname.replace(/\/page\/[1-9]\d*$/, '');
   const match = pathname.match(/\/page\/([1-9]\d*)$/);
   const knownPage = !match || Number(match[1]) <= shopCatalog.maxPage;
-  const isCatalog = knownPage && (catalogPath === '/shops' || Object.values(minsk.collections).some(topic => topic.path === catalogPath)
+  const isCatalog = knownPage && (catalogPath === '/shops' || cityTopics.some(topic => topic.path === catalogPath)
     || cityCatalog.some(city => catalogPath === `/cities/${city.slug}`));
   const isDiscoveryListing = isCatalog || ['/picks', '/search', '/roasters', '/map'].includes(pathname);
   const params = new URLSearchParams(search);

@@ -1,4 +1,4 @@
-import type { BeforeSendFn, PostHog } from 'posthog-js';
+import type { BeforeSendFn, CaptureResult, PostHog } from 'posthog-js';
 import { getAnalyticsConsent } from './analyticsConsent';
 import { analyticsPageType } from './analyticsContext';
 import type { AnalyticsError } from './analyticsError';
@@ -29,7 +29,7 @@ interface AnalyticsEvents extends DiscoveryAnalyticsEvents, EngagementAnalyticsE
   feature_exposed: { feature: string; placement: string };
   api_request_completed: { category: string; method: string; outcome: 'success' | 'failure'; duration_ms: number; auth_retried: boolean; status_code?: number; error_category?: AnalyticsError['error_category'] };
   check_in_created: { kind: 'visit' | 'home'; visibility: string; has_photos: boolean; flow_id?: string; source?: string; duration_ms?: number };
-  app_download_clicked: { channel: string };
+  app_download_clicked: { channel: string; placement?: string };
   share_action_completed: { placement: string; method: 'system_share' | 'clipboard'; attribution_schema_version: 1; event_schema_version: 2; attribution_model_version: 1; event_origin: 'client'; platform: 'web' };
 }
 
@@ -94,6 +94,13 @@ export const sanitizeAnalyticsEvent: BeforeSendFn = event => {
   return sanitizeProperties(event) as typeof event;
 };
 
+/** The SDK sends vitals itself, for the page they were measured on. */
+function withPageType(event: CaptureResult): CaptureResult {
+  if (event.event !== '$web_vitals') return event;
+  const pathname = typeof event.properties.$pathname === 'string' ? event.properties.$pathname : '';
+  return { ...event, properties: { ...event.properties, ...commonProperties(), page_type: analyticsPageType(pathname) } };
+}
+
 function stopAnalytics() {
   active = false;
   ready = false;
@@ -109,7 +116,9 @@ function stopAnalytics() {
 async function getClient(apiKey: string, apiHost: string): Promise<PostHog | null> {
   if (client) return client;
   if (!loading) {
-    loading = import('posthog-js').then(({ default: posthog }) => {
+    // The bundled entry registers the web-vitals library for the SDK, which may not load scripts itself.
+    const vitals = import('posthog-js/dist/web-vitals').catch(() => undefined);
+    loading = Promise.all([import('posthog-js'), vitals]).then(([{ default: posthog }]) => {
       // Consent can be withdrawn while the lazy SDK chunk is loading.
       if (!active || getAnalyticsConsent() !== 'accepted') return null;
       client = posthog.init(apiKey, {
@@ -125,7 +134,8 @@ async function getClient(apiKey: string, apiHost: string): Promise<PostHog | nul
         capture_dead_clicks: false,
         rageclick: false,
         capture_exceptions: false,
-        capture_performance: false,
+        // Attribution stays off: it names page elements.
+        capture_performance: { web_vitals: true, web_vitals_attribution: false, network_timing: false },
         disable_session_recording: true,
         disable_surveys: true,
         disable_external_dependency_loading: true,
@@ -140,7 +150,7 @@ async function getClient(apiKey: string, apiHost: string): Promise<PostHog | nul
         ],
         internal_or_test_user_hostname: null,
         before_send: event => active && getAnalyticsConsent() === 'accepted'
-          ? sanitizeAnalyticsEvent(event)
+          ? sanitizeAnalyticsEvent(withPageType(event))
           : null,
       }) ?? null;
       return client;

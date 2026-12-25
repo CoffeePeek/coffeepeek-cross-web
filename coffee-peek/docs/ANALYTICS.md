@@ -2,7 +2,8 @@
 
 The customer app sends product analytics to the EU PostHog project
 [CoffeePeek / 306763](https://eu.posthog.com/project/306763).
-The admin app is not instrumented. Existing Vercel Analytics and Speed Insights remain enabled.
+The admin app is not instrumented. Existing Vercel Analytics and Speed Insights remain enabled
+for visitors who accepted analytics. Web Vitals are also sent to PostHog, where they can be split by `page_type`.
 
 For a standalone Russian specification and instructions for matching Android/iOS analytics,
 see [PostHog mobile implementation](POSTHOG-MOBILE-IMPLEMENTATION.md).
@@ -134,7 +135,8 @@ accepted by the SDK, not a delivery guarantee (network/ad blockers can still los
 | `feed_action_clicked` | Refresh/load-more/retry | `action`, `trigger` |
 | `feed_item_interacted` | Post open/author/shop/photo/like/home detail interaction | `action`, `check_in_kind` |
 | `api_request_completed` | Logical HTTP client request finishes | Controlled `category`, `method`, `outcome`, `duration_ms`, `status_code`, `auth_retried`, optional error category |
-| `app_download_clicked` | Visitor clicks a download/store button | `channel` |
+| `app_download_clicked` | Visitor clicks a download/store button | `channel`; `placement` is `shop_detail` or `login` when the click came from an in-page app offer |
+| `$web_vitals` | SDK reports LCP, CLS, FCP and INP for a page, after consent | `$web_vitals_*_value`, `page_type` of the measured page; no element attribution |
 
 Search/filter query changes do not create duplicate pageviews. Session restoration
 does not count as sign-in. Google sign-in does not claim registration because the
