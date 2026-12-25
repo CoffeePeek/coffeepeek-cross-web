@@ -62,10 +62,10 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 };
 
 const toastColors: Record<ToastType, string> = {
-  success: 'bg-green-500',
-  error: 'bg-red-500',
-  info: 'bg-blue-500',
-  warning: 'bg-yellow-500',
+  success: 'bg-emerald-700',
+  error: 'bg-red-600',
+  info: 'bg-blue-600',
+  warning: 'bg-amber-700',
 };
 
 const ToastContainer: React.FC<{ toasts: Toast[]; onRemove: (id: string) => void }> = ({

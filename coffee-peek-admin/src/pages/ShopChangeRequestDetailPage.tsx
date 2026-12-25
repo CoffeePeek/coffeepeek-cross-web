@@ -11,21 +11,25 @@ import {
   getShopChangeRequest,
   reviewShopChangeRequest,
   updateShopChangeRequest,
+  type ImmutableShopChangeSection,
   type ShopChangePayloadDto,
   type ShopChangeRequestDto,
   type ShopChangeSection,
 } from '../api/shopChangeRequests';
 import { getUserPublicProfile } from '../api/users';
+import { PublishedShopLink } from '../components/PublishedShopLink';
 import { ChangeRequestPayloadView } from '../components/moderation/ChangeRequestPayloadView';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useUser } from '../contexts/UserContext';
 import { useToast } from '../contexts/ToastContext';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { sectionLabels } from './ShopChangeRequestsPage';
 
+type EditableSection = Exclude<ShopChangeSection, ImmutableShopChangeSection>;
 const SECTION_FIELD = {
   Photos: 'photos',
   Contacts: 'contacts',
@@ -35,9 +39,10 @@ const SECTION_FIELD = {
   Equipment: 'equipmentIds',
   Menu: 'menu',
   BrewMethods: 'brewMethodIds',
-} as const satisfies Record<ShopChangeSection, keyof ShopChangePayloadDto>;
+} as const satisfies Record<EditableSection, keyof ShopChangePayloadDto>;
 
-const sections = Object.keys(SECTION_FIELD) as ShopChangeSection[];
+const sections = Object.keys(SECTION_FIELD) as EditableSection[];
+const isEditableSection = (section: ShopChangeSection): section is EditableSection => section in SECTION_FIELD;
 
 type IdSection = 'Tags' | 'Roasters' | 'Equipment' | 'BrewMethods';
 const isIdSection = (section: ShopChangeSection): section is IdSection =>
@@ -52,7 +57,7 @@ const CONTACT_FIELDS = [
 ] as const;
 
 /** The backend rejects a payload that carries another section's field (e.g. after switching the section). */
-function payloadForSection(section: ShopChangeSection, payload: ShopChangePayloadDto): ShopChangePayloadDto {
+function payloadForSection(section: EditableSection, payload: ShopChangePayloadDto): ShopChangePayloadDto {
   const field = SECTION_FIELD[section];
   const fallback = isIdSection(section) ? [] : section === 'Description' ? '' : null;
   return { [field]: payload[field] ?? fallback };
@@ -72,6 +77,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { isAdmin } = useUser();
   const qc = useQueryClient();
   const [confirmApprove, setConfirmApprove] = useState(false);
   const [request, setRequest] = useState<ShopChangeRequestDto | null>(null);
@@ -134,7 +140,8 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
     // Same key/queryFn as PublishedShopEditPage, so approval invalidation refreshes both.
     queryKey: ['admin', 'published-shop', request?.shopId],
     queryFn: () => getPublishedShopById(request!.shopId).then((r) => r.data),
-    enabled: !!request?.shopId,
+    // Admin-only endpoint: moderators get the public card through PublishedShopLink.
+    enabled: isAdmin && !!request?.shopId,
     retry: false,
   });
 
@@ -164,7 +171,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   const save = async () => {
     if (!id) return;
     const parsed = parsePayload();
-    if (!parsed) return;
+    if (!parsed || !isEditableSection(section)) return;
     setAction('save');
     try {
       const response = await updateShopChangeRequest(id, { section, payload: payloadForSection(section, parsed) });
@@ -187,7 +194,8 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
     }
     setAction(status === 'Approved' ? 'approve' : 'reject');
     try {
-      if (status === 'Approved') {
+      // Immutable proposals are approved exactly as sent; a preliminary PUT is always answered with 409.
+      if (status === 'Approved' && isEditableSection(section)) {
         const parsed = parsePayload();
         if (!parsed) return;
         await updateShopChangeRequest(id, { section, payload: payloadForSection(section, parsed) });
@@ -216,6 +224,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
   if (loading) return <p className="text-text-muted">Загрузка…</p>;
   if (!request) return <Card className="p-6">Заявка не найдена.</Card>;
   const pending = request.status === 'Pending';
+  const editable = pending && isEditableSection(section);
   const shopThumb = shop?.photos?.[0]?.fullUrl;
   const userName = user?.nickname || user?.userName;
 
@@ -227,7 +236,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             ← К очереди
           </Link>
           <h1 className="mt-2 text-2xl font-bold font-display text-text-main dark:text-white">
-            {sectionLabels[request.section]}
+            {sectionLabels[request.section] ?? request.section}
           </h1>
           <p className="mt-1 text-sm text-text-muted dark:text-stone-400">Заявка {request.id}</p>
         </div>
@@ -267,11 +276,8 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </div>
           ) : (
             <div>
-              <p className="text-sm text-text-muted">Не удалось загрузить карточку кофейни</p>
+              <PublishedShopLink shopId={request.shopId} className="font-semibold text-text-main hover:text-primary dark:text-white" />
               <p className="mt-1 font-mono text-xs break-all">{request.shopId}</p>
-              <Link to={`/published-shops/${request.shopId}`} className="mt-2 inline-block text-sm text-primary">
-                Открыть по ID →
-              </Link>
             </div>
           )}
         </Card>
@@ -357,7 +363,13 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </button>
           </div>
 
-          {pending && (
+          {pending && !editable && (
+            <p className="text-sm text-text-muted dark:text-stone-400">
+              Это предложение нельзя исправить: одобрите его как есть или отклоните с комментарием.
+            </p>
+          )}
+
+          {editable && (
             <label className="block text-sm font-semibold">
               Секция
               <NativeSelect
@@ -432,7 +444,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             <label className="block text-sm font-semibold">
               Технический JSON
               <Textarea
-                disabled={!pending}
+                disabled={!editable}
                 value={payload}
                 onChange={(e) => setPayload(e.target.value)}
                 rows={16}
@@ -442,7 +454,7 @@ export const ShopChangeRequestDetailPage: React.FC = () => {
             </label>
           )}
 
-          {pending && (
+          {editable && (
             <Button onClick={() => void save()} loading={action === 'save'} disabled={action !== null}>
               Сохранить исправления
             </Button>

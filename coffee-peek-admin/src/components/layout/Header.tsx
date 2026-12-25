@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}>
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
             <span>{label}</span>
-            {count > 0 && <span aria-hidden className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold tabular-nums text-white">{count > 99 ? '99+' : count}</span>}
+            {count > 0 && <span aria-hidden className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold tabular-nums text-white">{count > 99 ? '99+' : count}</span>}
           </NavLink>;
         })}
       </nav>

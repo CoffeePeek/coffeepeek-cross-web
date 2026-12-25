@@ -8,6 +8,7 @@ import { useToast } from '../contexts/ToastContext';
 import { Badge, statusToBadgeVariant, statusLabels } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { LoadError } from '../components/ui/LoadError';
 import { Pagination } from '../components/ui/Pagination';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { DataTable } from '../components/ui/DataTable';
@@ -33,7 +34,7 @@ export const RoastersModerationPage: React.FC = () => {
 
   const [pendingAction, setPendingAction] = useState<{ id: string; type: 'approve' | 'reject' } | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['admin', 'moderation', 'roasters', { status, page }],
     queryFn: () =>
       getModerationRoasters({ status: status || undefined, page, pageSize: PAGE_SIZE }).then((r) => r.data),
@@ -100,7 +101,8 @@ export const RoastersModerationPage: React.FC = () => {
         </div>
       </div>
 
-      <Card><DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Обжарщики не найдены" getRowId={(roaster) => roaster.id} /></Card>
+      {isError && <LoadError message="Не удалось загрузить заявки на обжарщиков." onRetry={() => void refetch()} retrying={isFetching} />}
+      {(!isError || data) && <Card><DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Обжарщики не найдены" getRowId={(roaster) => roaster.id} /></Card>}
       {data && <Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} />}
 
       <ConfirmDialog

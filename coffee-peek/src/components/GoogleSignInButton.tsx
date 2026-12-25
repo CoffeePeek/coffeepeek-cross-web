@@ -176,6 +176,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       ) : (
         <button
           type="button"
+          aria-label="Войти через Google"
           onClick={handleFallbackClick}
           style={{
             position: 'absolute',

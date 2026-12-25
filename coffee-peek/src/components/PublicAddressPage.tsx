@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getBySlug } from '../api/publicAddresses';
 import { normalizeResponseData } from '../api/core/interceptors';
+import ErrorPage from '../pages/ErrorPage';
 import WobbleRing from './WobbleRing';
 import { ShopDetailSkeleton } from './skeletons';
 import { getCatalogScope } from '../lib/catalogSession';
@@ -35,12 +36,16 @@ export default function PublicAddressPage({ kind, param, children }: { kind: Add
     : <div className="flex min-h-[70vh] items-center justify-center"><WobbleRing size={48} /></div>;
   if (query.isError) {
     const status = (query.error as { status?: number }).status;
-    return <main className="p-8 text-center"><p>{status === 404 ? 'Не найдено' : status === 400 ? 'Некорректный адрес' : 'Страница временно недоступна'}</p>
-      {status !== 404 && status !== 400 && <button className="mt-4 min-h-11" onClick={() => {
+    if (status === 404 || status === 400) return <ErrorPage
+      title={kind === 'shops' ? 'Кофейня не найдена' : 'Профиль не найден'}
+      message="Проверьте ссылку: возможно, страницу скрыли, удалили или в адресе ошибка."
+    />;
+    return <main className="p-8 text-center"><p>Страница временно недоступна</p>
+      <button className="mt-4 min-h-11" onClick={() => {
         const retryAfter = (query.error as unknown as { retryAfter?: string }).retryAfter;
         const delay = retryAfter ? (/^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - query.errorUpdatedAt) : 1000;
         if (Date.now() >= query.errorUpdatedAt + Math.max(1000, Number.isFinite(delay) ? delay : 1000)) void query.refetch();
-      }}>Повторить</button>}</main>;
+      }}>Повторить</button></main>;
   }
   if (!query.data) return null;
   const { address, data } = query.data;

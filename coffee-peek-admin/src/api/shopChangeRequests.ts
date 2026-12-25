@@ -3,7 +3,10 @@ import { API_ENDPOINTS } from './core/apiConfig';
 
 export type ShopChangeSection =
   | 'Photos' | 'Contacts' | 'Description' | 'Tags'
-  | 'Roasters' | 'Equipment' | 'Menu' | 'BrewMethods';
+  | 'Roasters' | 'Equipment' | 'Menu' | 'BrewMethods'
+  | 'CoffeeShelf' | 'OwnerEditorial';
+/** The backend refuses edits of these proposals: they can only be approved as sent or rejected. */
+export type ImmutableShopChangeSection = 'CoffeeShelf' | 'OwnerEditorial';
 export type ShopChangeStatus = 'Pending' | 'Approved' | 'Rejected';
 export type MenuItemAvailability = 'Unknown' | 'Present' | 'Absent';
 
@@ -38,6 +41,16 @@ export interface ShopChangePayloadDto {
     newPhotos: UploadedPhotoDto[];
   } | null;
   brewMethodIds?: string[] | null;
+  coffeeShelf?: {
+    shelfVersion: string;
+    items: Array<{ coffeeSlug: string; weightGrams: number; isAvailable: boolean }>;
+  } | null;
+  ownerEditorial?: { baseline: OwnerEditorialState; proposed: OwnerEditorialState } | null;
+}
+
+export interface OwnerEditorialState {
+  coffeeWave: number | null;
+  tagIds: string[];
 }
 
 export interface ShopChangeRequestDto {

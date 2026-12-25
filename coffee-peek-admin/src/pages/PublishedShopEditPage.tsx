@@ -22,6 +22,7 @@ import {
 } from '../api/admin';
 import { uploadShopPhotoFiles } from '../api/photos';
 import { getShopTags } from '../api/catalogs';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { useToast } from '../contexts/ToastContext';
 import { getErrorMessage } from '../utils/errors';
@@ -94,6 +95,8 @@ function EditorSection({ title, children }: {
   </section>;
 }
 
+const UnsavedHint = () => <p role="status" className="mt-3 text-xs font-medium text-amber-800 dark:text-amber-300">Не сохранено</p>;
+
 export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string }> = ({ id, submissionId }) => {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -115,6 +118,8 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
   const [brewMethodIds, setBrewMethodIds] = useState<string[]>([]);
   const [schedulesTouched, setSchedulesTouched] = useState(false);
   const [hadSchedules, setHadSchedules] = useState(false);
+  // Schedule and catalog edits live outside react-hook-form.
+  const [extraDirty, setExtraDirty] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'hide' | null>(null);
   const initializedShopId = useRef<string | null>(null);
 
@@ -153,17 +158,19 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
 
   // The tag catalog can arrive after the shop. Initialize separately from the form,
   // and preserve unsaved selections when photos, owners or other shop data refetch.
+  const savedTagSlugs = useMemo(() => {
+    const idToSlug = new Map(catalogTags.map((tag) => [tag.id, tag.slug]));
+    return [...new Set([
+      ...(shop?.tags ?? []).map((tag) => tag.slug).filter(Boolean),
+      ...(shop?.tagSlugs ?? []),
+      // Keep unresolved IDs so full-set replacement cannot silently drop a tag.
+      ...(shop?.tagIds ?? []).map((tagId) => idToSlug.get(tagId) ?? tagId),
+    ])];
+  }, [shop?.tags, shop?.tagSlugs, shop?.tagIds, catalogTags]);
   useEffect(() => {
     if (!shop || !shopTagsAvailable || catalogTagsLoading || catalogTagsError || tagSelection?.shopId === shop.id) return;
-    const idToSlug = new Map(catalogTags.map((tag) => [tag.id, tag.slug]));
-    const slugs = [
-      ...(shop.tags ?? []).map((tag) => tag.slug).filter(Boolean),
-      ...(shop.tagSlugs ?? []),
-      // Keep unresolved IDs so full-set replacement cannot silently drop a tag.
-      ...(shop.tagIds ?? []).map((tagId) => idToSlug.get(tagId) ?? tagId),
-    ];
-    setTagSelection({ shopId: shop.id, slugs: [...new Set(slugs)] });
-  }, [shop, shopTagsAvailable, catalogTags, catalogTagsLoading, catalogTagsError, tagSelection?.shopId]);
+    setTagSelection({ shopId: shop.id, slugs: savedTagSlugs });
+  }, [shop, shopTagsAvailable, savedTagSlugs, catalogTagsLoading, catalogTagsError, tagSelection?.shopId]);
 
   const { data: catalogs, isLoading: catalogsLoading } = useCatalogs();
 
@@ -174,7 +181,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     watch,
     setValue,
     setFocus: focusField,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { priceRange: 2, status: 'Active', isNew: false, coffeeWave: '' },
@@ -215,9 +222,15 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     setRoasterIds(shop.roasterIds ?? []);
     setBrewMethodIds(shop.brewMethodIds ?? []);
     setFocus(shop.coffeeFocus);
+    setExtraDirty(false);
   }, [shop, reset]);
 
   const sendSchedules = schedulesTouched || hadSchedules;
+  // Card, type and tags are saved by separate requests, so each reports its own unsaved state.
+  const cardDirty = isDirty || extraDirty;
+  const focusDirty = Boolean(shop && focus && focus !== shop.coffeeFocus);
+  const tagsDirty = tagsReady && (selectedTagSlugs.length !== savedTagSlugs.length || selectedTagSlugs.some((slug) => !savedTagSlugs.includes(slug)));
+  const confirmLeave = useUnsavedChangesGuard(cardDirty || focusDirty || tagsDirty);
 
   const saveMutation = useMutation({
     mutationFn: (data: FormData) =>
@@ -249,8 +262,10 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
           brewMethodIds,
         },
       }),
-    onSuccess: (response) => {
+    onSuccess: (response, data) => {
       if (sendSchedules) setHadSchedules(true);
+      reset(data);
+      setExtraDirty(false);
       showToast('Кофейня обновлена', 'success');
       qc.setQueryData(['admin', 'published-shop', id], response.data);
       qc.invalidateQueries({ queryKey: ['admin', 'published-shop', id] });
@@ -422,7 +437,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 pb-4">
       <div data-shop-editor-toolbar className="sticky -top-4 z-20 -mx-4 -mt-4 shrink-0 border-b border-border-light bg-background-light px-4 pt-3 dark:border-border-dark dark:bg-background-dark sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6">
         <div className="flex items-center gap-2 pb-3 sm:gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/published-shops')} className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" aria-label="Назад к кофейням">
+          <Button variant="ghost" size="icon" onClick={() => confirmLeave() && navigate('/published-shops')} className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" aria-label="Назад к кофейням">
             <ArrowLeft className="h-4 w-4" aria-hidden />
           </Button>
           <div className="min-w-0 flex-1">
@@ -496,15 +511,15 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
                 <EditorSection title="Расписание">
                   <div data-shop-schedule>
                     {scheduleError && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{scheduleError}</p>}
-                    <ScheduleEditor compact value={schedules} onChange={next => { setSchedules(next); setSchedulesTouched(true); setScheduleError(null); }} />
+                    <ScheduleEditor compact value={schedules} onChange={next => { setSchedules(next); setSchedulesTouched(true); setExtraDirty(true); setScheduleError(null); }} />
                   </div>
                 </EditorSection>
                 <EditorSection title="Оборудование и ассортимент">
                   {catalogsLoading ? <p role="status" className="text-sm text-text-muted">Загрузка справочников…</p> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <CatalogMultiSelect label="Оборудование" items={(catalogs?.equipments ?? []).map(item => ({ id: item.id, name: item.name, subtitle: [item.brand, item.model].filter(Boolean).join(' ') }))} selectedIds={equipmentIds} onChange={setEquipmentIds} />
-                    <CatalogMultiSelect label="Кофейные зёрна" items={(catalogs?.beans ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={beanIds} onChange={setBeanIds} />
-                    <CatalogMultiSelect label="Обжарщики" items={(catalogs?.roasters ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={roasterIds} onChange={setRoasterIds} />
-                    <CatalogMultiSelect label="Способы приготовления" items={(catalogs?.brewMethods ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={brewMethodIds} onChange={setBrewMethodIds} />
+                    <CatalogMultiSelect label="Оборудование" items={(catalogs?.equipments ?? []).map(item => ({ id: item.id, name: item.name, subtitle: [item.brand, item.model].filter(Boolean).join(' ') }))} selectedIds={equipmentIds} onChange={ids => { setEquipmentIds(ids); setExtraDirty(true); }} />
+                    <CatalogMultiSelect label="Кофейные зёрна" items={(catalogs?.beans ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={beanIds} onChange={ids => { setBeanIds(ids); setExtraDirty(true); }} />
+                    <CatalogMultiSelect label="Обжарщики" items={(catalogs?.roasters ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={roasterIds} onChange={ids => { setRoasterIds(ids); setExtraDirty(true); }} />
+                    <CatalogMultiSelect label="Способы приготовления" items={(catalogs?.brewMethods ?? []).map(item => ({ id: item.id, name: item.name }))} selectedIds={brewMethodIds} onChange={ids => { setBrewMethodIds(ids); setExtraDirty(true); }} />
                   </div>}
                 </EditorSection>
                 <EditorSection title="Координаты">
@@ -525,21 +540,23 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
                   </div>
                 </EditorSection>
               </div>
-              {saveMutation.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveMutation.error instanceof Error ? saveMutation.error.message : 'Не удалось сохранить карточку. Повторите попытку.'}</p>}
+              {saveMutation.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{getErrorMessage(saveMutation.error, 'Не удалось сохранить карточку. Повторите попытку.')}</p>}
             </form>
           </Card>
           <div className="min-w-0 space-y-4">
             <Card className="p-4 sm:p-5">
               <h3 className="mb-3 text-sm font-semibold">Тип заведения</h3>
               <CoffeeFocusPicker compact value={focus} onChange={handleFocusChange} />
-              <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" disabled={!focus} loading={focusMutation.isPending} onClick={() => focus && focusMutation.mutate(focus)}>Сохранить тип</Button>
+              {focusDirty && <UnsavedHint />}
+              <Button variant={focusDirty ? 'primary' : 'secondary'} size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" disabled={!focusDirty} loading={focusMutation.isPending} onClick={() => focus && focusMutation.mutate(focus)}>Сохранить тип</Button>
             </Card>
             <Card className="px-4 sm:px-5">
               <EditorSection title="Теги">
                 {catalogTagsLoading ? <p role="status" className="mb-3 text-xs text-text-muted">Загрузка тегов…</p> : catalogTagsError || !shopTagsAvailable ? <p role="alert" className="mb-3 text-xs text-red-600 dark:text-red-400">Не удалось загрузить назначенные теги. Сохранение недоступно.</p> : null}
                 <CatalogTagChips value={selectedTagSlugs} onChange={handleTagChange} options={tagOptions} disabled={!tagsReady || tagsMutation.isPending} />
                 <p className="mt-3 text-xs text-text-muted">Можно выбрать до {MAX_SHOP_TAGS} тегов.</p>
-                <Button variant="secondary" size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" loading={tagsMutation.isPending} disabled={!tagsReady || catalogTags.length === 0} onClick={() => tagsMutation.mutate(selectedTagSlugs)}>Сохранить теги</Button>
+                {tagsDirty && <UnsavedHint />}
+                <Button variant={tagsDirty ? 'primary' : 'secondary'} size="sm" className="mt-3 min-h-11 w-full sm:min-h-9 sm:w-auto" loading={tagsMutation.isPending} disabled={!tagsDirty || catalogTags.length === 0} onClick={() => tagsMutation.mutate(selectedTagSlugs)}>Сохранить теги</Button>
               </EditorSection>
             </Card>
           </div>

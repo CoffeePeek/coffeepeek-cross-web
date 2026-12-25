@@ -6,6 +6,7 @@ import { getOwnerShops } from '../api/owner';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { LoadError } from '../components/ui/LoadError';
 import { DataTable } from '../components/ui/DataTable';
 import {
   COFFEE_SHOP_STATUS_LABELS,
@@ -13,7 +14,7 @@ import {
 } from '../constants/coffeeShopStatus';
 
 export const OwnerShopsPage: React.FC = () => {
-  const { data: shops, isLoading } = useQuery({
+  const { data: shops, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['owner', 'shops'],
     queryFn: () => getOwnerShops().then((r) => r.data),
   });
@@ -36,7 +37,8 @@ export const OwnerShopsPage: React.FC = () => {
         </p>
       </div>
 
-      <Card><DataTable columns={columns} data={shops ?? []} loading={isLoading} emptyText="Нет привязанных кофеен. Обратитесь к администратору." getRowId={(shop) => shop.id} /></Card>
+      {isError && <LoadError message="Не удалось загрузить кофейни." onRetry={() => void refetch()} retrying={isFetching} />}
+      {(!isError || shops) && <Card><DataTable columns={columns} data={shops ?? []} loading={isLoading} emptyText="Нет привязанных кофеен. Обратитесь к администратору." getRowId={(shop) => shop.id} /></Card>}
     </div>
   );
 };

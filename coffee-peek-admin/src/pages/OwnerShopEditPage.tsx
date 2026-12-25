@@ -2,7 +2,7 @@ import { Input } from '@/src/components/ui/Input';
 import { NativeSelect } from '@/src/components/ui/NativeSelect';
 import { Textarea } from '@/src/components/ui/Textarea';
 import React, { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,17 +11,18 @@ import {
   attachOwnerShopPhotos,
   deleteOwnerShopPhotos,
   getOwnerShopById,
+  getOwnerShopCatalogs,
   reorderOwnerShopPhotos,
   updateOwnerShop,
 } from '../api/owner';
 import { AdminShopSchedule } from '../api/admin';
 import { uploadShopPhotoFiles } from '../api/photos';
 import { getErrorMessage } from '../utils/errors';
-import { useCatalogs } from '../hooks/useCatalogs';
 import { useToast } from '../contexts/ToastContext';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { LoadError } from '../components/ui/LoadError';
 import { PhotoOrderEditor } from '../components/PhotoOrderEditor';
 import { ScheduleEditor, getDefaultSchedules } from '../components/moderation/ScheduleEditor';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
@@ -55,7 +56,12 @@ export const OwnerShopEditPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const qc = useQueryClient();
-  const { data: catalogs, isLoading: catalogsLoading } = useCatalogs();
+  const { data: catalogs, isLoading: catalogsLoading, isError: catalogsError, isFetching: catalogsFetching, refetch: refetchCatalogs } = useQuery({
+    queryKey: ['owner', 'shop-catalogs', id],
+    queryFn: () => getOwnerShopCatalogs(id!).then((r) => r.data),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+  });
   const [schedules, setSchedules] = useState<AdminShopSchedule[]>(getDefaultSchedules());
   const [equipmentIds, setEquipmentIds] = useState<string[]>([]);
   const [beanIds, setBeanIds] = useState<string[]>([]);
@@ -65,7 +71,7 @@ export const OwnerShopEditPage: React.FC = () => {
   const [hadSchedules, setHadSchedules] = useState(false);
   const initializedShopId = useRef<string | null>(null);
 
-  const { data: shop, isLoading } = useQuery({
+  const { data: shop, isError, isFetching, refetch } = useQuery({
     queryKey: ['owner', 'shop', id],
     queryFn: () => getOwnerShopById(id!).then((r) => r.data),
     enabled: !!id,
@@ -176,7 +182,15 @@ export const OwnerShopEditPage: React.FC = () => {
     },
     onError: (err: unknown) => showToast(getErrorMessage(err, 'Не удалось удалить фото'), 'error'),
   });
-  if (isLoading || !shop) {
+  if (isError && !shop) {
+    return (
+      <div className="w-full min-w-0 space-y-4">
+        <LoadError message="Кофейня недоступна: её нет в вашем аккаунте или сервер не ответил." onRetry={() => void refetch()} retrying={isFetching} />
+        <Button asChild variant="ghost" size="sm"><Link to="/my-shops">← Мои кофейни</Link></Button>
+      </div>
+    );
+  }
+  if (!shop) {
     return (
       <div className="w-full min-w-0 space-y-4">
         <div className="h-8 w-48 bg-gray-100 dark:bg-white/5 rounded animate-pulse" />
@@ -212,39 +226,40 @@ export const OwnerShopEditPage: React.FC = () => {
               showToast(scheduleError, 'error');
               return;
             }
-            await saveMutation.mutateAsync(data);
+            // The mutation reports its own errors.
+            await saveMutation.mutateAsync(data).catch(() => undefined);
           })}
           className="space-y-5"
         >
           <div>
-            <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Название</label>
-            <Input {...register('name')} />
+            <label htmlFor="owner-shop-name" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Название</label>
+            <Input id="owner-shop-name" {...register('name')} />
             {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name.message}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Описание</label>
-            <Textarea {...register('description')} rows={3} className="resize-none" />
+            <label htmlFor="owner-shop-description" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Описание</label>
+            <Textarea id="owner-shop-description" {...register('description')} rows={3} className="resize-none" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Телефон</label>
-              <Input {...register('phoneNumber')} />
+              <label htmlFor="owner-shop-phoneNumber" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Телефон</label>
+              <Input id="owner-shop-phoneNumber" {...register('phoneNumber')} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Email</label>
-              <Input {...register('email')} />
+              <label htmlFor="owner-shop-email" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Email</label>
+              <Input id="owner-shop-email" {...register('email')} />
               {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Сайт</label>
-              <Input {...register('siteLink')} />
+              <label htmlFor="owner-shop-siteLink" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Сайт</label>
+              <Input id="owner-shop-siteLink" {...register('siteLink')} />
               {errors.siteLink && <p className="text-red-400 text-xs mt-1">{errors.siteLink.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Instagram</label>
-              <Input {...register('instagramLink')} />
+              <label htmlFor="owner-shop-instagramLink" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Instagram</label>
+              <Input id="owner-shop-instagramLink" {...register('instagramLink')} />
               {errors.instagramLink && <p className="text-red-400 text-xs mt-1">{errors.instagramLink.message}</p>}
             </div>
           </div>
@@ -253,8 +268,8 @@ export const OwnerShopEditPage: React.FC = () => {
             <h3 className="text-sm font-semibold text-text-main dark:text-white font-display">Адрес</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Город</label>
-                <NativeSelect {...register('cityId')}>
+                <label htmlFor="owner-shop-cityId" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Город</label>
+                <NativeSelect key={catalogs ? 'ready' : 'loading'} id="owner-shop-cityId" {...register('cityId')}>
                   <option value="">Выберите город</option>
                   {(catalogs?.cities ?? []).map((city) => (
                     <option key={city.id} value={city.id}>
@@ -264,17 +279,17 @@ export const OwnerShopEditPage: React.FC = () => {
                 </NativeSelect>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Адрес</label>
-                <Input {...register('address')} />
+                <label htmlFor="owner-shop-address" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Адрес</label>
+                <Input id="owner-shop-address" {...register('address')} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Широта</label>
-                <Input {...register('latitude')} />
+                <label htmlFor="owner-shop-latitude" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Широта</label>
+                <Input id="owner-shop-latitude" {...register('latitude')} />
                 {errors.latitude && <p className="text-red-400 text-xs mt-1">{errors.latitude.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Долгота</label>
-                <Input {...register('longitude')} />
+                <label htmlFor="owner-shop-longitude" className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1.5 font-body">Долгота</label>
+                <Input id="owner-shop-longitude" {...register('longitude')} />
                 {errors.longitude && <p className="text-red-400 text-xs mt-1">{errors.longitude.message}</p>}
               </div>
             </div>
@@ -293,7 +308,9 @@ export const OwnerShopEditPage: React.FC = () => {
 
           <div className="border-t border-border-light dark:border-border-dark pt-4 space-y-3">
             <h3 className="text-sm font-semibold text-text-main dark:text-white font-display">Каталоги</h3>
-            {catalogsLoading ? (
+            {catalogsError ? (
+              <LoadError message="Не удалось загрузить справочники. Выбранные значения сохранены." onRetry={() => void refetchCatalogs()} retrying={catalogsFetching} />
+            ) : catalogsLoading ? (
               <p className="text-sm text-text-muted dark:text-stone-400 font-body">Загрузка…</p>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

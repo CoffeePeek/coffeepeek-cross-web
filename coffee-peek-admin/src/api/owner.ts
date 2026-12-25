@@ -1,6 +1,7 @@
 import { httpClient } from './core/httpClient';
 import { API_ENDPOINTS } from './core/apiConfig';
 import { ApiResponse } from './core/types';
+import type { CatalogsBundle } from './catalogs';
 import {
   AdminShopSchedule,
   AttachPublishedShopPhotosRequest,
@@ -45,6 +46,11 @@ export async function getOwnerShops(): Promise<ApiResponse<PublishedShop[]>> {
 export async function getOwnerShopById(id: string): Promise<ApiResponse<PublishedShop>> {
   const response = await httpClient.get<Record<string, unknown>>(API_ENDPOINTS.OWNER.SHOP_BY_ID(id));
   return { ...response, data: mapPublishedShop(response.data ?? {}) };
+}
+
+/** Option lists for an owned shop. The admin catalog endpoints used by useCatalogs answer owners with 403. */
+export function getOwnerShopCatalogs(id: string): Promise<ApiResponse<CatalogsBundle>> {
+  return httpClient.get<CatalogsBundle>(API_ENDPOINTS.OWNER.SHOP_CATALOGS(id));
 }
 
 export async function updateOwnerShop(

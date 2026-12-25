@@ -114,6 +114,7 @@ export const API_ENDPOINTS = {
     SHOPS: '/api/owner/coffee-shops',
     SHOP_BY_ID: (id: string) => `/api/owner/coffee-shops/${encodeURIComponent(id)}`,
     SHOP_PHOTOS: (id: string) => `/api/owner/coffee-shops/${encodeURIComponent(id)}/photos`,
+    SHOP_CATALOGS: (id: string) => `/api/owner/coffee-shops/${encodeURIComponent(id)}/catalogs`,
   },
 
   MODERATION: {

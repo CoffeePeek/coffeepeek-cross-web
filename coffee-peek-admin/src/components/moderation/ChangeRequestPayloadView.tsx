@@ -18,6 +18,7 @@ import type {
   UploadedPhotoDto,
 } from '../../api/shopChangeRequests';
 import { useCatalogs } from '../../hooks/useCatalogs';
+import { coffeeWaveLabel, type CoffeeWave } from '../../constants/coffeeWave';
 import { safeHrefUrl } from '../../utils/safeUrl';
 
 const AVAIL_LABELS: Record<MenuItemAvailability, string> = {
@@ -397,5 +398,42 @@ export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> =
     );
   }
 
-  return <EmptyNote>Неизвестный тип секции</EmptyNote>;
+  if (section === 'CoffeeShelf') {
+    const items = payload.coffeeShelf?.items ?? [];
+    if (!items.length) return <EmptyNote>Изменения полки в заявке не переданы</EmptyNote>;
+    return (
+      <ul className="divide-y divide-border-light rounded-xl border border-border-light text-sm dark:divide-border-dark dark:border-border-dark">
+        {items.map((item) => (
+          <li key={`${item.coffeeSlug}-${item.weightGrams}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+            <span className="min-w-0 break-words font-medium">{item.coffeeSlug} · {item.weightGrams} г</span>
+            <span className={item.isAvailable ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>
+              {item.isAvailable ? 'Появился на полке' : 'Закончился'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (section === 'OwnerEditorial') {
+    const change = payload.ownerEditorial;
+    if (!change) return <EmptyNote>Предложение владельца не передано</EmptyNote>;
+    const { baseline, proposed } = change;
+    const wave = (value: number | null) => coffeeWaveLabel(value as CoffeeWave | null);
+    const added = proposed.tagIds.filter((id) => !baseline.tagIds.includes(id));
+    const removed = baseline.tagIds.filter((id) => !proposed.tagIds.includes(id));
+    return (
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <Field label="Кофейная волна">
+          {baseline.coffeeWave === proposed.coffeeWave
+            ? 'Без изменений'
+            : <DiffValue before={wave(baseline.coffeeWave)} after={wave(proposed.coffeeWave)} />}
+        </Field>
+        {added.length > 0 && <Field label="Добавить теги"><ChipList items={added.map(resolveTag)} /></Field>}
+        {removed.length > 0 && <Field label="Убрать теги"><ChipList items={removed.map(resolveTag)} /></Field>}
+      </dl>
+    );
+  }
+
+  return <EmptyNote>Эта версия панели не знает раздел «{section}». Откройте JSON, чтобы увидеть данные.</EmptyNote>;
 };

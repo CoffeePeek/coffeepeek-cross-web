@@ -1,12 +1,14 @@
 import { Input } from '@/src/components/ui/Input';
 import React from 'react';
-import { AdminShopSchedule } from '../../api/admin';
+import { X } from 'lucide-react';
+import type { AdminShopSchedule, ScheduleInterval } from '../../api/admin';
 import {
   getDeviceTimezoneLabel,
   localTimeToUtc,
   normalizeTime24,
 } from '../../utils/dayOfWeek';
 import { DAY_NAMES } from '../../utils/shopForm';
+import { Button } from '../ui/Button';
 import { TimeRangeSlider } from '../ui/TimeRangeSlider';
 
 interface ScheduleEditorProps {
@@ -81,7 +83,7 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange,
                 />
                 Выходной
               </label>
-              <div className={compact ? 'col-span-2 min-w-0 @lg:col-span-1' : undefined}>
+              <div className={compact ? 'col-span-2 min-w-0 space-y-1 @lg:col-span-1' : 'space-y-1.5'}>
                 <div className={compact ? 'mb-1 flex items-center justify-end gap-2' : 'grid grid-cols-[1fr_auto_1fr] items-center gap-2'}>
                 <TimeInput
                   label={`Открытие, ${DAY_NAMES[schedule.dayOfWeek]}`}
@@ -101,6 +103,8 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange,
                 </div>
                 {compact && <TimeRangeSlider openTime={schedule.openTime} closeTime={schedule.closeTime} dayLabel={DAY_NAMES[schedule.dayOfWeek]}
                   disabled={schedule.isClosed} onChange={times => updateDay(schedule.dayOfWeek, { ...times, isClosed: false })} />}
+                {!schedule.isClosed && <BreakIntervals schedule={schedule} compact={compact}
+                  onChange={extraIntervals => updateDay(schedule.dayOfWeek, { extraIntervals })} />}
               </div>
               {compact ? (!schedule.isClosed && (!openUtc || !closeUtc) && <p className="col-span-2 text-xs text-red-600 dark:text-red-400 @lg:col-span-3">Введите время в формате HH:mm.</p>) : <div className="text-xs font-body">
                 {schedule.isClosed ? (
@@ -133,6 +137,43 @@ export const ScheduleEditor: React.FC<ScheduleEditorProps> = ({ value, onChange,
         </dl>
       </section>}
     </div>
+  );
+};
+
+/** Opening intervals after breaks; without these the stored hours would look (and be saved) shorter than they are. */
+const BreakIntervals: React.FC<{
+  schedule: AdminShopSchedule;
+  compact?: boolean;
+  onChange: (intervals: ScheduleInterval[] | undefined) => void;
+}> = ({ schedule, compact, onChange }) => {
+  const intervals = schedule.extraIntervals ?? [];
+  const day = DAY_NAMES[schedule.dayOfWeek];
+  const update = (index: number, patch: Partial<ScheduleInterval>) =>
+    onChange(intervals.map((interval, i) => (i === index ? { ...interval, ...patch } : interval)));
+  const remove = (index: number) => {
+    const next = intervals.filter((_, i) => i !== index);
+    onChange(next.length ? next : undefined);
+  };
+  return (
+    <>
+      {intervals.map((interval, index) => (
+        <div key={index} className="flex items-center justify-end gap-2">
+          <span className="mr-auto text-xs text-text-muted">После перерыва</span>
+          <TimeInput label={`Открытие после перерыва ${index + 1}, ${day}`} value={interval.openTime} compact={compact}
+            onChange={openTime => update(index, { openTime })} />
+          <span className="text-text-muted" aria-hidden="true">—</span>
+          <TimeInput label={`Закрытие после перерыва ${index + 1}, ${day}`} value={interval.closeTime} compact={compact}
+            onChange={closeTime => update(index, { closeTime })} />
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => remove(index)}
+            aria-label={`Убрать перерыв ${index + 1}, ${day}`}><X className="h-4 w-4" aria-hidden /></Button>
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange([...intervals, { openTime: '', closeTime: '' }])}
+        aria-label={`Добавить перерыв, ${day}`}
+        className="ml-auto block min-h-6 rounded text-xs text-text-muted hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:hover:text-white">
+        + Перерыв
+      </button>
+    </>
   );
 };
 

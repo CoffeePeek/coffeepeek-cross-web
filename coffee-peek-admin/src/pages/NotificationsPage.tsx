@@ -178,7 +178,7 @@ export function NotificationsPage() {
   const [params] = useSearchParams();
   const [audience, setAudience] = useState<'user' | 'all'>('user');
   const templates = useQuery({ queryKey: templatesKey, queryFn: () => getNotificationTemplates().then(response => response.data) });
-  return <main className="mx-auto w-full max-w-6xl space-y-6 text-text-main dark:text-white">
+  return <div className="mx-auto w-full max-w-6xl space-y-6 text-text-main dark:text-white">
     <header><h2 className="font-display text-2xl font-bold">Уведомления</h2><p className="mt-1 text-sm text-text-muted dark:text-stone-400">Тексты автоматических уведомлений и сообщения пользователям.</p></header>
     <div role="group" aria-label="Получатели уведомления" className="flex flex-wrap gap-2">
       <Button variant={audience === 'user' ? 'primary' : 'secondary'} aria-pressed={audience === 'user'} onClick={() => setAudience('user')}>Одному пользователю</Button>
@@ -191,5 +191,5 @@ export function NotificationsPage() {
     {templates.isPending && <p role="status">Загрузка шаблонов…</p>}
     {templates.isError && <div role="alert"><p>{getErrorMessage(templates.error, 'Не удалось загрузить шаблоны')}</p><Button variant="secondary" onClick={() => void templates.refetch()}>Повторить</Button></div>}
     {templates.data?.map(template => <TemplateEditor key={template.category} template={template} />)}
-  </main>;
+  </div>;
 }

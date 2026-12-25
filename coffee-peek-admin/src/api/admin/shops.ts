@@ -24,14 +24,16 @@ import {
 export type CoffeeShopStatus = 'Active' | 'TemporarilyClosed' | 'PermanentlyClosed';
 export type { PriceRangeLevel } from '../../constants/priceRange';
 
-export interface AdminShopSchedule {
-  dayOfWeek: number;
-  isClosed?: boolean;
+export interface ScheduleInterval {
   openTime: string;
   closeTime: string;
-  utcDayOfWeek?: number;
-  openTimeUtc?: string;
-  closeTimeUtc?: string;
+}
+
+export interface AdminShopSchedule extends ScheduleInterval {
+  dayOfWeek: number;
+  isClosed?: boolean;
+  /** Opening intervals after breaks, in order. */
+  extraIntervals?: ScheduleInterval[];
 }
 
 export interface PublishedShopLocation {
@@ -177,25 +179,22 @@ function pickHiddenFlag(shop: Record<string, unknown>): boolean {
   return false;
 }
 
-function mapPublishedSchedules(raw: unknown): AdminShopSchedule[] {
+/** Backend schedule DTOs (UTC, either JSON casing) → local week. Shared with the browse API. */
+export function mapPublishedSchedules(raw: unknown): AdminShopSchedule[] {
   if (!Array.isArray(raw)) return [];
   return schedulesFromUtc(
     (raw as Record<string, unknown>[]).map((schedule) => {
-      const intervals = (schedule.intervals ?? schedule.Intervals) as
-        | Array<Record<string, unknown>>
-        | undefined;
-      const interval = Array.isArray(intervals) ? intervals[0] : undefined;
+      const intervals = schedule.intervals ?? schedule.Intervals;
       return {
         dayOfWeek: apiDayOfWeekToUi(
           (schedule.dayOfWeek ?? schedule.DayOfWeek) as number | string | undefined
         ),
         isClosed: Boolean(schedule.isClosed ?? schedule.IsClosed),
-        openTime: formatTimeSpan(
-          String(interval?.openTime ?? interval?.OpenTime ?? schedule.openTime ?? schedule.OpenTime ?? '')
-        ),
-        closeTime: formatTimeSpan(
-          String(interval?.closeTime ?? interval?.CloseTime ?? schedule.closeTime ?? schedule.CloseTime ?? '')
-        ),
+        // Older responses carry a single interval on the schedule itself.
+        intervals: (Array.isArray(intervals) ? intervals : [schedule]).map((interval: Record<string, unknown>) => ({
+          openTime: formatTimeSpan(String(interval.openTime ?? interval.OpenTime ?? '')),
+          closeTime: formatTimeSpan(String(interval.closeTime ?? interval.CloseTime ?? '')),
+        })),
       };
     })
   );
@@ -203,20 +202,14 @@ function mapPublishedSchedules(raw: unknown): AdminShopSchedule[] {
 
 /** Local week → JSON schedule DTOs (UTC, no duplicate days). Shared with the owner API. */
 export function toPublishedApiSchedules(schedules: AdminShopSchedule[]) {
-  return schedulesToUtc(schedules).map((schedule) =>
-    schedule.isClosed || !schedule.openTime || !schedule.closeTime
-      ? { dayOfWeek: uiDayToDotNetName(schedule.dayOfWeek), isClosed: true, intervals: [] }
-      : {
-          dayOfWeek: uiDayToDotNetName(schedule.dayOfWeek),
-          isClosed: false,
-          intervals: [
-            {
-              openTime: toBackendTime(schedule.openTime),
-              closeTime: toBackendTime(schedule.closeTime),
-            },
-          ],
-        }
-  );
+  return schedulesToUtc(schedules).map(({ dayOfWeek, isClosed, intervals }) => ({
+    dayOfWeek: uiDayToDotNetName(dayOfWeek),
+    isClosed,
+    intervals: intervals.map(({ openTime, closeTime }) => ({
+      openTime: toBackendTime(openTime),
+      closeTime: toBackendTime(closeTime),
+    })),
+  }));
 }
 
 export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
