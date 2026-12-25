@@ -183,3 +183,20 @@ test('mobile nearby and new quick filters survive URL restoration and reach the 
   }, { requiresAuth: false, signal });
   expect(html).toContain('aria-pressed="true"');
 });
+
+test('a metro page requests shops around its station and marks itself among the stations', async () => {
+  jest.mocked(useInfiniteQuery).mockReturnValue({ isPending: false } as never);
+  jest.mocked(useQuery).mockReturnValue({ data: [], isPending: false } as never);
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/cities/minsk/metro/vostok'] }, React.createElement(DiscoverySearchPage)));
+  const options = jest.mocked(useInfiniteQuery).mock.calls.at(-1)![0] as unknown as {
+    queryFn: (context: { pageParam: number; signal: AbortSignal }) => Promise<unknown>;
+  };
+  jest.mocked(httpClient.post).mockResolvedValue({ data: { items: [] } } as never);
+  await options.queryFn({ pageParam: 1, signal: new AbortController().signal });
+  expect(httpClient.post).toHaveBeenLastCalledWith('/api/v1/coffee-shops/search', expect.objectContaining({
+    filters: { city: 'minsk', origin: { latitude: 53.93445, longitude: 27.65135 }, radiusKm: 0.7 }, sort: 'distance_asc',
+  }), expect.anything());
+  expect(html).toContain('Кофейни у метро «Восток»');
+  expect(html).toMatch(/href="\/cities\/minsk\/metro\/vostok" aria-current="page"/);
+  expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+});

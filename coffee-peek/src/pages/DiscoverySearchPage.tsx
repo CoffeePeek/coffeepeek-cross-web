@@ -21,7 +21,7 @@ import { filterRoasters, normalizeQuery, shopFiltersSchema, type ShopFilters } f
 import { COFFEE_WAVES, getCoffeeWaveLabel, getCoffeeWaveRoman } from '../utils/coffeeWave';
 import cityCatalog from '../seo/cityCatalog.json';
 import shopCatalog from '../seo/shopCatalog.json';
-import minsk from '../constants/minskCatalog.json';
+import { cityTopics, isMetroTopic, topicsOfCity } from '../seo/cityTopics';
 import { MagnifyingGlass, SlidersHorizontal, Storefront, X } from '../components/Icon';
 
 type TabKind = 'shops' | 'roasters';
@@ -115,9 +115,11 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const [, segment] = pathname.match(/\/page\/([^/]+)$/) ?? [];
   const pageNumber = Number(segment ?? 1);
   const basePath = segment ? pathname.slice(0, pathname.lastIndexOf('/page/')) : pathname;
-  const cityTopic = Object.values(minsk.collections).find(topic => topic.path === basePath);
+  const cityTopic = cityTopics.find(topic => topic.path === basePath);
   const selectedCity = cityCatalog.find(city => basePath === `/cities/${city.slug}`
-    || (city.slug === 'minsk' && Boolean(cityTopic)));
+    || cityTopic?.path.startsWith(`/cities/${city.slug}/`));
+  const topicLinks = selectedCity ? topicsOfCity(selectedCity.slug) : [];
+  const metroLinks = topicLinks.filter(isMetroTopic);
   const isCatalog = basePath === '/shops' || Boolean(selectedCity);
   const usePagination = isCatalog && !shopCatalog.filterKeys.some(key => searchParams.has(key));
   const paginationPath = (page: number) => page === 1 ? basePath : `${basePath}/page/${page}`;
@@ -130,8 +132,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const shopFilters = useMemo((): ShopFilters => ({
     ...parseFiltersParam(searchParams),
     ...(selectedCity ? { city: selectedCity.slug } : {}),
-    ...(cityTopic && 'type' in cityTopic.filters ? { type: 'specialty' } : {}),
-    ...(cityTopic && 'tags' in cityTopic.filters ? { tags: cityTopic.filters.tags } : {}),
+    ...(cityTopic?.filters as ShopFilters | undefined),
   }), [searchParams, selectedCity, cityTopic]);
   const roasterTagsSelected = useMemo(() => searchParams.getAll('tags').filter(Boolean), [searchParams]);
 
@@ -570,8 +571,16 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             <nav aria-label="Кофейни по городам" className="flex flex-wrap gap-2">
               <a className="discovery-pill-btn" href="/shops">Все кофейни</a>
               {cityCatalog.map(city => <a className="discovery-pill-btn" key={city.slug} href={`/cities/${city.slug}`}><CityLandmarkIcon city={city.slug} />{city.name}</a>)}
-              {selectedCity?.slug === 'minsk' && Object.values(minsk.collections).map(topic => (
+              {topicLinks.filter(topic => !isMetroTopic(topic)).map(topic => (
                 <a className="discovery-pill-btn" key={topic.path} href={topic.path}>{topic.heading}</a>
+              ))}
+            </nav>
+          )}
+          {metroLinks.length > 0 && (
+            <nav aria-label="Кофейни у метро" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <span className="shrink-0 text-sm font-semibold" style={{ color: c.textSecondary }}>У метро:</span>
+              {metroLinks.map(topic => (
+                <a className="discovery-pill-btn shrink-0" key={topic.path} href={topic.path} aria-current={topic === cityTopic ? 'page' : undefined}>{topic.label}</a>
               ))}
             </nav>
           )}

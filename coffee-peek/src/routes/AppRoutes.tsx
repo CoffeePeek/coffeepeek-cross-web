@@ -6,7 +6,7 @@ import WobbleRing from '../components/WobbleRing';
 import { AuthenticatedLayout } from '../components/layouts/AuthenticatedLayout';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import minsk from '../constants/minskCatalog.json';
+import { topicsOfCity } from '../seo/cityTopics';
 import cityCatalog from '../seo/cityCatalog.json';
 import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
@@ -63,7 +63,7 @@ export const AppRoutes: React.FC = () => {
       <Route path="/shops/page/:number" element={<AuthenticatedLayout><DiscoverySearchPage key={pathname} /></AuthenticatedLayout>} />
       {cityCatalog.flatMap(({ slug }) => {
         const path = `/cities/${slug}`;
-        return [path, `${path}/page/:number`, ...(slug === 'minsk' ? Object.values(minsk.collections).flatMap(topic => [topic.path, `${topic.path}/page/:number`]) : [])]
+        return [path, `${path}/page/:number`, ...topicsOfCity(slug).flatMap(topic => [topic.path, `${topic.path}/page/:number`])]
           .map(route => <Route key={route} path={route} element={<AuthenticatedLayout><DiscoverySearchPage key={pathname} /></AuthenticatedLayout>} />);
       })}
       <Route path="/roasters" element={<AuthenticatedLayout><DiscoverySearchPage initialTab="roasters" /></AuthenticatedLayout>} />
