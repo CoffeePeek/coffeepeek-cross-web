@@ -1,5 +1,8 @@
 @import "tailwindcss";
+@import "react-image-crop/dist/ReactCrop.css";
+@import "./components/editorial/EditorialCropper.css";
 @import "./components/notifications/NotificationPreview.css";
+@import "./components/ui/telegram-controls.css";
 @config "../tailwind.config.js";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -78,4 +81,50 @@
 .maplibregl-map {
   z-index: 0;
   background: #1c1917;
+}
+
+/* Compact staff layout also serves unmarked mobile WebViews. Telegram can supply the visible viewport height. */
+@media (max-width: 1023px) {
+  .admin-telegram-shell { height: var(--admin-telegram-viewport-height, 100dvh); }
+  .admin-telegram-header {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+  .admin-telegram-main {
+    padding: 0.75rem max(0.75rem, env(safe-area-inset-right, 0px)) 1rem max(0.75rem, env(safe-area-inset-left, 0px));
+    scroll-padding-block: 0.75rem;
+  }
+  .admin-telegram-tabs {
+    padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+    padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
+  }
+  [data-admin-keyboard] .admin-telegram-tabs { display: none; }
+  :is([data-admin-telegram], [data-admin-compact-staff]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px;
+  }
+  :is([data-admin-telegram], [data-admin-compact-staff]) #admin-sidebar {
+    inset-block: 0 auto;
+    height: var(--admin-telegram-viewport-height, 100dvh);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  :is([data-admin-telegram], [data-admin-compact-staff]) #admin-sidebar nav :is(a, button) { min-height: 44px; }
+}
+
+@media (max-width: 639px) {
+  html:is([data-admin-telegram], [data-admin-compact-staff]) [data-telegram-dialog] {
+    bottom: var(--admin-telegram-viewport-bottom, 0px);
+    z-index: 60;
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has(.admin-telegram-shell) [data-admin-toast] {
+    bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  [data-admin-keyboard] body:has(.admin-telegram-shell) [data-admin-toast] {
+    bottom: calc(0.75rem + var(--admin-telegram-viewport-bottom, 0px));
+  }
 }

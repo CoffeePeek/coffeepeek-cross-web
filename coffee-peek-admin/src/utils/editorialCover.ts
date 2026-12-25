@@ -4,6 +4,10 @@ export interface EditorialSource {
   width: number;
   height: number;
 }
+export function fitEditorialSource(width: number, height: number, availableWidth: number, availableHeight: number) {
+  const scale = Math.max(0, Math.min(1, availableWidth / width, availableHeight / height));
+  return { width: width * scale, height: height * scale };
+}
 export function calculateEditorialCrop(
   width: number,
   height: number,

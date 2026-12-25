@@ -5,7 +5,8 @@ import { AlertCircle, ChevronDown, ChevronRight, CircleCheck, Download, RefreshC
 import {
   downloadOperationalLogs,
   getOperationalLogs,
-  setOperationalLogResolution,
+  setOperationalLogResolutions,
+  OperationalLogResolutionError,
   type OperationalLogEntry,
   type OperationalLogResolutionFilter,
   type OperationalLogSearch,
@@ -16,6 +17,8 @@ import { Input } from '../components/ui/Input';
 import { LoadError } from '../components/ui/LoadError';
 import { NativeSelect } from '../components/ui/NativeSelect';
 import { Pagination } from '../components/ui/Pagination';
+import { LogSelectionCheckbox } from '../components/operational-logs/LogSelectionCheckbox';
+import { useOperationalLogSelection } from '../hooks/useOperationalLogSelection';
 import { useToast } from '../contexts/ToastContext';
 import { getErrorMessage } from '../utils/errors';
 
@@ -102,7 +105,13 @@ interface ResolutionActions {
   pending: boolean;
 }
 
-function EntryDetails({ entry, actions }: { entry: OperationalLogEntry; actions?: ResolutionActions }) {
+interface ErrorSelection {
+  ids: ReadonlySet<string>;
+  toggle: (ids: string[], checked: boolean) => void;
+  pending: boolean;
+}
+
+function EntryDetails({ entry, actions, selection }: { entry: OperationalLogEntry; actions?: ResolutionActions; selection?: ErrorSelection }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -120,6 +129,8 @@ function EntryDetails({ entry, actions }: { entry: OperationalLogEntry; actions?
         <Button variant="secondary" size="sm" onClick={() => void copy()}>{copied ? 'Скопировано' : 'Копировать JSON'}</Button>
       </div>
       {entry.id && <div className="flex flex-wrap items-center gap-3">
+        {selection && !entry.resolution && <LogSelectionCheckbox checked={selection.ids.has(entry.id)} disabled={selection.pending}
+          label={`Выбрать ошибку от ${formatTime(entry.timestampUtc)}`} onChange={checked => selection.toggle([entry.id!], checked)} />}
         <span className="text-xs text-text-muted dark:text-stone-400">
           {entry.resolution ? 'Решено ' + formatTime(entry.resolution.resolvedAtUtc) : 'Открыто'}
         </span>
@@ -162,7 +173,7 @@ function LogRow({ entry }: { entry: OperationalLogEntry }) {
   );
 }
 
-function ErrorRow({ group, actions }: { group: ErrorGroup; actions: ResolutionActions }) {
+function ErrorRow({ group, actions, selection }: { group: ErrorGroup; actions: ResolutionActions; selection?: ErrorSelection }) {
   const [expanded, setExpanded] = useState(false);
   const { latest } = group;
   const openIds: string[] = [];
@@ -173,10 +184,16 @@ function ErrorRow({ group, actions }: { group: ErrorGroup; actions: ResolutionAc
     else openIds.push(entry.id);
   }
   const allResolved = resolvedIds.length === group.entries.length;
+  const selectedCount = openIds.filter(id => selection?.ids.has(id)).length;
   return (
     <li className="border-b border-border-light last:border-b-0 dark:border-border-dark">
+      <div className="flex items-start">
+      {selection && <div className="pl-2 pt-2 sm:pl-3"><LogSelectionCheckbox
+        checked={openIds.length > 0 && selectedCount === openIds.length} mixed={selectedCount > 0 && selectedCount < openIds.length}
+        disabled={selection.pending || !openIds.length} label={`Выбрать группу: ${group.title}`}
+        onChange={checked => selection.toggle(openIds, checked)} /></div>}
       <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
-        className="grid w-full min-w-0 gap-3 px-4 py-4 text-left hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 dark:hover:bg-white/5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_130px_120px_100px] lg:items-center">
+        className="grid min-w-0 flex-1 gap-3 px-4 py-4 text-left hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 dark:hover:bg-white/5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_130px_120px_100px] lg:items-center">
         <span className="flex min-w-0 items-start gap-3">
           {allResolved
             ? <CircleCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -195,6 +212,7 @@ function ErrorRow({ group, actions }: { group: ErrorGroup; actions: ResolutionAc
         )}</span>
         <span className="flex items-center gap-1 pl-7 text-xs font-medium text-primary-dark dark:text-primary lg:pl-0">Подробнее {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
       </button>
+      </div>
       {expanded && <div className="space-y-3 px-4 pb-4 sm:px-5">
         <p className="text-xs text-text-muted dark:text-stone-400">Записи этой группы на текущей странице</p>
         {group.entries.length > 1 && <div className="flex flex-wrap gap-2">
@@ -203,13 +221,13 @@ function ErrorRow({ group, actions }: { group: ErrorGroup; actions: ResolutionAc
           {resolvedIds.length > 0 && <Button variant="secondary" size="sm" disabled={actions.pending}
             onClick={() => actions.onChange(resolvedIds, false)}>Открыть снова ({resolvedIds.length})</Button>}
         </div>}
-        {group.entries.length === 1 ? <EntryDetails entry={latest} actions={actions} /> : group.entries.map((entry, index) =>
+        {group.entries.length === 1 ? <EntryDetails entry={latest} actions={actions} selection={selection} /> : group.entries.map((entry, index) =>
           <details key={`${entry.timestampUtc}-${index}`} className="rounded-lg border border-border-light dark:border-border-dark">
             <summary className="cursor-pointer px-4 py-3 text-xs font-medium text-text-main marker:text-text-muted dark:text-stone-100">
               <time dateTime={entry.timestampUtc} className="font-mono tabular-nums">{formatTime(entry.timestampUtc)}</time>
               {entry.traceId && <span className="ml-3 break-all font-mono font-normal text-text-muted dark:text-stone-400">Trace: {entry.traceId}</span>}
             </summary>
-            <div className="px-3 pb-3"><EntryDetails entry={entry} actions={actions} /></div>
+            <div className="px-3 pb-3"><EntryDetails entry={entry} actions={actions} selection={selection} /></div>
           </details>,
         )}
       </div>}
@@ -250,22 +268,36 @@ export function OperationalLogsPage() {
     page,
     pageSize: PAGE_SIZE,
   };
+  const selection = useOperationalLogSelection(search, view);
+  const [resolutionProgress, setResolutionProgress] = useState<{ completed: number; total: number } | null>(null);
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: [...LOG_QUERY_KEY, search],
-    queryFn: () => getOperationalLogs(search).then(response => response.data),
+    queryFn: ({ signal }) => getOperationalLogs(search, signal).then(response => response.data),
     enabled: !invalidRange,
   });
   const { mutate: changeResolution, isPending: resolutionPending } = useMutation({
-    mutationFn: ({ ids, resolved }: { ids: string[]; resolved: boolean }) => setOperationalLogResolution(ids, resolved),
-    onSuccess: async (_, { resolved }) => {
-      await queryClient.invalidateQueries({ queryKey: LOG_QUERY_KEY });
-      showToast(resolved ? 'Ошибки отмечены решёнными' : 'Ошибки снова открыты', 'success');
+    mutationFn: ({ ids, resolved }: { ids: string[]; resolved: boolean }) => {
+      setResolutionProgress({ completed: 0, total: ids.length });
+      return setOperationalLogResolutions(ids, resolved, (completed, total) => setResolutionProgress({ completed, total }));
     },
-    onError: (failure) => showToast(getErrorMessage(failure, 'Не удалось изменить статус ошибки'), 'error'),
+    onSuccess: async (_, { ids, resolved }) => {
+      selection.toggle(ids, false);
+      await queryClient.invalidateQueries({ queryKey: LOG_QUERY_KEY });
+      showToast(`${resolved ? 'Отмечено решёнными' : 'Открыто снова'}: ${ids.length}`, 'success');
+    },
+    onError: async (failure, { ids, resolved }) => {
+      const completed = failure instanceof OperationalLogResolutionError ? failure.completedIds : [];
+      selection.toggle(completed, false);
+      if (resolved) selection.toggle(ids.filter(id => !completed.includes(id)), true);
+      const reason = getErrorMessage(failure instanceof OperationalLogResolutionError ? failure.cause : failure, 'Не удалось изменить статус ошибки');
+      showToast(`${completed.length ? `Обработано ${completed.length} из ${ids.length}. ` : ''}${reason}. ${resolved ? 'Необработанные ошибки остались выбранными. Повторите сохранение.' : 'Попробуйте ещё раз.'}`, 'error');
+      await queryClient.invalidateQueries({ queryKey: LOG_QUERY_KEY });
+    },
+    onSettled: () => setResolutionProgress(null),
   });
   const actions: ResolutionActions = {
     onChange: (ids, resolved) => changeResolution({ ids, resolved }),
-    pending: resolutionPending,
+    pending: resolutionPending || selection.collecting,
   };
 
   const lastPage = data ? Math.max(1, Math.min(data.totalPages, MAX_PAGE)) : null;
@@ -279,6 +311,9 @@ export function OperationalLogsPage() {
 
   const errorGroups = view === 'errors' ? groupErrors(data?.items ?? [], sort) : [];
   const supportsResolution = data?.items.every(entry => Boolean(entry.id)) ?? true;
+  const openPageIds = [...new Set((data?.items ?? []).flatMap(entry => entry.id && !entry.resolution ? [entry.id] : []))];
+  const selectedOnPage = openPageIds.filter(id => selection.ids.has(id)).length;
+  const rowSelection: ErrorSelection = { ids: selection.ids, toggle: selection.toggle, pending: resolutionPending || selection.collecting };
 
   const setFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -325,14 +360,14 @@ export function OperationalLogsPage() {
           <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white">Логи сервисов</h2>
           <p className="mt-1 text-sm text-text-muted dark:text-stone-400">События и ошибки за последние 7 дней. Старые записи удаляются автоматически.</p>
         </div>
-        <Button variant="secondary" onClick={() => void refetch()} disabled={invalidRange} loading={isFetching}>
+        <Button variant="secondary" onClick={() => void refetch()} disabled={invalidRange || resolutionPending || selection.collecting} loading={isFetching}>
           <RefreshCw className="h-4 w-4" /> Обновить
         </Button>
       </header>
 
       <nav aria-label="Разделы логов" className="flex gap-1 border-b border-border-light dark:border-border-dark">
         {(['logs', 'errors'] as const).map(item => (
-          <button key={item} type="button" aria-current={view === item ? 'page' : undefined} onClick={() => setView(item)}
+          <button key={item} type="button" disabled={resolutionPending} aria-current={view === item ? 'page' : undefined} onClick={() => setView(item)}
             className={'min-h-10 border-b-2 px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ' + (view === item ? 'border-primary text-text-main dark:text-white' : 'border-transparent text-text-muted hover:text-text-main dark:text-stone-400 dark:hover:text-white')}>
             {item === 'logs' ? 'Журнал логов' : 'Ошибки'}
           </button>
@@ -345,7 +380,7 @@ export function OperationalLogsPage() {
           { value: 'resolved', label: 'Решённые' },
           { value: 'all', label: 'Все' },
         ] as const).map(option => (
-          <Button key={option.value} size="sm" variant={resolution === option.value ? 'primary' : 'secondary'}
+          <Button key={option.value} size="sm" disabled={resolutionPending} variant={resolution === option.value ? 'primary' : 'secondary'}
             aria-pressed={resolution === option.value}
             onClick={() => setFilter('resolution', option.value === 'open' ? '' : option.value)}>
             {option.label}
@@ -353,7 +388,7 @@ export function OperationalLogsPage() {
         ))}
       </div>}
 
-      <section className="space-y-3 rounded-xl border border-border-light bg-white p-4 shadow-sm dark:border-border-dark dark:bg-surface-dark" aria-label="Фильтры логов">
+      <fieldset disabled={resolutionPending} className="min-w-0 space-y-3 rounded-xl border border-border-light bg-white p-4 shadow-sm dark:border-border-dark dark:bg-surface-dark" aria-label="Фильтры логов">
         <form onSubmit={applyQuery} className="flex flex-col gap-2 sm:flex-row">
           <label className="min-w-0 flex-1">
             <span className="sr-only">Поиск по сообщению, категории и идентификатору</span>
@@ -408,7 +443,7 @@ export function OperationalLogsPage() {
         </div>
         {invalidRange && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Начало периода должно быть раньше конца.</p>}
         {downloadError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{downloadError}</p>}
-      </section>
+      </fieldset>
 
       {error && <LoadError message={getErrorMessage(error, 'Не удалось загрузить логи')} onRetry={() => void refetch()} retrying={isFetching} />}
       <Card className="overflow-hidden">
@@ -419,6 +454,21 @@ export function OperationalLogsPage() {
           </div>
           {data && <span className="tabular-nums text-text-muted dark:text-stone-400">Записей: {data.total.toLocaleString('ru-RU')}{view === 'errors' ? ` · Групп на странице: ${errorGroups.length}` : ''}</span>}
         </div>
+        {view === 'errors' && supportsResolution && data && <div className="space-y-2 border-b border-border-light px-4 py-3 dark:border-border-dark sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-auto text-sm tabular-nums" aria-live="polite">Выбрано ошибок: {selection.ids.size}</span>
+            {resolution !== 'resolved' && <Button variant="secondary" size="sm" loading={selection.collecting}
+              disabled={resolutionPending || invalidRange || isFetching || !data.total}
+              onClick={() => void selection.selectAllMatching()}>Выбрать все открытые по фильтру</Button>}
+            <Button size="sm" disabled={!selection.ids.size || selection.collecting || invalidRange} loading={resolutionPending}
+              onClick={() => changeResolution({ ids: [...selection.ids], resolved: true })}>Отметить решёнными ({selection.ids.size})</Button>
+            {(selection.ids.size > 0 || selection.collecting) && <Button variant="ghost" size="sm" disabled={resolutionPending}
+              onClick={selection.clear}>{selection.collecting ? 'Отменить выбор' : 'Снять выбор'}</Button>}
+          </div>
+          <p className="text-xs text-text-muted dark:text-stone-400">Выбор по фильтру включает открытые ошибки со всех страниц. Новые записи после выбора остаются открытыми.</p>
+          {resolutionProgress && <p role="status" className="text-xs tabular-nums">Обработано: {resolutionProgress.completed} из {resolutionProgress.total}</p>}
+          {selection.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{selection.error}</p>}
+        </div>}
         {isLoading && <p className="px-5 py-8 text-center text-sm text-text-muted" role="status">Загрузка логов…</p>}
         {!isLoading && data?.items.length === 0 && <p className="px-5 py-8 text-center text-sm text-text-muted">По выбранным фильтрам записей нет</p>}
         {data && view === 'logs' && <>
@@ -428,13 +478,20 @@ export function OperationalLogsPage() {
           <ol aria-label="Записи логов">{data.items.map((entry, index) => <LogRow key={`${entry.timestampUtc}-${entry.service}-${index}`} entry={entry} />)}</ol>
         </>}
         {data && view === 'errors' && <>
-          <div className="hidden grid-cols-[minmax(0,1fr)_130px_120px_100px] gap-3 border-b border-border-light bg-stone-50 px-5 py-2 text-[11px] font-semibold uppercase tracking-wide text-text-muted dark:border-border-dark dark:bg-white/5 dark:text-stone-400 lg:grid">
+          <div className="flex items-center border-b border-border-light bg-stone-50 dark:border-border-dark dark:bg-white/5">
+            {supportsResolution && <div className="pl-2 sm:pl-3"><LogSelectionCheckbox
+              checked={openPageIds.length > 0 && selectedOnPage === openPageIds.length} mixed={selectedOnPage > 0 && selectedOnPage < openPageIds.length}
+              disabled={rowSelection.pending || isFetching || !openPageIds.length} label="Выбрать все открытые ошибки на странице"
+              onChange={checked => selection.toggle(openPageIds, checked)} /></div>}
+            <div className="hidden min-w-0 flex-1 grid-cols-[minmax(0,1fr)_130px_120px_100px] gap-3 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-text-muted dark:text-stone-400 sm:px-5 lg:grid">
             <span>Ошибка</span><span>Последняя</span><span>Записей на странице</span><span />
+            </div>
+            <span className="text-xs text-text-muted lg:hidden">Выбрать открытые на странице</span>
           </div>
-          <ol aria-label="Группы ошибок">{errorGroups.map(group => <ErrorRow key={group.key} group={group} actions={actions} />)}</ol>
+          <ol aria-label="Группы ошибок">{errorGroups.map(group => <ErrorRow key={group.key} group={group} actions={actions} selection={supportsResolution ? rowSelection : undefined} />)}</ol>
         </>}
         {data && data.totalPages > 1 && <div className="border-t border-border-light px-5 py-3 dark:border-border-dark">
-          <Pagination page={page} totalPages={Math.min(data.totalPages, MAX_PAGE)} onPageChange={next => setFilter('page', String(next))} />
+          <fieldset disabled={resolutionPending}><Pagination page={page} totalPages={Math.min(data.totalPages, MAX_PAGE)} onPageChange={next => setFilter('page', String(next))} /></fieldset>
         </div>}
       </Card>
     </div>

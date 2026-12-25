@@ -12,3 +12,5 @@ export function goBackOrHome(navigate: NavigateFunction, fallback = '/') {
   }
   navigate(fallback);
 }
+
+export const NEWSLETTER_PREFERENCES_PATH = '/profile/newsletter';

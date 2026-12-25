@@ -97,7 +97,8 @@ async function pasteImage(page) {
 async function initialView(page, theme, width) {
   const name = `${theme}-${width}`;
   const tabs = page.getByRole('tablist', { name: 'Разделы кофейни' });
-  assert.equal(await tabs.getByRole('tab').count(), 4);
+  assert.equal(await tabs.getByRole('tab').count(), 5);
+  assert.equal(await tabs.getByRole('tab', { name: 'Полка зерна' }).count(), 1);
   assert.equal(await page.getByRole('heading', { name: 'Владелец бизнеса', exact: true }).isVisible(), false, 'Owner administration is visible on the routine card');
   assert.equal(await page.getByRole('heading', { name: 'Меню', exact: true }).isVisible(), false, 'Menu editor is visible on the routine card');
   assert.equal(await requestCount(page, 'GET', source), 0, 'Source submission should load when Management is activated');

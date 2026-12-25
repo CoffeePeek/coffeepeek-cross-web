@@ -1,5 +1,6 @@
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: jest.fn(() => ({ theme: 'dark' })) }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: jest.fn() }));
+jest.mock('../src/components/ThemeToggle', () => ({ __esModule: true, default: () => null }));
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -8,22 +9,26 @@ import { useTheme } from '../src/contexts/ThemeContext';
 import { useUser } from '../src/contexts/UserContext';
 import Header from '../src/components/Header';
 
-const render = (route = '/') => renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(Header)));
+const render = (route = '/') =>
+  renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(Header)));
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(useTheme).mockReturnValue({ theme: 'dark' } as never);
 });
 
-test('header keeps the home wordmark and application popup without navigation tabs', () => {
-  const html = render();
+test('header keeps the home wordmark, HIG discovery tabs, mobile menu button, and application popup without account controls', () => {
+  const html = render('/search');
   expect(html).toContain('aria-label="Основные разделы"');
   expect(html).toContain('href="/"');
+  expect(html).toContain('href="/search"');
+  expect(html).toContain('href="/picks"');
+  expect(html).toContain('href="/map"');
+  expect(html).toContain('aria-current="page"');
   expect(html).toContain('Приложение');
-  expect(html).not.toContain('Главная');
-  expect(html).not.toContain('Для бизнеса');
-  expect(html.match(/<a\b/g)).toHaveLength(1);
-  for (const href of ['/download', '/support', '/search', '/map', '/feed', '/shops', '/coffees', '/roasters', '/profile', '/settings', '/login', '/register']) {
+  expect(html).toContain('aria-label="Открыть меню"');
+  expect(html).toContain('aria-controls="mobile-nav-dialog"');
+  for (const href of ['/feed', '/coffees', '/profile', '/settings', '/login', '/register']) {
     expect(html).not.toContain(`href="${href}`);
   }
   expect(html).not.toContain('Выбрать город');
@@ -38,8 +43,6 @@ test('the application button announces its dialog and starts closed', () => {
   const toggle = html.match(/<button\b[^>]*aria-controls="app-download-dialog"[^>]*>/)?.[0];
   expect(toggle).toContain('aria-haspopup="dialog"');
   expect(toggle).toContain('aria-expanded="false"');
-  expect(html).not.toContain('mobile-navigation');
-  expect(html).not.toContain('Открыть меню');
 });
 
 test('the visible wordmark links home in the light theme on any route', () => {

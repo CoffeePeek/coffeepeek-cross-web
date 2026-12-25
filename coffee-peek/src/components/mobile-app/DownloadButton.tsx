@@ -24,6 +24,7 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({ channel, href, label, d
 
   return <a
     href={disabled ? undefined : href}
+    rel={!disabled && href.startsWith('/download/') ? 'nofollow' : undefined}
     role={disabled ? 'link' : undefined}
     aria-disabled={disabled || undefined}
     onClick={event => {

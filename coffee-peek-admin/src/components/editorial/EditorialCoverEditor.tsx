@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { httpClient } from '../../api/core/httpClient';
 import {
   uploadEditorialCover,
   type EditorialCover,
   type EditorialCoverUpload,
+  type EditorialCrop,
 } from '../../api/editorialCollections';
 import {
   calculateEditorialCrop,
@@ -16,6 +18,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '../ui/Dialog';
 import { EditorialCoverImage } from './EditorialCoverImage';
+import { EditorialCropper } from './EditorialCropper';
 
 export interface PendingEditorialCover {
   upload: EditorialCoverUpload;
@@ -39,15 +42,13 @@ export function EditorialCoverEditor({
 }: Props) {
   const [source, setSource] = useState<EditorialSource>();
   const [sourceUrl, setSourceUrl] = useState<string>();
-  const [zoom, setZoom] = useState(1);
-  const [horizontal, setHorizontal] = useState(0.5);
-  const [vertical, setVertical] = useState(0.5);
+  const [crop, setCrop] = useState<EditorialCrop>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const mounted = useRef(true);
-  const appliedSource = useRef<EditorialSource | undefined>(undefined);
+  const appliedSource = useRef<{ source: EditorialSource; crop: EditorialCrop } | undefined>(undefined);
   const uploadOperation = useRef<{ file: File; signature: string; id: string } | undefined>(undefined);
   useEffect(() => {
     mounted.current = true;
@@ -65,9 +66,6 @@ export function EditorialCoverEditor({
     setSourceUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [source]);
-  const crop = source
-    ? calculateEditorialCrop(source.width, source.height, zoom, horizontal, vertical)
-    : undefined;
   function updateBusy(value: boolean) {
     setBusy(value);
     onBusyChange(value);
@@ -79,9 +77,7 @@ export function EditorialCoverEditor({
       const normalized = await normalizeEditorialSource(blob);
       if (mounted.current) {
         setSource(normalized);
-        setZoom(1);
-        setHorizontal(0.5);
-        setVertical(0.5);
+        setCrop(calculateEditorialCrop(normalized.width, normalized.height));
       }
     } catch (reason) {
       if (mounted.current) setError(getErrorMessage(reason, 'Не удалось открыть фото'));
@@ -91,7 +87,8 @@ export function EditorialCoverEditor({
   }
   async function recrop() {
     if (localUrl && appliedSource.current) {
-      setSource(appliedSource.current);
+      setSource(appliedSource.current.source);
+      setCrop(appliedSource.current.crop);
       return;
     }
     if (!cover?.sourceUrl) return;
@@ -107,7 +104,7 @@ export function EditorialCoverEditor({
     }
   }
   async function apply() {
-    if (!source || !crop || !collectionId) return;
+    if (!source || !crop || !collectionId || crop.width <= 0 || crop.height <= 0) return;
     setError('');
     updateBusy(true);
     controller.current = new AbortController();
@@ -125,7 +122,7 @@ export function EditorialCoverEditor({
         controller.current.signal,
       );
       if (mounted.current) {
-        appliedSource.current = source;
+        appliedSource.current = { source, crop };
         onChange({ upload, preview });
         setSource(undefined);
       }
@@ -197,6 +194,7 @@ export function EditorialCoverEditor({
         }}
       >
         <DialogContent
+          className="flex h-[min(90dvh,820px)] w-[calc(100%-1rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:w-[calc(100%-2rem)]"
           onEscapeKeyDown={(event) => {
             if (busy) event.preventDefault();
           }}
@@ -204,72 +202,28 @@ export function EditorialCoverEditor({
             if (busy) event.preventDefault();
           }}
         >
-          <DialogTitle>Кадрирование обложки</DialogTitle>
-          <DialogDescription>
-            Выберите область для карточки. Оригинал останется доступен в редакторе.
-          </DialogDescription>
-          <div className="relative aspect-[3/2] overflow-hidden rounded-lg bg-stone-100">
-            {sourceUrl && crop && (
-              <img
-                alt="Предпросмотр кадрирования"
-                src={sourceUrl}
-                className="absolute max-w-none"
-                style={{
-                  width: `${100 / crop.width}%`,
-                  height: `${100 / crop.height}%`,
-                  left: `${(-crop.x / crop.width) * 100}%`,
-                  top: `${(-crop.y / crop.height) * 100}%`,
-                }}
-              />
-            )}
+          <div className="shrink-0 border-b border-border-light p-4 pr-14 dark:border-border-dark sm:px-6 sm:pr-14">
+            <DialogTitle>Кадрирование обложки</DialogTitle>
+            <DialogDescription className="mt-1">
+              Перемещайте рамку и тяните за углы. В обложку попадёт выделенная область 3:2.
+            </DialogDescription>
           </div>
-          <label className="grid gap-1 text-sm">
-            Масштаб
-            <input
-              type="range"
-              min={1}
-              max={3}
-              step={0.01}
-              value={zoom}
-              disabled={busy}
-              onChange={(event) => setZoom(Number(event.target.value))}
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            По горизонтали
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={horizontal}
-              disabled={busy}
-              onChange={(event) => setHorizontal(Number(event.target.value))}
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            По вертикали
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={vertical}
-              disabled={busy}
-              onChange={(event) => setVertical(Number(event.target.value))}
-            />
-          </label>
+          {source && sourceUrl && crop && <EditorialCropper source={source} url={sourceUrl} crop={crop} disabled={busy} onChange={setCrop} />}
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="shrink-0 px-4 py-2 text-sm text-red-700 dark:text-red-300 sm:px-6">
               {error}
             </p>
           )}
-          <DialogFooter>
-            <Button variant="secondary" disabled={busy} onClick={() => setSource(undefined)}>
+          <DialogFooter className="shrink-0 flex-row items-center gap-2 border-t border-border-light px-4 py-3 dark:border-border-dark sm:px-6">
+            <Button variant="ghost" className="mr-auto h-11 min-w-11 px-2 sm:px-3" disabled={busy} aria-label="Сбросить рамку"
+              onClick={() => source && setCrop(calculateEditorialCrop(source.width, source.height))}>
+              <RotateCcw size={16} aria-hidden /><span className="hidden sm:inline">Сбросить рамку</span>
+            </Button>
+            <Button variant="secondary" className="min-h-11" disabled={busy} onClick={() => setSource(undefined)}>
               Отмена
             </Button>
-            <Button loading={busy} onClick={() => void apply()}>
-              Применить кадрирование
+            <Button className="min-h-11" loading={busy} disabled={!sourceUrl || !crop || crop.width <= 0 || crop.height <= 0} onClick={() => void apply()}>
+              Применить
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -56,7 +56,7 @@ test('an owner editorial proposal is readable and approved as sent, without the 
     baseline: { coffeeWave: 2, tagIds: [] }, proposed: { coffeeWave: 4, tagIds: ['tag-1'] },
   } } });
   const text = page.document.body.textContent;
-  expect(text).toContain('Волна и теги от владельца');
+  expect(text).toContain('Волна и редакционные теги');
   expect(text).toContain('4-я волна');
   expect(text).toContain('Фильтр');
   expect(text).not.toContain('Сохранить исправления');

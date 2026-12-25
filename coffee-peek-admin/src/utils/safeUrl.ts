@@ -22,20 +22,6 @@ export function safeHrefUrl(url: string | null | undefined): string | undefined 
   return safeHttpUrl(trimmed);
 }
 
-const YANDEX_HOST_RE = /(?:^|\.)yandex\.(?:ru|by|com|kz|uz)$/i;
-
-/** Allows only HTTPS Yandex map widget URLs for the import dossier iframe. */
-export function safeYandexEmbedUrl(url: string | null | undefined): string | undefined {
-  const safe = safeHttpUrl(url);
-  if (!safe) return undefined;
-  try {
-    const parsed = new URL(safe);
-    return parsed.protocol === 'https:' && YANDEX_HOST_RE.test(parsed.hostname) ? parsed.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Validates an internal router redirect path, preventing open redirects and auth loops. */
 export function safeInternalRedirect(path: string | null | undefined, fallback = '/dashboard'): string {
   const trimmed = path?.trim();

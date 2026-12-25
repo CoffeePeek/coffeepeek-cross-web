@@ -45,7 +45,7 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const authenticating = useRef(false);
-  const googleConfigured = Boolean(getGoogleClientId());
+  const googleConfigured = (location.state?.from?.pathname !== '/telegram') && Boolean(getGoogleClientId());
   const sessionMessage = forceLogoutMessage(searchParams.get('reason') || undefined);
   const showSessionNotice = Boolean(searchParams.get('reason'));
   const returnLocation = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;

@@ -28,8 +28,8 @@ test('a loaded check-in remains readable with its page metadata', () => {
   expect(html).toContain('aria-label="На главную"');
   expect(html).not.toContain('Открыть ленту');
   expect(html).not.toContain('Скачать приложение');
-  expect(usePageTitle).toHaveBeenLastCalledWith('Анна в «Кофейня»', {
-    description: 'Текст публикации', canonicalPath: '/check-ins/post-id', noindex: false,
+  expect(usePageTitle).toHaveBeenLastCalledWith('Анна — чекин в кофейне «Кофейня»', {
+    description: 'Текст публикации', canonicalPath: '/check-ins/post-id', noindex: true,
   });
 });
 

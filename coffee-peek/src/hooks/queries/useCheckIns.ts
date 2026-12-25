@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '../../contexts/UserContext';
 import { getCatalogScope } from '../../lib/catalogSession';
+import { consumeSsrCheckInData } from '../../lib/ssrHydration';
 import { invalidateProtectedPhotos } from '../../lib/photoSession';
 import { captureAnalyticsEvent } from '../../lib/analytics';
 import type { CheckInFlow } from '../../lib/checkInAnalytics';
@@ -20,8 +22,15 @@ export function useCheckIns(page = 1, pageSize = 10, enabled = true) {
 
 export function useCheckIn(id?: string) {
   const { isLoading } = useUser();
-  return useQuery({ queryKey: [...checkInKeys.all, 'detail', getCatalogScope(), id],
-    queryFn: () => getCheckInById(id!).then(r => r.data), enabled: !!id && !isLoading });
+  const [hydrated] = useState(() => ({ id, data: consumeSsrCheckInData(id) }));
+  const initialData = hydrated.id === id ? hydrated.data : undefined;
+  return useQuery({
+    queryKey: [...checkInKeys.all, 'detail', getCatalogScope(), id],
+    queryFn: () => getCheckInById(id!).then(r => r.data),
+    initialData,
+    staleTime: initialData ? 30_000 : 0,
+    enabled: !!id && !isLoading,
+  });
 }
 
 export function usePublicCheckIns(filters: Omit<PublicCheckInFilters, 'cursor'>, enabled = true) {

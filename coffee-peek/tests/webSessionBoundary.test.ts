@@ -93,7 +93,7 @@ describe('WebSessionBoundary route isolation', () => {
     }
   );
 
-  test.each(['/login', '/profile/delete'])(
+  test.each(['/login', '/profile/delete', '/profile/newsletter'])(
     'authenticated utility route %s mounts UserProvider and wraps children inside Suspense gate',
     (route) => {
       const { tree, child } = evaluateAtRoute(route);
@@ -112,8 +112,8 @@ describe('WebSessionBoundary route isolation', () => {
     }
   );
 
-  test('public route mounts GuestUserProvider and enables public browsing mode', () => {
-    const { tree, child } = evaluateAtRoute('/coffee-shops/1801');
+  test.each(['/coffee-shops/1801', '/privacy'])('public route %s mounts GuestUserProvider without restoring a session', (route) => {
+    const { tree, child } = evaluateAtRoute(route);
     expect(isPublicBrowsing()).toBe(true);
     expect(React.isValidElement(tree)).toBe(true);
     const rootEl = tree as React.ReactElement<{ children?: unknown }>;

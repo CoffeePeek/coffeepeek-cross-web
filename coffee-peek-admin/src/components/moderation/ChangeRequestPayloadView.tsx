@@ -1,3 +1,5 @@
+import { Input } from '../ui/Input';
+import type { MenuPriceDrafts } from '../../utils/menuReview';
 import { DataTable } from '@/src/components/ui/DataTable';
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +20,6 @@ import type {
   UploadedPhotoDto,
 } from '../../api/shopChangeRequests';
 import { useCatalogs } from '../../hooks/useCatalogs';
-import { coffeeWaveLabel, type CoffeeWave } from '../../constants/coffeeWave';
 import { safeHrefUrl } from '../../utils/safeUrl';
 
 const AVAIL_LABELS: Record<MenuItemAvailability, string> = {
@@ -172,11 +173,20 @@ function CatalogIdsView({
   );
 }
 
+interface CompactMenu {
+  drafts: MenuPriceDrafts;
+  corrections?: Array<{ slug: string; price: number }> | null;
+  onChange?: (slug: string, value: string) => void;
+  disabled: boolean;
+}
+
 function MenuItemsView({
   items,
   currentMenu,
   drinks,
+  compact,
 }: {
+  compact?: CompactMenu;
   items: NonNullable<ShopChangePayloadDto['menu']>['items'];
   currentMenu: ShopMenuDto | null | undefined;
   drinks: CoffeeDrinkDefinitionDto[];
@@ -210,7 +220,7 @@ function MenuItemsView({
     return parts.join(' · ');
   };
 
-  if (items.length === 0) return <EmptyNote>В заявке нет позиций меню</EmptyNote>;
+
 
   const changed = items.filter((item) => {
     const current = currentBySlug.get(item.slug);
@@ -232,6 +242,33 @@ function MenuItemsView({
     { header: 'В заявке', cell: ({ row }) => formatItem(row.original), meta: { className: 'align-top font-medium text-text-main dark:text-stone-100' } },
   ], [currentBySlug, nameFor]);
 
+  if (items.length === 0) return <EmptyNote>В заявке нет позиций меню</EmptyNote>;
+  if (compact) return (
+    <ul className="divide-y divide-border-light dark:divide-border-dark">
+      {items.map(item => {
+        const current = currentBySlug.get(item.slug);
+        const corrected = compact.corrections?.find(c => c.slug === item.slug);
+        return (
+          <li key={item.slug} className="space-y-1 py-3 text-sm first:pt-0">
+            <p className="font-semibold">{nameFor(item.slug)}</p>
+            <p className="text-text-muted">Сейчас: {current ? formatItem(current) : currentMenu ? 'нет в меню' : 'нет данных'}</p>
+            <p>В заявке: {formatItem(item)}</p>
+            {corrected && <p className="font-medium">Исправлено: {formatMenuPrice(corrected.price)}</p>}
+            {compact.onChange && item.availability === 'Present' && (
+              <label className="flex items-center justify-between gap-2 pt-1">
+                Цена, BYN
+                <Input aria-label={'Цена: ' + nameFor(item.slug)} inputMode="decimal" className="h-11 w-28 text-base"
+                  disabled={compact.disabled}
+                  value={compact.drafts.get(item.slug) ?? item.price ?? ''}
+                  onChange={event => compact.onChange?.(item.slug, event.target.value)} />
+              </label>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-text-muted dark:text-stone-400">
@@ -244,6 +281,7 @@ function MenuItemsView({
 }
 
 interface ChangeRequestPayloadViewProps {
+  compactMenu?: CompactMenu;
   section: ShopChangeSection;
   payload: ShopChangePayloadDto;
   shop?: PublishedShop | null;
@@ -253,6 +291,7 @@ interface ChangeRequestPayloadViewProps {
 export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> = ({
   section,
   payload,
+  compactMenu,
   shop,
   currentMenu,
 }) => {
@@ -271,7 +310,7 @@ export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> =
   const resolveCatalog = (kind: 'roasters' | 'equipments' | 'brewMethods' | 'beans') => (id: string) => {
     const list = catalogs?.[kind] ?? [];
     const found = list.find((item) => item.id === id);
-    if (!found) return id;
+    if (!found) return compactMenu ? 'Неизвестный элемент' : id;
     if (kind === 'equipments') {
       const equipment = found as { brand?: string; model?: string; name?: string };
       const label = [equipment.brand, equipment.model].filter(Boolean).join(' ').trim();
@@ -280,7 +319,7 @@ export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> =
     return ('name' in found && found.name) || id;
   };
 
-  const resolveTag = (id: string) => tags.find((tag) => tag.id === id)?.name ?? id;
+  const resolveTag = (id: string) => tags.find((tag) => tag.id === id)?.name ?? (compactMenu ? 'Неизвестный тег' : id);
 
   if (section === 'Description') {
     if (payload.description == null) return <EmptyNote>Описание в заявке не передано</EmptyNote>;
@@ -334,7 +373,7 @@ export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> =
       .map((photo) => ({
         id: photo!.id,
         url: photo!.fullUrl,
-        label: photo!.fileName || photo!.id,
+        label: photo!.fileName || (compactMenu ? 'Фото кофейни' : photo!.id),
         meta: 'оставляем',
       }));
     const missingRetained = (photos.retainedPhotoIds ?? []).filter(
@@ -348,7 +387,7 @@ export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> =
         <PhotoThumbGrid title="Оставляемые фото кофейни" photos={retained} />
         {missingRetained.length > 0 && (
           <p className="text-sm text-amber-700 dark:text-amber-300">
-            Не найдены в текущей галерее: {missingRetained.join(', ')}
+            Не найдены в текущей галерее: {compactMenu ? missingRetained.length : missingRetained.join(', ')}
           </p>
         )}
         <NewPhotosList photos={photos.newPhotos ?? []} />
@@ -386,54 +425,17 @@ export const ChangeRequestPayloadView: React.FC<ChangeRequestPayloadViewProps> =
       .map((photo) => ({
         id: photo!.id,
         url: photo!.fullUrl,
-        label: photo!.fileName || photo!.id || 'фото меню',
+        label: photo!.fileName || (compactMenu ? 'Фото меню' : photo!.id || 'фото меню'),
         meta: 'оставляем',
       }));
     return (
       <div className="space-y-6">
-        <MenuItemsView items={menu.items ?? []} currentMenu={currentMenu} drinks={drinks} />
-        <PhotoThumbGrid title="Оставляемые фото меню" photos={retained} />
-        <NewPhotosList photos={menu.newPhotos ?? []} />
+        <MenuItemsView compact={compactMenu} items={menu.items ?? []} currentMenu={currentMenu} drinks={drinks} />
+        {(!compactMenu || retained.length > 0) && <PhotoThumbGrid title="Оставляемые фото меню" photos={retained} />}
+        {(!compactMenu || !!menu.newPhotos?.length) && <NewPhotosList photos={menu.newPhotos ?? []} />}
       </div>
     );
   }
 
-  if (section === 'CoffeeShelf') {
-    const items = payload.coffeeShelf?.items ?? [];
-    if (!items.length) return <EmptyNote>Изменения полки в заявке не переданы</EmptyNote>;
-    return (
-      <ul className="divide-y divide-border-light rounded-xl border border-border-light text-sm dark:divide-border-dark dark:border-border-dark">
-        {items.map((item) => (
-          <li key={`${item.coffeeSlug}-${item.weightGrams}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-            <span className="min-w-0 break-words font-medium">{item.coffeeSlug} · {item.weightGrams} г</span>
-            <span className={item.isAvailable ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>
-              {item.isAvailable ? 'Появился на полке' : 'Закончился'}
-            </span>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  if (section === 'OwnerEditorial') {
-    const change = payload.ownerEditorial;
-    if (!change) return <EmptyNote>Предложение владельца не передано</EmptyNote>;
-    const { baseline, proposed } = change;
-    const wave = (value: number | null) => coffeeWaveLabel(value as CoffeeWave | null);
-    const added = proposed.tagIds.filter((id) => !baseline.tagIds.includes(id));
-    const removed = baseline.tagIds.filter((id) => !proposed.tagIds.includes(id));
-    return (
-      <dl className="grid gap-4 sm:grid-cols-2">
-        <Field label="Кофейная волна">
-          {baseline.coffeeWave === proposed.coffeeWave
-            ? 'Без изменений'
-            : <DiffValue before={wave(baseline.coffeeWave)} after={wave(proposed.coffeeWave)} />}
-        </Field>
-        {added.length > 0 && <Field label="Добавить теги"><ChipList items={added.map(resolveTag)} /></Field>}
-        {removed.length > 0 && <Field label="Убрать теги"><ChipList items={removed.map(resolveTag)} /></Field>}
-      </dl>
-    );
-  }
-
-  return <EmptyNote>Эта версия панели не знает раздел «{section}». Откройте JSON, чтобы увидеть данные.</EmptyNote>;
+  return <EmptyNote>Неизвестный тип секции</EmptyNote>;
 };

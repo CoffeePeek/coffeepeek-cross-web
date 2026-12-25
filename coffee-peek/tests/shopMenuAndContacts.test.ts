@@ -49,13 +49,12 @@ test('public menu renders volumes, fallback names and future categories without 
   expect(formatShopMenuVolume(Infinity)).toBeNull();
 });
 
-test('valid menu dates remain visible without photos and invalid dates are omitted', () => {
-  const html = renderMenu(menu({ capturedAtUtc: '2026-12-01T10:00:00Z', updatedAtUtc: '2026-12-03T10:00:00Z' }));
-  expect(html).toContain('Актуально на');
-  expect(html).toContain('dateTime="2026-12-01T10:00:00Z"');
+test('a single valid update date remains visible without photos and invalid dates are omitted', () => {
+  const html = renderMenu(menu({ updatedAtUtc: '2026-12-03T10:00:00Z' }));
   expect(html).toContain('Обновлено');
-  expect(renderMenu(menu({ capturedAtUtc: 'invalid' }))).not.toContain('<time');
-  expect(renderMenu(menu({ updatedAtUtc: '2026-12-03T10:00:00Z' }))).toContain('Обновлено');
+  expect(html).toContain('dateTime="2026-12-03T10:00:00Z"');
+  expect(html.match(/<time/g)).toHaveLength(1);
+  expect(renderMenu(menu({ updatedAtUtc: 'invalid' }))).not.toContain('<time');
   expect(formatShopMenuDate('invalid')).toBeNull();
   expect(formatShopMenuDate('')).toBeNull();
 });

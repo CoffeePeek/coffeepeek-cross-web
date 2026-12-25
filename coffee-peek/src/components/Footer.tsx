@@ -11,8 +11,13 @@ const footerCols = [
   {
     title: 'CoffeePeek',
     items: [
-      { label: 'Главная', href: '/' }, { label: 'Скачать приложение', href: '/download' },
+      { label: 'Главная', href: '/' },
+      { label: 'Поиск кофеен', href: '/search' },
+      { label: 'Подборки', href: '/picks' },
+      { label: 'Карта', href: '/map' },
+      { label: 'Обжарщики', href: '/roasters' },
       { label: 'Для бизнеса', href: '/business' },
+      { label: 'Скачать приложение', href: '/download' },
     ],
   },
   {
@@ -42,9 +47,14 @@ const footerCols = [
 function FooterLink({ href, children, className }: { href: string; children: ReactNode; className: string }) {
   const inRouter = useInRouterContext();
   const external = href.startsWith('https://');
-  const props = { className, target: external ? '_blank' : undefined, rel: external ? 'noopener noreferrer' : undefined };
+  const blockedRedirect = href.startsWith('/download/');
+  const props = {
+    className,
+    target: external ? '_blank' : undefined,
+    rel: external ? 'noopener noreferrer' : blockedRedirect ? 'nofollow' : undefined,
+  };
   return inRouter
-    ? <Link to={href} reloadDocument={href.startsWith('/download/') || href === '/support'} {...props}>{children}</Link>
+    ? <Link to={href} reloadDocument={blockedRedirect || href === '/support'} {...props}>{children}</Link>
     : <a href={href} {...props}>{children}</a>;
 }
 

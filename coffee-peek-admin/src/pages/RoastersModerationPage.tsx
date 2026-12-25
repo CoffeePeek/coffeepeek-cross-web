@@ -102,7 +102,7 @@ export const RoastersModerationPage: React.FC = () => {
       </div>
 
       {isError && <LoadError message="Не удалось загрузить заявки на обжарщиков." onRetry={() => void refetch()} retrying={isFetching} />}
-      {(!isError || data) && <Card><DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Обжарщики не найдены" getRowId={(roaster) => roaster.id} /></Card>}
+      {(!isError || data) && <Card><DataTable telegramCards columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Обжарщики не найдены" getRowId={(roaster) => roaster.id} /></Card>}
       {data && <Pagination page={page} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} />}
 
       <ConfirmDialog

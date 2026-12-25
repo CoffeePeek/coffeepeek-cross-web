@@ -3,8 +3,8 @@ import { API_ENDPOINTS } from '../core/apiConfig';
 import type { ApiResponse } from '../core/types';
 import type { PriceRangeLevel } from '../../constants/priceRange';
 import { parsePriceRange, toPriceRangeLevel } from '../../constants/priceRange';
-import type { CoffeeFocus } from '../../constants/catalogIngest';
-import { COFFEE_FOCUS_TO_API, parseCoffeeFocus } from '../../constants/catalogIngest';
+import type { CoffeeFocus } from '../../constants/shopCatalog';
+import { COFFEE_FOCUS_TO_API, parseCoffeeFocus } from '../../constants/shopCatalog';
 import { apiDayOfWeekToUi, uiDayToDotNetName } from '../../utils/dayOfWeek';
 import { schedulesFromUtc, schedulesToUtc } from '../../utils/shopForm';
 import type { PublishedShopListFilters, PublishedShopSortKey, ShopSortDirection } from '../shopListFilters';
@@ -95,6 +95,7 @@ export interface PublishedShopPhoto {
 
 export interface PublishedShop {
   id: string;
+  publicSlug?: string;
   name: string;
   dataCompletenessScore: number;
   cityId: string;
@@ -113,8 +114,6 @@ export interface PublishedShop {
   tagIds?: string[];
   photos: PublishedShopPhoto[];
   tags?: ShopTagDto[];
-  /** Admin-only: set when shop came from file ingest. */
-  importedFromFileAt?: string;
   location?: PublishedShopLocation;
   contacts?: PublishedShopContacts;
   schedules?: AdminShopSchedule[];
@@ -317,6 +316,7 @@ export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
       ['Active', 'TemporarilyClosed', 'PermanentlyClosed']
     ),
     creatorId: String(shop.creatorId ?? shop.CreatorId ?? ''),
+    publicSlug: pickString(shop.publicSlug, shop.PublicSlug),
     ownerUserId: shop.ownerUserId || shop.OwnerUserId ? String(shop.ownerUserId ?? shop.OwnerUserId) : null,
     moderationId:
       shop.moderationId || shop.ModerationId ? String(shop.moderationId ?? shop.ModerationId) : null,
@@ -337,7 +337,6 @@ export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
       : Array.isArray(shop.TagIds)
         ? (shop.TagIds as unknown[]).map(String)
         : undefined,
-    importedFromFileAt: pickString(shop.importedFromFileAt, shop.ImportedFromFileAt),
     location,
     contacts,
     schedules: mapPublishedSchedules(shop.schedules ?? shop.Schedules),
@@ -439,10 +438,7 @@ function normalizePriceRange(value: PriceRangeLevel | number): PriceRangeLevel {
   return toPriceRangeLevel(value);
 }
 
-export async function updatePublishedShop(
-  id: string,
-  data: UpdatePublishedShopRequest
-): Promise<ApiResponse<PublishedShop>> {
+function publishedShopBody(data: UpdatePublishedShopRequest) {
   const body: Record<string, unknown> = {};
   if (data.name !== undefined) body.name = data.name;
   if (data.description !== undefined) body.description = data.description;
@@ -455,9 +451,37 @@ export async function updatePublishedShop(
   if (data.schedules !== undefined) body.schedules = toPublishedApiSchedules(data.schedules);
   if (data.catalogs !== undefined) body.catalogs = data.catalogs;
 
+  return body;
+}
+
+export type CreatePublishedShopRequest = Omit<UpdatePublishedShopRequest, 'location'> & {
+  name: string;
+  priceRange: PriceRangeLevel | number;
+  location: { cityId: string; address: string; latitude: number; longitude: number };
+  focus: CoffeeFocus;
+  tagIds: string[];
+  isHidden: boolean;
+};
+
+export async function createPublishedShop(data: CreatePublishedShopRequest): Promise<ApiResponse<PublishedShop>> {
+  const response = await httpClient.post<Record<string, unknown>>(API_ENDPOINTS.ADMIN.SHOPS, {
+    ...publishedShopBody(data),
+    type: COFFEE_FOCUS_TO_API[data.focus],
+    tagIds: data.tagIds,
+    isHidden: data.isHidden,
+  });
+  const shop = mapPublishedShop(response.data ?? {});
+  if (!shop.id) throw new Error('Сервер не вернул ID. Проверьте список кофеен перед повторным созданием.');
+  return { ...response, data: shop };
+}
+
+export async function updatePublishedShop(
+  id: string,
+  data: UpdatePublishedShopRequest
+): Promise<ApiResponse<PublishedShop>> {
   const response = await httpClient.put<Record<string, unknown>>(
     API_ENDPOINTS.ADMIN.SHOP_BY_ID(id),
-    body
+    publishedShopBody(data)
   );
 
   return { ...response, data: mapPublishedShop(response.data ?? {}) };

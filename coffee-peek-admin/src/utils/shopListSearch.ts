@@ -4,11 +4,11 @@ import { parseCoffeeWave } from '../constants/coffeeWave';
 
 type Mode = 'published' | 'moderation';
 const catalogKeys = ['equipmentIds', 'beanIds', 'roasterIds', 'brewMethodIds', 'tagIds'] as const;
-const choiceKeys = ['isOpen', 'isNew', 'hasPhotos', 'isHidden', 'importedFromFile'] as const;
+const choiceKeys = ['isOpen', 'isNew', 'hasPhotos', 'isHidden'] as const;
 const numericKeys = ['coffeeWave', 'minCompleteness', 'minRating', 'latitude', 'longitude', 'radiusKm'] as const;
 const personalKeys = ['favoritesOnly', 'visitedOnly'] as const;
 const allKeys = ['cityId', 'type', 'priceRange', ...catalogKeys, ...choiceKeys, ...numericKeys, ...personalKeys] as const;
-const publishedOnly = new Set<string>(['tagIds', 'minRating', 'favoritesOnly', 'visitedOnly', 'isHidden', 'importedFromFile']);
+const publishedOnly = new Set<string>(['tagIds', 'minRating', 'favoritesOnly', 'visitedOnly', 'isHidden']);
 
 export function readShopListFilters(params: URLSearchParams, mode: Mode): ShopListFilterValues {
   const result: ShopListFilterValues = { ...emptyShopListFilters };
@@ -32,7 +32,6 @@ export function readShopListFilters(params: URLSearchParams, mode: Mode): ShopLi
     result.favoritesOnly = false;
     result.visitedOnly = false;
     result.isHidden = '';
-    result.importedFromFile = '';
   }
   return result;
 }
@@ -100,7 +99,6 @@ export function shopListApiFilters(value: ShopListFilterValues, mode: Mode): Pub
     result.favoritesOnly = value.favoritesOnly || undefined;
     result.visitedOnly = value.visitedOnly || undefined;
     result.isHidden = value.isHidden === '' ? undefined : value.isHidden === 'true';
-    result.importedFromFile = value.importedFromFile === '' ? undefined : value.importedFromFile === 'true';
   }
   return result;
 }

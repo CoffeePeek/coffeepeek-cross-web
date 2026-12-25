@@ -2,18 +2,49 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler from '../api/sitemap.mjs';
 
-const item = canonicalPath => ({ address: { canonicalPath } });
+const item = (canonicalPath, extra = {}) => ({ address: { canonicalPath }, ...extra });
 const publicFetch = async (input, init) => {
   const url = new URL(input);
   assert.equal(url.origin, 'https://api.coffeepeek.by');
   assert.equal(init.headers.Authorization, undefined);
-  if (url.pathname === '/api/v1/feed') return Response.json({ isSuccess: true, data: { items: [], nextCursor: null } });
+  if (url.pathname === '/api/Catalogs/cities') {
+    return Response.json({ isSuccess: true, data: [item('/cities/minsk')] });
+  }
+  if (url.pathname === '/api/v1/editorial-collections') {
+    if (url.searchParams.get('citySlug') === 'minsk') {
+      return Response.json({
+        isSuccess: true,
+        data: { items: [{ canonicalPath: '/picks/minsk-first', slug: 'minsk-first', publishedAtUtc: '2026-12-03T10:00:00Z' }] },
+      });
+    }
+    return Response.json({
+      isSuccess: true,
+      data: { items: [{ canonicalPath: '/picks/mova', slug: 'mova', publishedAtUtc: '2026-12-02T10:00:00Z' }] },
+    });
+  }
+  if (url.pathname === '/api/roasters') {
+    return Response.json({ isSuccess: true, data: [item('/roasters/roast'), { address: { canonicalPath: null } }] });
+  }
   assert.equal(url.pathname, '/api/v1/coffee-shops/search');
   assert.equal(init.method, 'POST');
   const body = JSON.parse(init.body);
+  if (body.filters.type === 'specialty') {
+    assert.deepEqual(body, { filters: { city: 'minsk', type: 'specialty' }, page: 1, pageSize: 1 });
+    return Response.json({ isSuccess: true, data: { items: [item('/coffee-shops/shop-1')] } });
+  }
   assert.deepEqual(body, { filters: {}, page: body.page, pageSize: 100 });
   const path = `/coffee-shops/shop-${body.page}`;
-  return Response.json({ isSuccess: true, data: { totalPages: 2, items: [item(path), item(path), item('/coffee-shops/roast&coffee')] } });
+  return Response.json({
+    isSuccess: true,
+    data: {
+      totalPages: 2,
+      items: [
+        item(path, body.page === 1 ? { city: { slug: 'minsk' }, tags: [{ slug: 'laptop-friendly' }], updatedAtUtc: '2026-12-08T14:20:00Z' } : {}),
+        item(path),
+        item('/coffee-shops/roast&coffee'),
+      ],
+    },
+  });
 };
 
 async function withFetch(mock, run) {
@@ -22,7 +53,7 @@ async function withFetch(mock, run) {
   try { await run(); } finally { globalThis.fetch = original; }
 }
 
-test('sitemap includes only informational and allowed detail pages, deduplicated and XML-escaped', async () => {
+test('sitemap includes informational, discovery hubs, shops, picks, and roasters without check-ins or profiles', async () => {
   const calls = [];
   await withFetch(async (...args) => { calls.push(args); return publicFetch(...args); }, async () => {
     const response = await handler.fetch();
@@ -30,19 +61,23 @@ test('sitemap includes only informational and allowed detail pages, deduplicated
     assert.equal(response.headers.get('Content-Type'), 'application/xml; charset=utf-8');
     assert.match(response.headers.get('Cache-Control'), /s-maxage=300/);
     const xml = await response.text();
-    assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
-    for (const path of ['/', '/business', '/support', '/privacy', '/terms', '/download', '/coffee-shops/shop-1', '/coffee-shops/shop-2']) {
+    assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+    for (const path of [
+      '/', '/picks', '/shops', '/cities/minsk', '/cities/minsk/specialty', '/cities/minsk/laptop-friendly', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download',
+      '/coffee-shops/shop-1', '/coffee-shops/shop-2', '/picks/minsk-first', '/picks/mova', '/roasters/roast',
+    ]) {
       assert.ok(xml.includes(`<loc>https://coffeepeek.by${path}</loc>`), path);
     }
+    assert.ok(xml.includes('<url><loc>https://coffeepeek.by/coffee-shops/shop-1</loc><lastmod>2026-12-08</lastmod></url>'));
+    assert.ok(xml.includes('<url><loc>https://coffeepeek.by/picks/minsk-first</loc><lastmod>2026-12-03</lastmod></url>'));
     assert.equal(xml.match(/roast&amp;coffee/g)?.length, 1);
-    assert.doesNotMatch(xml, /<loc>https:\/\/coffeepeek.by\/coffees<\/loc>/);
-    assert.doesNotMatch(xml, /\/login|\/settings|\/api\/|\/map<|\/feed<|\/shops<|\/cities\/|\/coffees\/|\/roasters\/|undefined|null/);
-    assert.equal(calls.length, 3);
+    assert.doesNotMatch(xml, /<loc>https:\/\/coffeepeek\.by\/coffees<\/loc>/);
+    assert.doesNotMatch(xml, /\/check-ins\/|\/users\/|\/login|\/settings|\/api\/|\/feed<|\/search<|\/coffees\/|undefined|null/);
   });
 });
 
 test('an API failure returns an uncached 503 instead of a partial sitemap', async () => {
-  await withFetch(async (input, init) => String(input).includes('/coffee-shops/search') ? new Response(null, { status: 503 }) : publicFetch(input, init), async () => {
+  await withFetch(async () => new Response(null, { status: 503 }), async () => {
     const response = await handler.fetch();
     assert.equal(response.status, 503);
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
@@ -67,47 +102,16 @@ for (const canonicalPath of [undefined, 'https://other.example/coffee-shops/shop
   });
 }
 
-test('empty public catalogs still produce the public section URLs', async () => {
-  await withFetch(async input => Response.json({ isSuccess: true, data: String(input).endsWith('/api/Roasters') ? [] : { totalPages: 0, items: [], nextCursor: null } }), async () => {
-    const response = await handler.fetch();
-    assert.equal(response.status, 200);
-    assert.equal((await response.text()).match(/<loc>/g)?.length, 6);
-  });
-});
-
-test('public posts and profiles are included across feed cursors without private or unapproved posts', async () => {
-  const first = '11111111-1111-1111-1111-111111111111';
-  const second = '22222222-2222-2222-2222-222222222222';
-  const post = (id, visibility = 'Public', moderationState = 'Approved') => ({
-    checkIn: { id, visibility, moderationState, author: { canonicalPath: '/users/maria' } },
-  });
-  const feedCalls = [];
-  await withFetch(async (input, init) => {
-    const url = new URL(input);
-    if (url.pathname !== '/api/v1/feed') return publicFetch(input, init);
-    feedCalls.push(url.searchParams.get('cursor'));
-    return Response.json({ isSuccess: true, data: url.searchParams.has('cursor')
-      ? { items: [post(second), post(first)], nextCursor: null }
-      : { items: [post(first), post('private', 'Private'), post('pending', 'Public', 'Pending')], nextCursor: 'next&cursor' } });
+test('empty public catalogs still produce the 10 public informational and discovery URLs', async () => {
+  await withFetch(async input => {
+    const pathname = new URL(input).pathname;
+    if (pathname === '/api/roasters' || pathname === '/api/Catalogs/cities') {
+      return Response.json({ isSuccess: true, data: [] });
+    }
+    return Response.json({ isSuccess: true, data: { totalPages: 0, items: [] } });
   }, async () => {
     const response = await handler.fetch();
     assert.equal(response.status, 200);
-    const xml = await response.text();
-    assert.ok(xml.includes(`/check-ins/${first}</loc>`));
-    assert.ok(xml.includes(`/check-ins/${second}</loc>`));
-    assert.equal(xml.match(/\/users\/maria</g)?.length, 1);
-    assert.doesNotMatch(xml, /\/check-ins\/private|\/check-ins\/pending/);
-    assert.deepEqual(feedCalls, [null, 'next&cursor']);
+    assert.equal((await response.text()).match(/<loc>/g)?.length, 10);
   });
-});
-
-test('unavailable or looping public feeds do not publish partial sitemaps', async () => {
-  for (const feed of [null, { items: [], nextCursor: 'same' }]) {
-    await withFetch(async (input, init) => new URL(input).pathname === '/api/v1/feed'
-      ? Response.json({ isSuccess: !!feed, data: feed }) : publicFetch(input, init), async () => {
-      const response = await handler.fetch();
-      assert.equal(response.status, 503);
-      assert.equal(response.headers.get('Cache-Control'), 'no-store');
-    });
-  }
 });

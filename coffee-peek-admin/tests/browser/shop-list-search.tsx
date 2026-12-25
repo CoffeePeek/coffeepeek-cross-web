@@ -39,7 +39,7 @@ const shops = Array.from({ length: 60 }, (_, index) => ({
   // The published manual marker intentionally includes old shops and excludes some recent ones.
   createdAtUtc: new Date(now - index * 86_400_000).toISOString(), isNew: index % 4 === 0,
   isOpen: index % 4 < 2, hasPhotos: index % 3 !== 0,
-  isHidden: index % 7 === 0, importedFromFile: index % 5 === 0,
+  isHidden: index % 7 === 0,
   favoritesOnly: index % 4 === 0, visitedOnly: index % 3 === 0, rating: 2.5 + index % 11 / 5,
   latitude: index % 9 === 0 ? null : index % 2 ? 53.67 + index * 0.001 : 53.9 + index * 0.001,
   longitude: index % 9 === 0 ? null : index % 2 ? 23.82 + index * 0.001 : 27.56 + index * 0.001,
@@ -77,7 +77,7 @@ function search(url: URL, moderation: boolean) {
     const isNew = moderation ? new Date(shop.createdAtUtc).getTime() >= now - 30 * 86_400_000 : shop.isNew;
     return isNew === (query.get('isNew') === 'true');
   });
-  for (const key of ['isOpen', 'hasPhotos', ...(!moderation ? ['isHidden', 'importedFromFile'] : [])] as const) {
+  for (const key of ['isOpen', 'hasPhotos', ...(!moderation ? ['isHidden'] : [])] as const) {
     if (query.has(key)) matches = matches.filter(shop => shop[key as 'isOpen'] === (query.get(key) === 'true'));
   }
   if (!moderation) {
@@ -118,8 +118,7 @@ function search(url: URL, moderation: boolean) {
     const photos = shop.hasPhotos ? [{ id: uuid(5000), fileName: 'cafe.png', storageKey: 'fixture/cafe', fullUrl: '/logo/logo.png', contentType: 'image/png', sortIndex: 0, sizeBytes: 123 }] : [];
     const common = { ...shop, userId: uuid(900), coffeeBeanIds: shop.beanIds, coffeeFocus: shop.type,
       shopPhotos: photos, photos, schedules: [], shopContact: null, menu: null };
-    return moderation ? common : { ...common, location: { cityId: shop.cityId, address: shop.address, latitude: shop.latitude, longitude: shop.longitude },
-      importedFromFileAt: shop.importedFromFile ? shop.createdAtUtc : null };
+    return moderation ? common : { ...common, location: { cityId: shop.cityId, address: shop.address, latitude: shop.latitude, longitude: shop.longitude } };
   });
   const headers = params.has('bodyOnly') ? undefined : {
     'X-Total-Count': String(totalItems), 'X-Total-Pages': String(totalPages), 'X-Current-Page': String(page), 'X-Page-Size': String(pageSize),
@@ -152,7 +151,7 @@ window.fetch = async (input, init) => {
     '/api/admin/brew-methods': catalogs.brewMethods, '/api/admin/shop-tags': catalogs.tags,
   };
   if (path in catalogPaths) return json(catalogPaths[path]);
-  return json({ ...emptyPage, pending: 0, pendingDuplicates: 0 });
+  return json({ ...emptyPage, pending: 0 });
 };
 
 localStorage.removeItem(LOGGED_OUT_KEY);
