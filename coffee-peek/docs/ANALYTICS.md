@@ -135,7 +135,7 @@ accepted by the SDK, not a delivery guarantee (network/ad blockers can still los
 | `feed_action_clicked` | Refresh/load-more/retry | `action`, `trigger` |
 | `feed_item_interacted` | Post open/author/shop/photo/like/home detail interaction | `action`, `check_in_kind` |
 | `api_request_completed` | Logical HTTP client request finishes | Controlled `category`, `method`, `outcome`, `duration_ms`, `status_code`, `auth_retried`, optional error category |
-| `app_download_clicked` | Visitor clicks a download/store button | `channel`; `placement` is `shop_detail` or `login` when the click came from an in-page app offer |
+| `app_download_clicked` | Visitor clicks a download/store button | `channel`; `placement` is `shop_detail`, `shop_check_ins` (a shop without check-ins) or `login` when the click came from an in-page app offer |
 | `$web_vitals` | SDK reports LCP, CLS, FCP and INP for a page, after consent | `$web_vitals_*_value`, `page_type` of the measured page; no element attribution |
 
 Search/filter query changes do not create duplicate pageviews. Session restoration

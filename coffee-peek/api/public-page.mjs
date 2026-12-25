@@ -14,7 +14,7 @@ const DEFAULT_IMAGE = `${SITE_URL}/favicon/android-chrome-512x512.png`;
 const SOCIAL_COVER = `${SITE_URL}/images/social/coffeepeek-share-v1.jpg`;
 const SOCIAL_COVER_ALT = 'CoffeePeek. Карта кофеен Беларуси и экран приложения с картой.';
 export const HOME_TITLE = 'CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы';
-export const HOME_DESCRIPTION = 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, меню с ценами, фотографии, часы работы и впечатления.';
+export const HOME_DESCRIPTION = 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.';
 const HOME_QUESTIONS = [
   { title: 'Что такое CoffeePeek?', answer: 'CoffeePeek — приложение для тех, кто любит кофе. Находи кофейни на карте, сохраняй любимые места и делись впечатлениями от каждой чашки.' },
   { title: 'Где искать кофейни и оставлять чекины?', answer: 'В приложении CoffeePeek. Установи его на телефон, чтобы открыть карту, выбрать место и сохранить свой визит.' },
@@ -264,7 +264,7 @@ function renderHome() {
     `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('');
   return pageLayout(
     'Хороший кофе. В твоём городе.',
-    'Находите кофейни Минска и Беларуси, смотрите адреса, меню с ценами, фотографии и делитесь впечатлениями в приложении CoffeePeek.',
+    'Находите кофейни Минска и Беларуси, смотрите адреса, фотографии и часы работы, делитесь впечатлениями в приложении CoffeePeek.',
     `<section><h2>Кофейный город в одном приложении</h2><p>Карта кофеен, редакционные подборки, поиск кофеен и обжарщиков, меню, фотографии, часы работы, оценки и чекины помогают выбрать место для следующей чашки.</p></section>
     <nav aria-label="Разделы CoffeePeek"><ul>
       <li><a href="/shops">Каталог кофеен</a></li>
@@ -333,7 +333,7 @@ function renderShopDetails(shop) {
     shop.description?.trim(),
     `<article>
       <p><strong>Адрес:</strong> ${escapeHtml(address)}</p>
-      ${shop.checkInCount ? `<p><strong>Рейтинг:</strong> ${escapeHtml(shop.rating)} из 5 · ${escapeHtml(shop.checkInCount)} чекинов</p>` : '<p>Пока без чекинов</p>'}
+      ${shop.checkInCount ? `<p><strong>Рейтинг:</strong> ${escapeHtml(shop.rating)} из 5 · ${escapeHtml(shop.checkInCount)} чекинов</p>` : '<p>Пока без чекинов. Первый можно оставить в приложении CoffeePeek.</p>'}
       ${coordinates ? `<p>${coordinates}</p>` : ''}
       ${renderShopOpeningHours(shop, escapeHtml)}
       ${photos.length ? `<section aria-label="Фотографии кофейни">${photos.map(photo => renderPhoto(photo, shop.name)).join('')}</section>` : ''}

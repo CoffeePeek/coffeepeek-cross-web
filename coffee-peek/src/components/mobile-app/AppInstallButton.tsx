@@ -10,7 +10,7 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 const AppDownloadDialog = lazyWithRetry(() => import('./AppDownloadDialog'));
 
 interface AppInstallButtonProps {
-  placement: 'shop_detail' | 'login';
+  placement: 'shop_detail' | 'shop_check_ins' | 'login';
   className?: string;
   children: ReactNode;
 }

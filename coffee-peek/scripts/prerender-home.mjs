@@ -38,10 +38,10 @@ await writeFile(new URL('terms.html', output), renderStaticSeoPage(shell, {
 }));
 await writeFile(new URL('download.html', output), renderStaticSeoPage(shell, {
   title: 'CoffeePeek | Скачать приложение для iOS и Android',
-  description: 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, меню, цены, отзывы и чекины.',
+  description: 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
   path: '/download',
   heading: 'Скачать приложение CoffeePeek',
-  intro: 'Карта кофеен Минска и Беларуси, адреса, меню с ценами, часы работы и чекины — в мобильном приложении CoffeePeek для iOS и Android.',
+  intro: 'Карта кофеен Минска и Беларуси, адреса, фотографии, часы работы и чекины — в мобильном приложении CoffeePeek для iOS и Android.',
   body: `<section><h2>Способы установки</h2><p>Выберите удобный вариант установки CoffeePeek: Google Play, App Store или прямая загрузка APK для Android.</p></section>
   <nav aria-label="Навигация"><a href="/" style="color:#EAB308">На главную CoffeePeek</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`,
 }));
