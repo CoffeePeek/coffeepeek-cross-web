@@ -73,7 +73,7 @@ const DeleteAccountPage: React.FC = () => {
           {isLoading ? (
             <div role="status" aria-label="Проверяем вход" className="mt-6 flex justify-center"><WobbleRing size={32} /></div>
           ) : user ? <DeleteAccountRequest key={user.id} /> : (
-            <Link to="/login" state={{ from: { pathname: '/profile/delete' } }} className="mt-6 flex min-h-12 items-center justify-center rounded-full bg-yellow-500 px-5 py-3 text-center font-bold text-stone-900 hover:bg-yellow-400">
+            <Link to="/login" state={{ from: { pathname: '/profile/delete' } }} className="mt-6 flex min-h-12 items-center justify-center rounded-full bg-yellow-500 px-5 py-3 text-center font-bold !text-stone-900 hover:bg-yellow-400">
               Войти для удаления аккаунта
             </Link>
           )}

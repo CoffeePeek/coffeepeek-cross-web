@@ -1,7 +1,7 @@
 import { httpClient } from './core/httpClient';
 import { API_ENDPOINTS } from './core/apiConfig';
 import { ApiResponse } from './core/types';
-import { apiDayOfWeekToUi } from '../utils/dayOfWeek';
+import { mapPublishedSchedules, type AdminShopSchedule } from './admin/shops';
 import { parseCoffeeWave, type CoffeeWave } from '../constants/coffeeWave';
 
 export interface BrowseCoffeeShop {
@@ -18,7 +18,7 @@ export interface BrowseCoffeeShop {
 }
 
 export interface BrowseCoffeeShopDetails extends BrowseCoffeeShop {
-  schedules?: Array<{ dayOfWeek: number; openTime?: string; closeTime?: string }>;
+  schedules?: AdminShopSchedule[];
   location?: { address?: string; latitude?: number; longitude?: number };
   photos?: Array<{ fullUrl?: string | null }>;
   imageUrls?: string[];
@@ -106,32 +106,8 @@ function normalizePhotos(raw: UnknownRecord): BrowseCoffeeShopDetails['photos'] 
 }
 
 function normalizeSchedules(raw: UnknownRecord): BrowseCoffeeShopDetails['schedules'] {
-  const value = firstValue(raw, 'schedules', 'Schedules');
-  if (!Array.isArray(value)) return undefined;
-  return value.flatMap((item) => {
-    const schedule = asRecord(item);
-    if (!schedule) return [];
-    const isClosed = Boolean(firstValue(schedule, 'isClosed', 'IsClosed'));
-    const intervals = firstValue(schedule, 'intervals', 'Intervals');
-    const interval = Array.isArray(intervals) ? asRecord(intervals[0]) : undefined;
-    const openTime = firstString(
-      interval ?? schedule,
-      'openTime',
-      'OpenTime'
-    )?.substring(0, 5);
-    const closeTime = firstString(
-      interval ?? schedule,
-      'closeTime',
-      'CloseTime'
-    )?.substring(0, 5);
-    return [{
-      dayOfWeek: apiDayOfWeekToUi(
-        firstValue(schedule, 'dayOfWeek', 'DayOfWeek') as number | string | undefined
-      ),
-      openTime: isClosed ? undefined : openTime,
-      closeTime: isClosed ? undefined : closeTime,
-    }];
-  });
+  const schedules = mapPublishedSchedules(firstValue(raw, 'schedules', 'Schedules'));
+  return schedules.length ? schedules : undefined;
 }
 
 function mapBrowseShop(raw: Record<string, unknown>): BrowseCoffeeShop {

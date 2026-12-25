@@ -31,8 +31,7 @@ export function ShopSubmissionInfo({ shop, showAuthorProfile = false }: { shop: 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-body">
         <MetaItem label="Адрес" value={shop.address || '—'} />
         <MetaItem label="ID заявки" value={shop.id} mono />
-        <div>
-          <MetaItem label="ID автора" value={shop.userId ?? '—'} mono />
+        <MetaItem label="ID автора" value={shop.userId ?? '—'} mono>
           {shop.userId && !showAuthorProfile && (
             <button
               type="button"
@@ -43,7 +42,7 @@ export function ShopSubmissionInfo({ shop, showAuthorProfile = false }: { shop: 
               {profileExpanded ? 'Скрыть профиль' : 'Показать профиль'}
             </button>
           )}
-        </div>
+        </MetaItem>
         <MetaItem label="Город" value={cityName ?? (shop.cityId ? 'Загрузка...' : '—')} />
         <MetaItem
           label="Адрес проверен"
@@ -110,15 +109,17 @@ export function ShopSubmissionInfo({ shop, showAuthorProfile = false }: { shop: 
   );
 }
 
-const MetaItem: React.FC<{ label: string; value: string; mono?: boolean }> = ({
+const MetaItem: React.FC<{ label: string; value: string; mono?: boolean; children?: React.ReactNode }> = ({
   label,
   value,
   mono,
+  children,
 }) => (
   <div>
     <dt className="text-xs text-text-muted">{label}</dt>
     <dd className={`text-text-main dark:text-white mt-0.5 break-all ${mono ? 'font-mono text-xs' : ''}`}>
       {value}
+      {children && <div className="font-body">{children}</div>}
     </dd>
   </div>
 );

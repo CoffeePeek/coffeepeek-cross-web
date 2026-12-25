@@ -228,8 +228,10 @@ function mapBackendSchedules(schedules?: BackendSchedule[] | null): AdminShopSch
     schedules.map((schedule) => ({
       dayOfWeek: apiDayOfWeekToUi(schedule.dayOfWeek),
       isClosed: Boolean(schedule.isClosed),
-      openTime: formatTimeSpan(schedule.intervals?.[0]?.openTime),
-      closeTime: formatTimeSpan(schedule.intervals?.[0]?.closeTime),
+      intervals: (schedule.intervals ?? []).map((interval) => ({
+        openTime: formatTimeSpan(interval.openTime),
+        closeTime: formatTimeSpan(interval.closeTime),
+      })),
     }))
   );
 }

@@ -140,6 +140,7 @@ export const CatalogManagementPage: React.FC = () => {
   });
 
   const createMutation = useMutation({
+    mutationKey: ['create-catalog-item'],
     mutationFn: ({ catalog, body }: { catalog: CatalogKind; body: CatalogMutationRequest }) => createAdminCatalogItem(catalog, body),
     onSuccess: async (_, { catalog }) => { setCreateForm(EMPTY_FORM); showToast('Запись добавлена', 'success'); await queryClient.invalidateQueries({ queryKey: ['admin', 'catalogs', catalog] }); },
     onError: (error) => showToast(getErrorMessage(error, 'Не удалось добавить запись'), 'error'),
@@ -169,6 +170,8 @@ export const CatalogManagementPage: React.FC = () => {
     setKind(next); setSearch(''); setCreateForm(EMPTY_FORM); setEditing(null); setDeleting(null);
   };
   const submitCreate = () => {
+    // A double click arrives before `busy` re-renders the button; the cache already knows.
+    if (queryClient.isMutating({ mutationKey: ['create-catalog-item'] })) return;
     const body = requestFromForm(kind, createForm);
     if (!body) return showToast(kind === 'equipments' ? 'Укажите бренд и модель' : 'Укажите название', 'error');
     createMutation.mutate({ catalog: kind, body });

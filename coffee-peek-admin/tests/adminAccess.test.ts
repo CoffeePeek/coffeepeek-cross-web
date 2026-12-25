@@ -13,6 +13,7 @@ jest.mock('../src/api/roasters', () => ({ getModerationRoasters: jest.fn().mockR
 jest.mock('../src/api/shopChangeRequests', () => ({ getShopChangeRequests: jest.fn().mockResolvedValue({ data: { totalItems: 0 } }) }));
 jest.mock('../src/api/users', () => ({ getUserPublicProfile: jest.fn() }));
 jest.mock('../src/api/auth', () => ({ googleLogin: jest.fn(), login: jest.fn() }));
+jest.mock('../src/api/owner', () => ({ getOwnerShops: jest.fn() }));
 jest.mock('../src/lib/googleIdentity', () => ({ getGoogleClientId: () => '', loadGoogleIdentity: jest.fn() }));
 let mockRole = 'Moderator';
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({

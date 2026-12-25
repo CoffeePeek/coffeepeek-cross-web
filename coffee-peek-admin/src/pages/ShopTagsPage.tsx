@@ -16,6 +16,7 @@ import { useToast } from '../contexts/ToastContext';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { LoadError } from '../components/ui/LoadError';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/Dialog';
 import { DataTable } from '../components/ui/DataTable';
@@ -137,12 +138,13 @@ export const ShopTagsPage: React.FC = () => {
   const [editingTag, setEditingTag] = useState<AdminShopTag | null>(null);
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
 
-  const { data: tags, isLoading } = useQuery({
+  const { data: tags, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['admin', 'shop-tags'],
     queryFn: () => getAdminShopTags().then((r) => r.data ?? []),
   });
 
   const createMutation = useMutation({
+    mutationKey: ['create-shop-tag'],
     mutationFn: (body: CreateShopTagRequest) => createAdminShopTag(body),
     onSuccess: () => {
       showToast('Тег создан', 'success');
@@ -177,6 +179,8 @@ export const ShopTagsPage: React.FC = () => {
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    // A double click arrives before the pending state re-renders the button; the cache already knows.
+    if (qc.isMutating({ mutationKey: ['create-shop-tag'] })) return;
     if (!createForm.slug.trim() || !createForm.name.trim()) {
       showToast('Укажите slug и название', 'error');
       return;
@@ -268,9 +272,10 @@ export const ShopTagsPage: React.FC = () => {
         </form>
       </Card>
 
-      <Card>
+      {isError && <LoadError message="Не удалось загрузить теги." onRetry={() => void refetch()} retrying={isFetching} />}
+      {(!isError || tags) && <Card>
         <DataTable columns={columns} data={sortedTags} loading={isLoading} emptyText="Теги ещё не созданы" getRowId={(tag) => tag.id} />
-      </Card>
+      </Card>}
 
       <EditTagModal
         tag={editingTag}

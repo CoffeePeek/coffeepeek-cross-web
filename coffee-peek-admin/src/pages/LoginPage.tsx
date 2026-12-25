@@ -1,6 +1,7 @@
 import { Input } from '@/src/components/ui/Input';
 import React, { useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,7 +11,8 @@ import { useToast } from '../contexts/ToastContext';
 import { Button } from '../components/ui/Button';
 import LogoMark from '../components/LogoMark';
 import { forceLogoutMessage } from '../realtime/forceLogout';
-import { getUserRoles, hasStaffRole, isTokenExpired } from '../utils/jwt';
+import { getUserId, getUserRoles, hasStaffRole, isTokenExpired } from '../utils/jwt';
+import { ownerAccessQuery } from '../lib/ownerAccess';
 import { getErrorMessage } from '../utils/errors';
 import { getGoogleClientId } from '../lib/googleIdentity';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
@@ -39,6 +41,7 @@ export const LoginPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { updateUserFromToken, logout } = useUser();
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const authenticating = useRef(false);
@@ -62,8 +65,16 @@ export const LoginPage: React.FC = () => {
       await logout();
       throw new Error('Не удалось получить сессию. Попробуйте войти ещё раз.');
     }
-    const roles = getUserRoles(accessToken);
-    if (!hasStaffRole(roles)) {
+    let hasAccess = hasStaffRole(getUserRoles(accessToken));
+    if (!hasAccess) {
+      try {
+        hasAccess = await queryClient.fetchQuery(ownerAccessQuery(getUserId(accessToken) ?? ''));
+      } catch {
+        await logout();
+        throw new Error('Не удалось проверить доступ к вашим кофейням. Попробуйте войти ещё раз.');
+      }
+    }
+    if (!hasAccess) {
       // Не пускаем в панель и отзываем только что созданную сессию.
       await logout();
       showToast('У этого аккаунта нет доступа к панели', 'error');
@@ -202,7 +213,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <p className="text-center text-stone-400 text-xs mt-6 font-body">
-          Только для сотрудников CoffeePeek
+          Для сотрудников CoffeePeek и владельцев кофеен
         </p>
       </div>
     </div>

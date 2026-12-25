@@ -241,6 +241,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
               <h2 className="font-display text-2xl font-bold tracking-tight text-text-main dark:text-white text-xl sm:text-2xl">{shop.name}</h2>
               <Badge variant={statusToBadgeVariant(shop.status)}>{statusLabels[shop.status]}</Badge>
               <Badge variant="info">Заполнено: {shop.dataCompletenessScore}%</Badge>
+              {shop.status === 'Pending' && shop.addressIsValidated === false && <Badge variant="pending">Адрес не подтверждён</Badge>}
             </div>
             <p className="text-sm text-text-muted dark:text-stone-400 font-body mt-1 break-words">
               {shop.address}
@@ -274,6 +275,10 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
 
       {isApproved && (
         <Card className="p-4 text-sm">Заявка одобрена. Редактирование опубликованной кофейни доступно администратору.</Card>
+      )}
+
+      {shop.status === 'Pending' && shop.addressIsValidated === false && (
+        <Card role="note" className="p-4 text-sm">Одобрить можно после проверки адреса: уточните город и адрес, затем сохраните изменения.</Card>
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)] gap-5">
@@ -328,7 +333,7 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
                   </NativeSelect>
                 </Field>
 
-                <Field label="Ценовой диапазон">
+                <Field label="Ценовой диапазон" group>
                   <PriceRangePicker
                     value={watch('priceRange')}
                     onChange={(value) =>
@@ -492,16 +497,21 @@ export const ShopEditPage: React.FC<{ id: string }> = ({ id }) => {
   );
 };
 
-const Field: React.FC<{ label: string; error?: string; children: React.ReactNode }> = ({
+/** `group` is for composite controls: a label may wrap only a single native control. */
+const Field: React.FC<{ label: string; error?: string; group?: boolean; children: React.ReactNode }> = ({
   label,
   error,
+  group,
   children,
-}) => (
-  <div>
-    <label className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1 font-body">
-      {label}
-    </label>
-    {children}
-    {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
-  </div>
-);
+}) => {
+  const Wrapper = group ? 'div' : 'label';
+  return (
+    <div>
+      <Wrapper className="block" {...(group ? { role: 'group', 'aria-label': label } : {})}>
+        <span className="block text-xs font-medium text-text-muted dark:text-stone-400 mb-1 font-body">{label}</span>
+        {children}
+      </Wrapper>
+      {error && <p role="alert" className="text-red-600 dark:text-red-400 text-xs mt-1">{error}</p>}
+    </div>
+  );
+};

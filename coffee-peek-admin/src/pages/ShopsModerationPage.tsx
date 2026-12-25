@@ -70,7 +70,7 @@ export const ShopsModerationPage: React.FC = () => {
   const sortDir = shopListDirection(searchParams);
   const filters = readShopListFilters(searchParams, 'moderation');
 
-  const [pendingAction, setPendingAction] = useState<{ id: string; type: 'approve' | 'reject' } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ id: string; name: string; type: 'approve' | 'reject' } | null>(null);
   const [localSearch, setLocalSearch] = useState(search);
 
   useEffect(() => { setLocalSearch(search); }, [search]);
@@ -150,7 +150,7 @@ export const ShopsModerationPage: React.FC = () => {
       cell: ({ row }) => <><Link to={`/shops/${row.original.id}`} className="font-body font-medium text-text-main transition-colors hover:text-primary dark:text-white">{row.original.name}</Link><p className="mt-1 font-body text-xs text-text-muted dark:text-stone-400">{row.original.photos?.length ? `${row.original.photos.length} фото` : 'Без фото'}</p></>,
       meta: { className: 'max-w-[200px]' },
     },
-    { id: 'address', header: () => <SortButton label="Адрес" column="address" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.address}</span>, meta: { mobileLabel: 'Адрес', className: 'max-w-[220px]' } },
+    { id: 'address', header: () => <SortButton label="Адрес" column="address" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <><span className="line-clamp-3">{row.original.address}</span>{row.original.status === 'Pending' && row.original.addressIsValidated === false && <span className="mt-1 block text-xs text-amber-800 dark:text-amber-300">Не подтверждён</span>}</>, meta: { mobileLabel: 'Адрес', className: 'max-w-[220px]' } },
     { id: 'coffeeWave', header: 'Волна', cell: ({ row }) => <span className="whitespace-nowrap">{coffeeWaveLabel(row.original.coffeeWave)}</span> },
     { id: 'description', header: () => <SortButton label="Описание" column="description" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <span className="line-clamp-3">{row.original.description || '—'}</span>, meta: { mobileLabel: 'Описание', className: 'max-w-[260px]' } },
     { id: 'completeness', header: () => <SortButton label="Заполненность" column="dataCompletenessScore" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />, cell: ({ row }) => <Badge variant="info">{row.original.dataCompletenessScore}%</Badge> },
@@ -160,7 +160,7 @@ export const ShopsModerationPage: React.FC = () => {
       id: 'actions',
       header: 'Действия',
       meta: { className: 'w-[7.25rem] align-top' },
-      cell: ({ row }) => <div className="ml-auto flex w-[7.25rem] flex-col gap-1.5"><Button asChild variant="primary" size="sm" className="w-full whitespace-nowrap"><Link to={`/shops/${row.original.id}`}>Открыть</Link></Button>{row.original.status === 'Pending' && <><Button variant="success" size="sm" className="w-full whitespace-nowrap" onClick={() => setPendingAction({ id: row.original.id, type: 'approve' })}>Одобрить</Button><Button variant="danger" size="sm" className="w-full whitespace-nowrap" onClick={() => setPendingAction({ id: row.original.id, type: 'reject' })}>Отклонить</Button></>}</div>,
+      cell: ({ row }) => <div className="ml-auto flex w-[7.25rem] flex-col gap-1.5"><Button asChild variant="primary" size="sm" className="w-full whitespace-nowrap"><Link to={`/shops/${row.original.id}`}>Открыть</Link></Button>{row.original.status === 'Pending' && <><Button variant="success" size="sm" className="w-full whitespace-nowrap" onClick={() => setPendingAction({ id: row.original.id, name: row.original.name, type: 'approve' })}>Одобрить</Button><Button variant="danger" size="sm" className="w-full whitespace-nowrap" onClick={() => setPendingAction({ id: row.original.id, name: row.original.name, type: 'reject' })}>Отклонить</Button></>}</div>,
     },
   ], [sortKey, sortDir, handleSort]);
 
@@ -248,7 +248,7 @@ export const ShopsModerationPage: React.FC = () => {
       <ConfirmDialog
         isOpen={pendingAction?.type === 'approve'}
         title="Одобрить кофейню?"
-        message="Кофейня станет видна пользователям."
+        message={`«${pendingAction?.name ?? ''}» станет видна пользователям.`}
         confirmLabel="Одобрить"
         variant="success"
         withComment
@@ -263,7 +263,7 @@ export const ShopsModerationPage: React.FC = () => {
       <ConfirmDialog
         isOpen={pendingAction?.type === 'reject'}
         title="Отклонить кофейню?"
-        message="Укажите причину отклонения."
+        message={`Укажите автору, почему отклонена «${pendingAction?.name ?? ''}».`}
         confirmLabel="Отклонить"
         variant="danger"
         withComment

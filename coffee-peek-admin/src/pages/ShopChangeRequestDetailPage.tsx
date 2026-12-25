@@ -21,6 +21,7 @@ import {
   type ShopChangeSection,
 } from '../api/shopChangeRequests';
 import { getUserPublicProfile } from '../api/users';
+import { PublishedShopLink } from '../components/PublishedShopLink';
 import { ChangeRequestPayloadView } from '../components/moderation/ChangeRequestPayloadView';
 import { CoffeeShelfProposal, CoffeeShelfProposalReview } from '../components/moderation/CoffeeShelfProposal';
 import { CatalogMultiSelect } from '../components/moderation/CatalogMultiSelect';
@@ -158,7 +159,8 @@ export const ShopChangeRequestDetailPage: React.FC<DetailProps> = ({ mini }) => 
     // Same key/queryFn as PublishedShopEditPage, so approval invalidation refreshes both.
     queryKey: ['admin', 'published-shop', request?.shopId],
     queryFn: () => getPublishedShopById(request!.shopId).then((r) => r.data),
-    enabled: !publicOnly && !!request?.shopId,
+    // Admin-only endpoint: moderators get the public card through PublishedShopLink.
+    enabled: isAdmin && !!request?.shopId,
     retry: false,
   });
 
@@ -299,7 +301,7 @@ export const ShopChangeRequestDetailPage: React.FC<DetailProps> = ({ mini }) => 
             ← К очереди
           </Link>
           <h1 className="mt-2 text-2xl font-bold font-display text-text-main dark:text-white">
-            {sectionLabels[request.section]}
+            {sectionLabels[request.section] ?? request.section}
           </h1>
           <p className="mt-1 text-sm text-text-muted dark:text-stone-400">Заявка {request.id}</p>
         </div>
@@ -339,11 +341,8 @@ export const ShopChangeRequestDetailPage: React.FC<DetailProps> = ({ mini }) => 
             </div>
           ) : (
             <div>
-              <p className="text-sm text-text-muted">Не удалось загрузить карточку кофейни</p>
+              <PublishedShopLink shopId={request.shopId} className="font-semibold text-text-main hover:text-primary dark:text-white" />
               <p className="mt-1 font-mono text-xs break-all">{request.shopId}</p>
-              <Link to={`/published-shops/${request.shopId}`} className="mt-2 inline-block text-sm text-primary">
-                Открыть по ID →
-              </Link>
             </div>
           )}
         </Card>
