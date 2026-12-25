@@ -6,6 +6,7 @@ jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'li
 jest.mock('../src/hooks/queries/useCheckIns', () => ({ usePublicCheckIns: jest.fn() }));
 jest.mock('../src/hooks/useLoadMoreOnScroll', () => ({ useLoadMoreOnScroll: jest.fn(() => undefined) }));
 jest.mock('../src/components/CheckInCard', () => ({ __esModule: true, default: ({ item }: { item: CheckInDto }) => createElement('article', {}, item.text) }));
+jest.mock('../src/components/mobile-app/AppInstallButton', () => ({ __esModule: true, default: ({ placement }: { placement: string }) => createElement('button', { 'data-placement': placement }) }));
 jest.mock('../src/components/skeletons', () => ({ CheckInCardSkeleton: () => createElement('p', {}, 'Загрузка первой страницы') }));
 import { usePublicCheckIns } from '../src/hooks/queries/useCheckIns';
 import { useLoadMoreOnScroll } from '../src/hooks/useLoadMoreOnScroll';
@@ -101,6 +102,7 @@ test('failed first request never claims the shop has no check-ins', () => {
   const html = render();
   expect(html).toContain('Не удалось загрузить публичные чекины');
   expect(html).not.toContain('пока нет');
+  expect(html).not.toContain('первый чекин');
 });
 
 test('empty and completed feeds show their own state without a load-more action', () => {
@@ -109,7 +111,8 @@ test('empty and completed feeds show their own state without a load-more action'
   expect(render()).not.toContain('Загрузить ещё');
   query.data.pages = [{ items: [] }];
   const html = render({ totalCount: 0 });
-  expect(html).toContain('Публичных чекинов о посещении Кофейня пока нет');
+  expect(html).toContain('Оставьте здесь первый чекин');
+  expect(html).toContain('data-placement="shop_check_ins"');
   expect(html).not.toContain('Все публичные чекины загружены');
 });
 

@@ -20,12 +20,18 @@ test('summary uses shop totals and category averages from the displayed reviews'
   expect(html).toContain('Оценки категорий — по последним посещениям авторов среди показанных чекинов');
 });
 
-test('empty reviews show the empty state without invalid category ratings', () => {
-  const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [], totalCount: 0 }));
-  expect(html).toContain('Публичных чекинов о посещении Coffee пока нет.');
-  expect(html).not.toContain('Добавить');
+test('a shop without check-ins invites the reader to leave the first one', () => {
+  const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [], totalCount: 0, emptyAction: createElement('button', null, 'Оставить чекин') }));
+  expect(html).toContain('Оставьте здесь первый чекин');
+  expect(html).toContain('<button>Оставить чекин</button>');
   expect(html).not.toContain('role="meter"');
   expect(html).not.toContain('NaN');
+});
+
+test('a shop with only private check-ins does not promise the first place', () => {
+  const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [], totalCount: 2 }));
+  expect(html).toContain('Публичных чекинов о посещении Coffee пока нет.');
+  expect(html).not.toContain('первый чекин');
 });
 
 test('repeated visits remain cards, but category summary uses the latest visit of each author', () => {

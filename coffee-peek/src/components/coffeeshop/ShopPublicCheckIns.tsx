@@ -3,6 +3,7 @@ import { usePublicCheckIns } from '../../hooks/queries/useCheckIns';
 import { useLoadMoreOnScroll } from '../../hooks/useLoadMoreOnScroll';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getThemeClasses } from '../../utils/theme';
+import AppInstallButton from '../mobile-app/AppInstallButton';
 import { CheckInsSection } from './CheckInsSection';
 
 interface ShopPublicCheckInsProps {
@@ -31,7 +32,8 @@ export function ShopPublicCheckIns({ shopSlug, coffeeShopName, averageRating, to
 
   return <CheckInsSection checkIns={checkIns} isLoading={query.isPending && !checkIns.length}
     coffeeShopName={coffeeShopName} averageRating={averageRating} totalCount={totalCount}
-    showEmptyState={query.isSuccess && !query.hasNextPage}>
+    showEmptyState={query.isSuccess && !query.hasNextPage}
+    emptyAction={<AppInstallButton placement="shop_check_ins" className="shop-app-button mt-4!">Оставить чекин в приложении</AppInstallButton>}>
     {query.isError && <div role="alert" className={`mt-4 rounded-[20px] border p-4 ${classes.bg.card} ${classes.border.default}`}>
       <p className={`mb-3 text-sm ${classes.text.secondary}`}>
         {query.isFetchNextPageError ? 'Не удалось загрузить следующие чекины. Уже загруженные остались на странице.' : 'Не удалось загрузить публичные чекины.'}

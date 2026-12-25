@@ -50,7 +50,7 @@ const quickExplore = [
 const LandingPage: React.FC = () => {
   useAttributionReady();
   usePageTitle('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы', {
-    description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, меню с ценами, фотографии, часы работы и впечатления.',
+    description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
   });
   const { theme } = useTheme();
   const c = getThemeColors(theme);

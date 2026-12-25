@@ -103,7 +103,7 @@ test('missing public content stays absent and unknown rating is not rendered as 
     isNew: false, priceRange: '', type: undefined, isOpen: null, location: {}, schedules: [],
     roasters: [], beans: [], equipments: [], tags: [], brewMethods: [], shopContact: null, menu: null });
   expect(html).toContain('Пока нет оценок, 0 чекинов');
-  expect(html).toContain('Публичных чекинов о посещении');
+  expect(html).toContain('Оставьте здесь первый чекин');
   for (const title of ['О кофейне', 'Обжарщики', 'Оборудование', 'Часы работы', 'Меню кофейни', 'Контакты кофейни', 'Особенности', 'Новая кофейня', 'Узнать о стоимости']) expect(html).not.toContain(title);
   expect(html).not.toContain('<strong>0.0</strong>');
   expect(html).not.toContain('destination=0,0');
@@ -163,7 +163,7 @@ test('shop and feed failures provide retry states instead of a misleading empty 
   const failedFeed = render({ ...baseShop, checkIns: [] }, { queryError: true });
   expect(failedFeed).toContain('Не удалось загрузить публичные чекины.');
   expect(failedFeed).toContain('Повторить загрузку');
-  expect(failedFeed).not.toContain('Публичных чекинов о посещении');
+  expect(failedFeed).not.toContain('Оставьте здесь первый чекин');
 });
 
 test('public café shelf shows branch-only packaging without retired product links or pricing', () => {

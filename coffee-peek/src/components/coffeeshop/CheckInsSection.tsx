@@ -14,6 +14,7 @@ interface CheckInsSectionProps {
   averageRating: number;
   totalCount: number;
   showEmptyState?: boolean;
+  emptyAction?: ReactNode;
   children?: ReactNode;
 }
 
@@ -23,7 +24,7 @@ const ratingCategories = [
   ['Аура', 'place', 'happy'],
 ] as const;
 
-export function CheckInsSection({ checkIns, isLoading, coffeeShopName, averageRating, totalCount, showEmptyState = true, children }: CheckInsSectionProps) {
+export function CheckInsSection({ checkIns, isLoading, coffeeShopName, averageRating, totalCount, showEmptyState = true, emptyAction, children }: CheckInsSectionProps) {
   const { theme } = useTheme();
   const classes = getThemeClasses(theme);
   const publicCheckIns = checkIns.filter(item => item.visibility === 'Public' && item.moderationState === 'Approved');
@@ -62,7 +63,12 @@ export function CheckInsSection({ checkIns, isLoading, coffeeShopName, averageRa
     {isLoading ? <CheckInCardSkeleton count={2} /> : publicCheckIns.length ? <div className="grid items-start gap-4 sm:grid-cols-2">
       {publicCheckIns.map(item => <CheckInCard key={item.id} item={item} showShop={false} />)}
     </div> : showEmptyState ? <div className={`flex flex-col items-center rounded-[24px] border px-5 py-8 text-center ${classes.bg.card} ${classes.border.default}`}>
-      <Mascot pose="book" size={104} /><p className={`mt-3 text-sm ${classes.text.secondary}`}>Публичных чекинов о посещении {coffeeShopName} пока нет.</p>
+      <Mascot pose="book" size={104} />
+      {totalCount === 0 ? <>
+        <h3 className={`mt-3 text-lg font-bold ${classes.text.primary}`}>Оставьте здесь первый чекин</h3>
+        <p className={`mt-2 max-w-md text-sm leading-relaxed ${classes.text.secondary}`}>Расскажите, какой кофе в кофейне «{coffeeShopName}» и понравилось ли вам место. Это поможет тем, кто выбирает, куда зайти.</p>
+      </> : <p className={`mt-3 text-sm ${classes.text.secondary}`}>Публичных чекинов о посещении {coffeeShopName} пока нет.</p>}
+      {emptyAction}
     </div> : null}
     {children}
   </section>;
