@@ -33,6 +33,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { BusinessOwnerPanel } from '../components/ownership/BusinessOwnerPanel';
+import { ShopPhotoSources } from '../components/shops/ShopPhotoSources';
 import { PhotoOrderEditor } from '../components/PhotoOrderEditor';
 import { PriceRangePicker } from '../components/PriceRangePicker';
 import { ScheduleEditor, getDefaultSchedules } from '../components/moderation/ScheduleEditor';
@@ -489,7 +490,7 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
           {EDITOR_TABS.map(tab => <button key={tab.key} id={tabId(tab.key)} type="button" role="tab" aria-label={tab.label} aria-selected={activeTab === tab.key}
             aria-controls={panelId(tab.key)} tabIndex={activeTab === tab.key ? 0 : -1} onClick={() => setActiveTab(tab.key)}
             className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-9 ${activeTab === tab.key ? 'bg-primary text-stone-950' : 'text-text-muted hover:bg-stone-100 dark:hover:bg-white/5'}`}>
-            {tab.label}{tab.key === 'photos' && shop.photos.length > 0 && <span aria-hidden className="ml-1.5 text-xs tabular-nums">{shop.photos.length}</span>}
+            {tab.label}
           </button>)}
         </div>}
       </div>
@@ -617,8 +618,10 @@ export const PublishedShopEditPage: React.FC<{ id: string; submissionId?: string
 
       {shop && <>
       <section id={panelId('photos')} role="tabpanel" aria-labelledby={tabId('photos')} hidden={activeTab !== 'photos'}>
+        <ShopPhotoSources key={id} shopId={id} active={activeTab === 'photos'}>
         <PhotoOrderEditor photos={shop.photos} isSaving={photoOrderMutation.isPending} isUploading={photoAddMutation.isPending} isDeleting={photoDeleteMutation.isPending}
           onSave={photoIds => photoOrderMutation.mutateAsync(photoIds)} onAddFiles={files => photoAddMutation.mutateAsync(files)} onDelete={photoIds => photoDeleteMutation.mutateAsync(photoIds)} />
+        </ShopPhotoSources>
       </section>
       <section id={panelId('menu')} role="tabpanel" aria-labelledby={tabId('menu')} hidden={activeTab !== 'menu'}>
         <div className="space-y-3">

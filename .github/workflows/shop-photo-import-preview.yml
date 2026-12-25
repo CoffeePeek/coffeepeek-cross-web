@@ -1,0 +1,39 @@
+name: Private photo preview acceptance
+on:
+  pull_request:
+    paths:
+      - coffee-peek-admin/src/components/shops/*Preview.tsx
+      - coffee-peek-admin/src/components/shops/ShopPhotoSources.tsx
+      - coffee-peek-admin/src/utils/temporaryCoverReport.ts
+      - coffee-peek-admin/scripts/verify-import-preview.mjs
+      - .github/workflows/shop-photo-import-preview.yml
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: coffee-peek-admin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - name: Verify the real admin editor against local fixture data
+        run: |
+          ./node_modules/.bin/vite --host 127.0.0.1 --port 5174 > /tmp/coffee-photo-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..60}; do curl -fsS http://127.0.0.1:5174/tests/browser/shop-editor.html >/dev/null && break; sleep 1; done
+          node scripts/verify-import-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-photo-preview
+          path: coffee-peek-admin/test-results/import-preview/three-synthetic-photos.png
+          retention-days: 7

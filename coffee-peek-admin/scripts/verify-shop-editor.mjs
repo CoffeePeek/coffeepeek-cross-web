@@ -203,6 +203,15 @@ async function editFlow(page) {
   assert.equal(mainWrite.body.contacts.email, 'updated@example.test');
   assert(!('tagIds' in mainWrite.body) && !('coffeeFocus' in mainWrite.body), 'Main save misrepresents independent tag/type scopes');
   await selectTab(page, 'Фото');
+  const sourceFilter = page.getByLabel('Источник фото');
+  await sourceFilter.selectOption('yandex');
+  const imports = page.getByRole('region', {name:'Импорт из Яндекс Карт'});
+  await imports.getByText('Яндекс Карты', {exact:true}).waitFor();
+  assert.match(await imports.innerText(), new RegExp(uuid(602)));
+  assert.match(await imports.innerText(), /Не допущено к показу/);
+  assert.equal(await rows.first().isVisible(), false, 'Yandex filter must hide permanent photos');
+  await sourceFilter.selectOption('gallery');
+  assert.equal(await imports.isVisible(), false, 'Gallery filter must hide imported assets');
   assert.match(await rows.first().innerText(), /coffee.png/, 'An unrelated successful card save overwrote the unsaved photo order');
   await page.getByRole('button', { name: 'Сохранить порядок', exact: true }).click();
   const photoWrite = await lastWrite(page, `${base}/photos/order`);
