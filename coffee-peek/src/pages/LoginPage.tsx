@@ -5,6 +5,7 @@ import { isTokenExpired } from '../utils/jwt';
 import { useUser } from '../contexts/UserContext';
 import { getErrorMessage } from '../utils/errorHandler';
 import { usePageTitle } from '../hooks/usePageTitle';
+import AppInstallButton from '../components/mobile-app/AppInstallButton';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import {
   Envelope, Lock, WarningCircle, Eye, EyeSlash,
@@ -316,7 +317,7 @@ const LoginPage: React.FC = () => {
 
           {!passedEmail && (
             <p style={{ margin: '0 0 20px', fontFamily: '"Manrope"', fontSize: 14, color: textMuted, lineHeight: 1.5 }}>
-              Войдите в свой аккаунт CoffeePeek.
+              На сайте вход нужен для настройки рассылки и удаления аккаунта. Избранное и чекины — в приложении.
             </p>
           )}
 
@@ -389,6 +390,12 @@ const LoginPage: React.FC = () => {
               ) : 'Войти'}
             </button>
           </form>
+
+          <section aria-labelledby="login-app-title" className="mt-5 rounded-2xl border p-4 text-center" style={{ borderColor: cardBorder }}>
+            <h2 id="login-app-title" className="font-body text-sm font-bold" style={{ color: textPrimary }}>Нет аккаунта?</h2>
+            <p className="mt-1 font-body text-[13px] leading-relaxed" style={{ color: textMuted }}>Создайте его в приложении CoffeePeek: там карта кофеен, избранное и чекины.</p>
+            <AppInstallButton placement="login" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-current bg-transparent px-5 font-body text-sm font-semibold text-[#8A6414] dark:text-[#EAB308]">Скачать приложение</AppInstallButton>
+          </section>
 
           <div className="mt-[18px] flex items-center justify-between gap-2">
             <button type="button" onClick={() => navigate('/')}

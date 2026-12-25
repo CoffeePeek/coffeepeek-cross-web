@@ -9,6 +9,7 @@ import { ShopPublicCheckIns } from '../components/coffeeshop/ShopPublicCheckIns'
 import { ShopMenuSection } from '../components/coffeeshop/ShopMenuSection';
 import { CafeCoffeeShelfSection } from '../components/coffeeshop/CafeCoffeeShelfSection';
 import { ShopCoffeeDetails, ShopDescription, ShopFeatures, ShopHours, ShopPriceInfo } from '../components/coffeeshop/ShopDetailsSections';
+import AppInstallButton from '../components/mobile-app/AppInstallButton';
 import Mascot from '../components/Mascot';
 import { ShopDetailSkeleton } from '../components/skeletons';
 import { useTheme } from '../contexts/ThemeContext';
@@ -130,6 +131,11 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
             <a ref={directionsRef} href={map.directions} target="_blank" rel="noopener noreferrer" className="shop-route-button" onClick={() => captureAnalyticsEvent('shop_action_clicked', { action: 'directions', entry_point: 'mobile_actions' })}><NavigationArrow size={20} weight="fill" />Маршрут</a>
             <button type="button" className="shop-share-button" onClick={() => void share()}><ShareNetwork size={20} />Поделиться</button>
           </div>
+          <section className="shop-app-card" aria-labelledby="shop-app-title">
+            <h2 id="shop-app-title">Не потеряйте эту кофейню</h2>
+            <p>Добавьте её в избранное в приложении CoffeePeek, отмечайте визиты и находите хороший кофе рядом.</p>
+            <AppInstallButton placement="shop_detail" className="shop-app-button">Сохранить в приложении</AppInstallButton>
+          </section>
           {map.hasCoordinates && typeof latitude === 'number' && typeof longitude === 'number' && (
             <Link
               to={`/map?lat=${latitude}&lon=${longitude}&shop=${encodeURIComponent(shopSlug)}`}

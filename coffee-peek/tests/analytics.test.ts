@@ -142,6 +142,23 @@ describe('product analytics', () => {
     expect(sdk.capture).toHaveBeenCalledTimes(3);
   });
 
+  test('web vitals name the measured page type without page elements or query strings', async () => {
+    await analytics.syncAnalytics(context);
+    const config = sdk.init.mock.calls[0][1];
+    expect(config.capture_performance).toEqual({ web_vitals: true, web_vitals_attribution: false, network_timing: false });
+    const beforeSend = config.before_send as BeforeSendFn;
+    const vitals: CaptureResult = { uuid: 'vitals-1', event: '$web_vitals', properties: {
+      $pathname: '/coffee-shops/example', $current_url: 'https://coffeepeek.by/coffee-shops/example?token=secret',
+      $web_vitals_LCP_value: 1800, $web_vitals_LCP_event: { name: 'LCP', value: 1800, $current_url: 'https://coffeepeek.by/?q=private' },
+    } };
+    expect(beforeSend(vitals)?.properties).toMatchObject({
+      app: 'coffee-peek', page_type: 'shop_detail', $web_vitals_LCP_value: 1800,
+      $current_url: 'https://coffeepeek.by/coffee-shops/example', $web_vitals_LCP_event: { $current_url: 'https://coffeepeek.by/' },
+    });
+    consent = 'declined';
+    expect(beforeSend(vitals)).toBeNull();
+  });
+
   test('sanitizes nested person and session URL properties without altering SDK timestamps', async () => {
     await analytics.syncAnalytics(context);
     const beforeSend = sdk.init.mock.calls[0][1].before_send as BeforeSendFn;
