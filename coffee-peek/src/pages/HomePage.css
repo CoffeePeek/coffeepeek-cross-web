@@ -114,12 +114,8 @@
 .call-story h3 { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 24px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
 .call-story h3 svg { color: var(--call-accent); }
 .call-story ol > li > p { max-width: 15em; margin: 8px auto 0; color: var(--call-muted); font-size: 16px; line-height: 1.5; }
-.call-phone { aspect-ratio: 480 / 1041; border: 1px solid var(--call-border); border-radius: 28px; background: var(--call-background); text-align: left; }
+.call-phone { aspect-ratio: 620 / 1258; border: 1px solid var(--call-border); border-radius: 28px; background: var(--call-background); text-align: left; }
 .call-screen { display: block; width: 100%; height: auto; }
-.call-pan { animation: call-pan 9s ease-in-out infinite alternate; }
-@keyframes call-pan { 0%, 15% { transform: none; } 100% { transform: scale(1.3) translateY(-10%); } }
-.call-tap { position: absolute; top: 52%; left: 47%; width: 48px; height: 48px; margin: -24px; border: 2px solid var(--call-accent); border-radius: 50%; animation: call-tap 2.4s ease-out infinite; }
-@keyframes call-tap { from { transform: scale(.3); opacity: 1; } 70%, to { transform: scale(1.7); opacity: 0; } }
 
 .call-phone-chat { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; height: 100%; padding: 12px; }
 .call-phone-chat .is-mine { align-self: flex-end; }
@@ -132,18 +128,6 @@
 .call-phone-chat .call-bubble:nth-child(3) { animation-delay: 2.2s; }
 .call-phone-chat .call-bubble:nth-child(4) { animation-delay: 3.4s; }
 @keyframes call-loop { 0% { opacity: 0; transform: translateY(12px); } 4%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: none; } }
-
-.call-shop { font-size: 13px; animation: call-scroll 10s ease-in-out infinite alternate; }
-@keyframes call-scroll { 0%, 20% { transform: none; } 80%, 100% { transform: translateY(-13%); } }
-.call-shop > img { width: 100%; height: 190px; object-fit: cover; }
-.call-shop > div { padding: 16px; }
-.call-shop strong { display: block; font-size: 20px; letter-spacing: -.02em; }
-.call-shop p { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.call-shop p svg { color: var(--call-accent); }
-.call-open::before { content: ''; width: 8px; height: 8px; margin-inline: 2.5px; border-radius: 50%; background: var(--call-success); }
-.call-route { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin: 16px 0; border-radius: 999px; background: var(--call-accent); color: var(--call-ink); font-weight: 600; }
-.call-shop-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.call-shop-photos img { width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
 
 /* Live check-ins */
 .call-feed h2 { max-width: 14em; margin-inline: auto; }

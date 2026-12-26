@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, BookmarkSimple, Coffee, MapPin, MapTrifold, NavigationArrow, PaperPlaneTilt, Star, Storefront, type Icon } from '@phosphor-icons/react';
-import { brand, dark as c, semantic } from '../design-system';
+import { ArrowLeft, ArrowRight, BookmarkSimple, Coffee, MapTrifold, PaperPlaneTilt, Storefront, type Icon } from '@phosphor-icons/react';
+import { brand, dark as c } from '../design-system';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { landingQuestions } from '../content/landingQuestions';
@@ -40,16 +40,15 @@ const floaters: { name: string; content: ReactNode }[] = [
   { name: 'bean-3', content: <Gear name="bean" lazy={false} /> },
 ];
 
-function Phone({ icon: StepIcon, title, text, label, children }: { icon: Icon; title: string; text: string; label: string; children: ReactNode }) {
+/** `clip` names a recording and its first frame in public/videos/; without it the drawn `children` are shown. */
+function Phone({ icon: StepIcon, title, text, label, clip, children }: { icon: Icon; title: string; text: string; label: string; clip?: string; children?: ReactNode }) {
   return <li>
-    <VideoSlot className="call-phone" label={label}>{children}</VideoSlot>
+    <VideoSlot className="call-phone" label={label} src={clip && `/videos/${clip}.mp4`}>
+      {clip ? <img className="call-screen" src={`/videos/${clip}.webp`} alt="" width={620} height={1258} loading="lazy" /> : children}
+    </VideoSlot>
     <h3><StepIcon size={24} weight="fill" aria-hidden="true" />{title}</h3>
     <p>{text}</p>
   </li>;
-}
-
-function Screen({ name, className = '' }: { name: string; className?: string }) {
-  return <img className={`call-screen ${className}`} src={`/images/app-screenshots/${name}-dark.webp`} alt="" width={480} height={1041} loading="lazy" />;
 }
 
 export default function HomePage() {
@@ -71,7 +70,7 @@ export default function HomePage() {
   return <div className="call-page" style={{
     '--call-background': c.background, '--call-surface': c.surface, '--call-border': c.border,
     '--call-text': c.textPrimary, '--call-muted': c.textSecondary, '--call-ink': c.textOnPrimary,
-    '--call-accent': brand.primary, '--call-accent-hover': brand.primaryHover, '--call-success': semantic.success,
+    '--call-accent': brand.primary, '--call-accent-hover': brand.primaryHover,
   } as CSSProperties}>
     <Header hero={hero} />
     <main id="main-content">
@@ -102,27 +101,9 @@ export default function HomePage() {
           </div>
         </div>
         <ol ref={story} tabIndex={0} aria-label="Экраны приложения">
-          <Phone icon={Coffee} title="выбери." text="подборки, новые места и обжарщики города." label="Поиск кофеен">
-            <Screen name="shops" />
-          </Phone>
-          <Phone icon={MapTrifold} title="найди." text="все кофейни вокруг на одной карте." label="Карта кофеен">
-            <Screen name="map" />
-            <i className="call-tap" />
-          </Phone>
-          <Phone icon={Storefront} title="загляни." text="фото, часы и оценки ещё до визита." label="Страница кофейни">
-            <div className="call-shop">
-              <img src="/images/call/cafe-small.webp" alt="" width={168} height={155} loading="lazy" />
-              <div>
-                <strong>Why Knot?</strong>
-                <p className="call-open">Открыто</p>
-                <p><MapPin weight="fill" />ул. Володарского, 21</p>
-                <p><Star weight="fill" />4.9, 8 оценок</p>
-                <span className="call-route"><NavigationArrow weight="fill" />Маршрут</span>
-                <div className="call-shop-photos">{['cups', 'beans', 'bar', 'takeaway'].map(name =>
-                  <img key={name} src={`/images/call/${name}-dark.webp`} alt="" width={200} height={200} loading="lazy" />)}</div>
-              </div>
-            </div>
-          </Phone>
+          <Phone icon={MapTrifold} title="найди." text="все кофейни вокруг на одной карте." label="Карта кофеен" clip="map" />
+          <Phone icon={Storefront} title="загляни." text="фото, часы и оценки ещё до визита." label="Страница кофейни" clip="shop" />
+          <Phone icon={Coffee} title="выбери." text="подборки, новые места и обжарщики города." label="Подборки кофеен" clip="collections" />
           <Phone icon={PaperPlaneTilt} title="позови." text="ссылка откроется даже без приложения." label="Отправка кофейни в чат">
             <div className="call-phone-chat">
               <Bubble mine>кофе?</Bubble>
@@ -131,9 +112,7 @@ export default function HomePage() {
               <Bubble>буду через 15 минут</Bubble>
             </div>
           </Phone>
-          <Phone icon={BookmarkSimple} title="запомни." text="отметь визит, и любимый фильтр не потеряется." label="Чекины в ленте">
-            <Screen name="feed" className="call-pan" />
-          </Phone>
+          <Phone icon={BookmarkSimple} title="запомни." text="отметь визит, и любимый фильтр не потеряется." label="Новый чекин" clip="check-in" />
         </ol>
       </section>
 

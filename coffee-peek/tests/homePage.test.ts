@@ -10,6 +10,8 @@ jest.mock('../src/pages/HomePage.css', () => ({}));
 jest.mock('../src/components/VideoSlot.css', () => ({}));
 jest.mock('@tanstack/react-query', () => ({ useQuery: jest.fn() }));
 
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -49,8 +51,14 @@ test('loaded totals join the links; a city without its own page stays plain text
   expect(html).toContain('<li>Москва <b>3</b></li>');
 });
 
-test('the city photo and app screens are the dark ones', () => {
+test('the city photo is the evening one and the app screens are recordings', () => {
   const html = render();
   expect(html).toContain('/images/call/minsk-dark.webp');
-  for (const screen of ['shops', 'map', 'feed']) expect(html).toContain(`/images/app-screenshots/${screen}-dark.webp`);
+  for (const clip of ['collections', 'map', 'shop', 'check-in']) expect(html).toContain(`<video src="/videos/${clip}.mp4"`);
+});
+
+test('every picture and clip of the page is in public/', () => {
+  const files = [...render().matchAll(/\/(?:images|videos)\/[^"\s]+/g)].map(([file]) => file);
+  expect(files.length).toBeGreaterThan(10);
+  expect(files.filter(file => !existsSync(path.join(process.cwd(), 'public', file)))).toEqual([]);
 });
