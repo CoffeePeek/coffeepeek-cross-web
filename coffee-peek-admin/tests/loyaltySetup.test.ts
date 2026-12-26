@@ -11,6 +11,7 @@ const business = { businessId: 'business', shopIds: ['shop'], pointIds: ['point'
 const rules: LoyaltyRules = {
   name: 'Штампы', threshold: 6, eligibleDrinkIds: ['latte'], rewardDrinkIds: ['espresso'],
   pointIds: ['point'], discountedAccrual: false, rewardValidityDays: 90,
+  benefitKind: 'FreeDrink', discountPercent: null, stampIntervalHours: 3, printedQrStamps: true, stampValidityDays: null,
 };
 const program: LoyaltyProgram = {
   businessId: 'business', programId: 'program', name: 'Штампы', status: 'Draft',
