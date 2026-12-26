@@ -17,12 +17,14 @@ jest.mock('../src/lib/attribution', () => ({ prepareShareUrl: jest.fn(), sharePu
 jest.mock('../src/utils/geolocation', () => ({ getDeviceLocation: jest.fn(), getLocationLifetime: jest.fn() }));
 jest.mock('../src/api/core/httpClient', () => ({ httpClient: {} }));
 jest.mock('../src/api/core/apiConfig', () => ({ API_ENDPOINTS: {} }));
+jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQuery: jest.fn() }));
 jest.mock('../src/utils/logger', () => ({ logger: { warn: jest.fn() } }));
 jest.mock('../src/components/PhotoLightbox', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/pages/CoffeeShopPage.css', () => ({}));
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useShopData } from '../src/hooks/useShopData';
 import { usePublicCheckIns } from '../src/hooks/queries/useCheckIns';
@@ -49,7 +51,7 @@ const baseShop: DetailedCoffeeShop = {
   brewMethods: [{ id: 'v60', name: 'V60' }], tags: [{ id: 'wifi', slug: 'wifi', name: 'Wi-Fi', sortOrder: 1 }],
   schedules: [{ dayOfWeek: 4, openTime: '05:00', closeTime: '19:00' }],
   shopContact: { phone: '+375 29 123-45-67', website: 'https://example.com', email: 'coffee@example.com', instagram: '@public_cafe' },
-  menu: { currency: 'BYN', parseStatus: 'Ready', capturedAtUtc: '2026-12-01T10:00:00Z', items: [{ slug: 'cappuccino', nameRu: 'Капучино', nameEn: 'Cappuccino', category: 'Espresso', availability: 'Present', price: 8, currency: 'BYN', volumeMl: 250, source: 'Manual' }], photos: [] },
+  menu: { currency: 'BYN', parseStatus: 'Ready', updatedAtUtc: '2026-12-01T10:00:00Z', items: [{ slug: 'cappuccino', nameRu: 'Капучино', nameEn: 'Cappuccino', category: 'Espresso', availability: 'Present', price: 8, currency: 'BYN', volumeMl: 250, source: 'Manual' }], photos: [] },
   checkIns: [checkIn('public-visit')], userCheckIns: [checkIn('private-visit', 'Private')],
 };
 
@@ -60,12 +62,23 @@ function render(shop: DetailedCoffeeShop | null = baseShop, options: { loading?:
     isPending: false, isSuccess: !options.queryError, isError: !!options.queryError,
     hasNextPage: false, isFetching: false, isFetchNextPageError: false, fetchNextPage: jest.fn(), refetch: jest.fn(),
   } as unknown as ReturnType<typeof usePublicCheckIns>);
-  return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/coffee-shops/public-cafe'] },
-    React.createElement(Routes, {}, React.createElement(Route, { path: '/coffee-shops/:shopId', element: React.createElement(CoffeeShopPage) }))));
+  return renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() },
+    React.createElement(MemoryRouter, { initialEntries: ['/coffee-shops/public-cafe'] },
+      React.createElement(Routes, {}, React.createElement(Route, { path: '/coffee-shops/:shopId', element: React.createElement(CoffeeShopPage) })))));
 }
 
-beforeEach(() => jest.mocked(useDesktopShopLayout).mockReturnValue(false));
+beforeEach(() => {
+  jest.mocked(useDesktopShopLayout).mockReturnValue(false);
+  jest.mocked(useQuery).mockReturnValue({ isSuccess: false } as never);
+});
 afterEach(() => jest.restoreAllMocks());
+
+test.each([false, true])('the app offer appears once with its benefit (desktop: %s)', desktop => {
+  jest.mocked(useDesktopShopLayout).mockReturnValue(desktop);
+  const html = render();
+  expect(html.match(/Сохранить в приложении/g)).toHaveLength(1);
+  expect(html).toContain('Добавьте её в избранное в приложении CoffeePeek');
+});
 
 test('public cafe exposes mobile content and guest actions without account controls or retired links', () => {
   const html = render();
@@ -77,10 +90,12 @@ test('public cafe exposes mobile content and guest actions without account contr
   expect(html).toContain('href="tel:+375291234567"');
   expect(html).toContain('href="https://example.com/"');
   expect(html).toContain('href="/users/author"');
+  expect(html).toContain('href="/roasters/roaster"');
+  expect(html).toContain('href="/map?lat=53.9&amp;lon=27.56&amp;shop=public-cafe"');
   expect(html).toContain('href="/check-ins/public-visit"');
   expect(html).toContain('250 мл');
   for (const text of ['Личная заметка владельца аккаунта', 'Добавить чекин', 'Написать отзыв', 'Редактировать', 'В избранное', 'Пожаловаться', 'Войти', 'Подписаться']) expect(html).not.toContain(text);
-  expect(html).not.toMatch(/href="\/(?:profile|login|search|map|roasters|coffees)(?:\/|\?|")/);
+  expect(html).not.toMatch(/href="\/(?:profile|login|coffees)(?:\/|\?|")/);
 });
 
 test('missing public content stays absent and unknown rating is not rendered as a zero star score', () => {
@@ -88,7 +103,7 @@ test('missing public content stays absent and unknown rating is not rendered as 
     isNew: false, priceRange: '', type: undefined, isOpen: null, location: {}, schedules: [],
     roasters: [], beans: [], equipments: [], tags: [], brewMethods: [], shopContact: null, menu: null });
   expect(html).toContain('Пока нет оценок, 0 чекинов');
-  expect(html).toContain('Публичных чекинов о посещении');
+  expect(html).toContain('Оставьте здесь первый чекин');
   for (const title of ['О кофейне', 'Обжарщики', 'Оборудование', 'Часы работы', 'Меню кофейни', 'Контакты кофейни', 'Особенности', 'Новая кофейня', 'Узнать о стоимости']) expect(html).not.toContain(title);
   expect(html).not.toContain('<strong>0.0</strong>');
   expect(html).not.toContain('destination=0,0');
@@ -148,5 +163,31 @@ test('shop and feed failures provide retry states instead of a misleading empty 
   const failedFeed = render({ ...baseShop, checkIns: [] }, { queryError: true });
   expect(failedFeed).toContain('Не удалось загрузить публичные чекины.');
   expect(failedFeed).toContain('Повторить загрузку');
-  expect(failedFeed).not.toContain('Публичных чекинов о посещении');
+  expect(failedFeed).not.toContain('Оставьте здесь первый чекин');
+});
+
+test('public café shelf shows branch-only packaging without retired product links or pricing', () => {
+  jest.mocked(useQuery).mockReturnValue({ isSuccess: true, data: { shelfVersion: 'opaque', items: [
+    { coffeeSlug: 'guji', coffeeName: 'Гуджи мытая', roasterName: 'Обжарщик Утро', weightGrams: 250 },
+  ] } } as never);
+  const html = render();
+  expect(html).toContain('Зерно на полке');
+  expect(html).toContain('Пачки в наличии в этой кофейне');
+  expect(html).not.toContain('href="/coffees/guji"');
+  expect(html).toContain('Гуджи мытая');
+  expect(html).toContain('Обжарщик Утро');
+  expect(html).toContain('250 г');
+  expect(html).not.toContain('shelfVersion');
+  expect(useQuery).toHaveBeenLastCalledWith(expect.objectContaining({ queryKey: ['cafe-coffee-shelf', 'public-cafe'], retry: false }));
+});
+
+test.each([
+  { isSuccess: true, data: { shelfVersion: 'empty', items: [] } },
+  { isSuccess: false, isError: true, error: { status: 404 } },
+  { isSuccess: false, isError: true, error: { status: 503 } },
+])('optional café shelf does not claim stock when empty, missing, or unavailable', response => {
+  jest.mocked(useQuery).mockReturnValue(response as never);
+  const html = render();
+  expect(html).toContain('Публичная кофейня');
+  expect(html).not.toContain('Зерно на полке');
 });

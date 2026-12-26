@@ -4,6 +4,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import { LEGAL, legalOperatorBlock } from '../constants/legal';
 import AnalyticsConsentSettings from '../components/AnalyticsConsentSettings';
+import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 import LegalPageLayout from '../components/layouts/LegalPageLayout';
 
 const sections = [
@@ -303,6 +304,7 @@ const PrivacyPolicyPage: React.FC = () => {
             <a className={linkClass} href="#data-deletion">раздела 8.1</a>.
           </p>
           <AnalyticsConsentSettings />
+          <p className="mt-4"><a className={linkClass} href={NEWSLETTER_PREFERENCES_PATH} rel="nofollow">Настроить получение новостей CoffeePeek по почте</a></p>
         </section>
 
         <section id="data-sharing">
@@ -382,7 +384,7 @@ const PrivacyPolicyPage: React.FC = () => {
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
             Для удаления аккаунта откройте{' '}
-            <a className={linkClass} href="/profile/delete">страницу удаления аккаунта</a>,
+            <a className={linkClass} href="/profile/delete" rel="nofollow">страницу удаления аккаунта</a>,
             войдите, запросите письмо и подтвердите удаление по ссылке из письма.
             До подтверждения запрос можно отменить. Отправка письма сама по себе
             не удаляет аккаунт.

@@ -1,11 +1,18 @@
+import cityCatalog from '../seo/cityCatalog.json';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
+import { useQuery } from '@tanstack/react-query';
+import { getEditorialCollections } from '../api/editorialCollections';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { useTheme } from '../contexts/ThemeContext';
-import { brand, getThemeColors } from '../design-system';
+import { brand, getThemeColors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AppIcon } from '../components/icons';
+import { ArrowRight, Compass, MagnifyingGlass, MapTrifold, Sparkle } from '../components/Icon';
+import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
+import { EditorialCollectionCard } from '../components/discovery/EditorialCollectionCard';
+import '../components/discovery/Discovery.css';
 import AppDownloadOptions from '../components/mobile-app/AppDownloadOptions';
 import Header from '../components/Header';
 import Mascot from '../components/Mascot';
@@ -13,13 +20,41 @@ import { APP_DOWNLOAD_URL } from '../utils/appDownload';
 import { landingQuestions } from '../content/landingQuestions';
 import './LandingPage.css';
 
+const quickExplore = [
+  {
+    to: '/shops',
+    title: 'Поиск кофеен и обжарщиков',
+    description: 'Фильтры по городу, волне кофе, цене, способам заваривания и времени работы.',
+    icon: MagnifyingGlass,
+  },
+  {
+    to: '/picks',
+    title: 'Подборки CoffeePeek',
+    description: 'Тематические маршруты и проверенные заведения от редакции.',
+    icon: Compass,
+  },
+  {
+    to: '/map',
+    title: 'Карта кофеен',
+    description: 'Кофейные зоны, ближайшие точки и мгновенный переход к меню и отзывам.',
+    icon: MapTrifold,
+  },
+] as const;
+
 const LandingPage: React.FC = () => {
   useAttributionReady();
-  usePageTitle('Кофейный гид и впечатления о кофе', {
-    description: 'CoffeePeek — приложение для поиска кофеен и сохранения кофейных впечатлений. Любимые места, карта города и чекины — всегда под рукой.',
+  usePageTitle('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы', {
+    description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
   });
   const { theme } = useTheme();
   const c = getThemeColors(theme);
+  const picksPreview = useQuery({
+    queryKey: ['landing', 'editorial-picks', 'minsk'],
+    queryFn: ({ signal }) => getEditorialCollections({ citySlug: 'minsk' }, signal),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const previewItems = picksPreview.data?.items.slice(0, 6) ?? [];
 
   const screenshot = (screen: 'shops' | 'map' | 'feed', eager = false) => (
     <img src={`/images/app-screenshots/${screen}-${theme}.webp`} alt="" width={480} height={1041}
@@ -31,6 +66,10 @@ const LandingPage: React.FC = () => {
       background: c.background, color: c.textPrimary,
       '--landing-background': c.background, '--landing-border': c.border, '--landing-muted': c.textSecondary, '--landing-surface': c.surface,
       '--landing-accent': brand.primary, '--landing-ink': c.textOnPrimary,
+      '--disc-surface': c.surface, '--disc-border': c.border, '--disc-text': c.textPrimary,
+      '--disc-muted': c.textSecondary, '--disc-accent': brand.primary,
+      '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
+      '--disc-shadow': shadow.card, '--disc-shadow-hover': shadow.cardHover,
     } as React.CSSProperties}>
       <Header />
       <main id="main-content">
@@ -47,6 +86,69 @@ const LandingPage: React.FC = () => {
               <Mascot pose="bean" size={380} className="landing-stage-mascot" eager />
               <div className="landing-phone">{screenshot('map', true)}</div>
             </div>
+          </div>
+        </section>
+
+        <section id="explore" aria-labelledby="explore-title">
+          <div className="landing-container landing-explore">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="explore-title" className="landing-heading">Выбирай место прямо сейчас</h2>
+              <Link to="/roasters" className="landing-link">Все обжарщики</Link>
+            </div>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {quickExplore.map(({ to, title, description, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="discovery-card group flex-col justify-between p-5 sm:p-6"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border"
+                      style={{ borderColor: `${brand.primary}40`, background: `${brand.primary}18`, color: brand.primary }}
+                    >
+                      <Icon size={22} weight="fill" aria-hidden />
+                    </span>
+                    <ArrowRight size={20} color={brand.primary} className="mt-1 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </div>
+                  <div className="mt-5">
+                    <h3 className="text-lg font-extrabold tracking-tight group-hover:underline">{title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: c.textSecondary }}>{description}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <nav aria-labelledby="landing-cities-title" className="mt-8 sm:mt-12">
+              <h3 id="landing-cities-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">Кофейни по городам</h3>
+              <div className="landing-cities mt-3 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 xl:grid-cols-8">
+                {cityCatalog.map(city => (
+                  <Link className="landing-city" key={city.slug} to={`/cities/${city.slug}`} title={`Кофейни ${city.genitive}`}>
+                    <span className="landing-city-icon"><CityLandmarkIcon city={city.slug} className="size-6" /></span>
+                    {city.name}
+                  </Link>
+                ))}
+                <Link className="landing-city landing-specialty" to="/cities/minsk/specialty">
+                  <span className="landing-city-icon"><Sparkle size={21} weight="fill" aria-hidden /></span>
+                  <span>Спешелти <span className="block text-xs font-medium">в Минске</span></span>
+                </Link>
+              </div>
+            </nav>
+            {previewItems.length > 0 && (
+              <section className="mt-8 sm:mt-12" aria-labelledby="landing-picks-title">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="landing-picks-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">Подборки CoffeePeek</h3>
+                  <Link to="/picks" className="landing-all-picks" aria-label="Все подборки">
+                    <span>Все<span className="hidden sm:inline"> подборки</span></span>
+                    <ArrowRight size={17} weight="bold" aria-hidden />
+                  </Link>
+                </div>
+                <div className="discovery-picks-strip landing-picks mt-2">
+                  {previewItems.map(item => <EditorialCollectionCard key={item.slug} item={item} preview />)}
+                </div>
+              </section>
+            )}
           </div>
         </section>
 

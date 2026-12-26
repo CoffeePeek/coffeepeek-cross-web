@@ -8,7 +8,7 @@ import {
   emptyEditorialForm,
   reorderEditorialItems,
 } from '../src/utils/editorialCollections';
-import { calculateEditorialCrop } from '../src/utils/editorialCover';
+import { calculateEditorialCrop, fitEditorialSource } from '../src/utils/editorialCover';
 import type { EditorialEditor, EditorialRevision } from '../src/api/editorialCollections';
 
 const item = {
@@ -28,6 +28,25 @@ test('a named draft can be saved before its cover and composition are ready', ()
     'Добавьте и сохраните обложку.',
     'Добавьте хотя бы одну доступную кофейню.',
   ]);
+});
+
+test.each([
+  [1280, 720, 880, 400],
+  [720, 1280, 280, 300],
+  [1000, 1000, 800, 400],
+  [100, 80, 900, 600],
+  [1280, 100, 260, 200],
+])('the complete %s×%s source fits a %s×%s workspace without distortion or upscaling', (width, height, availableWidth, availableHeight) => {
+  const fitted = fitEditorialSource(width, height, availableWidth, availableHeight);
+  expect(fitted.width).toBeLessThanOrEqual(availableWidth);
+  expect(fitted.height).toBeLessThanOrEqual(availableHeight);
+  expect(fitted.width).toBeLessThanOrEqual(width);
+  expect(fitted.height).toBeLessThanOrEqual(height);
+  expect(fitted.width / fitted.height).toBeCloseTo(width / height);
+});
+
+test('a not-yet-measured crop workspace has no image instead of overflowing the dialog', () => {
+  expect(fitEditorialSource(1280, 720, 0, 0)).toEqual({ width: 0, height: 0 });
 });
 test('city, text, count and duplicate rules follow backend limits', () => {
   expect(editorialFormSchema.safeParse({ ...form(), scope: 'City', cityId: '' }).success).toBe(false);

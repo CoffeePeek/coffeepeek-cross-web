@@ -52,7 +52,7 @@ const shop: DetailedCoffeeShop = {
   schedules: empty ? [] : Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, openTime: '05:00', closeTime: '19:00' })),
   shopContact: empty ? null : { phone: '+375 29 123-45-67', email: 'hello@example.com', website: long ? 'https://example.com/coffee/very-long-website-address-with-a-detailed-description' : 'https://example.com', instagram: '@warmcircle_fixture' },
   menu: empty ? null : {
-    currency: 'BYN', parseStatus: 'Ready', capturedAtUtc: '2026-12-01T10:00:00Z', updatedAtUtc: '2026-12-03T10:00:00Z',
+    currency: 'BYN', parseStatus: 'Ready', updatedAtUtc: '2026-12-03T10:00:00Z',
     photos: pictures.map((_, index) => photo(index)),
     items: [
       { slug: 'espresso', nameRu: 'Эспрессо', nameEn: 'Espresso', category: 'Espresso', availability: 'Present', price: 5.5, currency: 'BYN', volumeMl: 40, source: 'Manual' },

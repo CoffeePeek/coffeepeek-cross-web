@@ -1,4 +1,4 @@
-import { analyticsFilterKeys, changedAnalyticsFilterKeys, discoveryCriteriaKey, discoverySearchProperties, DiscoverySearchSession } from '../src/utils/discoveryAnalytics';
+import { analyticsFilterKeys, changedAnalyticsFilterKeys, coffeeWaveFilterEvent, discoveryCriteriaKey, discoverySearchProperties, DiscoverySearchSession } from '../src/utils/discoveryAnalytics';
 
 describe('discovery analytics privacy and funnel boundaries', () => {
   const state = { q: '  private email@example.com  ', filters: {
@@ -29,6 +29,20 @@ describe('discovery analytics privacy and funnel boundaries', () => {
     expect(changedAnalyticsFilterKeys(before, after)).toEqual(['availableOnly', 'menu.minPrice', 'nearby', 'tags']);
     expect(analyticsFilterKeys(after)).toEqual(['availableOnly', 'menu.minPrice', 'nearby']);
     expect(analyticsFilterKeys({ tags: [], city: '', origin: undefined })).toEqual([]);
+  });
+
+  test('applying, changing and clearing a coffee wave report keys only', () => {
+    const wave = { coffeeWave: 3 };
+    expect(coffeeWaveFilterEvent({}, wave)).toEqual({
+      catalog: 'shops', filter_keys: ['coffeeWave'], changed_filter_keys: ['coffeeWave'], action: 'apply',
+    });
+    expect(coffeeWaveFilterEvent(wave, { coffeeWave: 2 })).toEqual(coffeeWaveFilterEvent({}, wave));
+    expect(coffeeWaveFilterEvent(wave, {})).toEqual({
+      catalog: 'shops', filter_keys: [], changed_filter_keys: ['coffeeWave'], action: 'reset',
+    });
+    expect(coffeeWaveFilterEvent(wave, { ...wave, city: 'minsk' })).toBeUndefined();
+    const search = discoverySearchProperties('shops', { q: '', sort: 'recommended', filters: wave }, 'list', 'wave');
+    expect(search.filter_keys).toEqual(['coffeeWave']);
   });
 
   test('pagination, refetch data, object order, and array order do not create a fresh search identity', () => {

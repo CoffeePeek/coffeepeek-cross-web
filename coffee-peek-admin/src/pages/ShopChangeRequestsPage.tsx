@@ -5,6 +5,8 @@ import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useUser } from '../contexts/UserContext';
+import { getBrowseCoffeeShopBySlug } from '../api/coffeeShops';
 import { getPublishedShopById } from '../api/admin';
 import {
   getShopChangeRequests,
@@ -13,6 +15,7 @@ import {
   type ShopChangeStatus,
 } from '../api/shopChangeRequests';
 import { getUserPublicProfile } from '../api/users';
+import { PublishedShopLink } from '../components/PublishedShopLink';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { LoadError } from '../components/ui/LoadError';
@@ -28,6 +31,8 @@ export const sectionLabels: Record<ShopChangeSection, string> = {
   Equipment: 'Оборудование',
   Menu: 'Меню',
   BrewMethods: 'Методы заваривания',
+  CoffeeShelf: 'Полка зерна',
+  OwnerEditorial: 'Волна и редакционные теги',
 };
 
 const statusLabels: Record<ShopChangeStatus, string> = {
@@ -36,7 +41,8 @@ const statusLabels: Record<ShopChangeStatus, string> = {
   Rejected: 'Отклонено',
 };
 
-function useEntityLabels(items: ShopChangeRequestDto[]) {
+export function useEntityLabels(items: ShopChangeRequestDto[], publicOnly = false) {
+  const { isAdmin } = useUser();
   const shopIds = useMemo(
     () => [...new Set(items.map((item) => item.shopId).filter(Boolean))],
     [items]
@@ -46,10 +52,14 @@ function useEntityLabels(items: ShopChangeRequestDto[]) {
     [items]
   );
 
+  const slugs = new Map(items.map(item => [item.shopId, item.shopSlug]));
   const shopQueries = useQueries({
     queries: shopIds.map((shopId) => ({
-      queryKey: ['admin', 'published-shop', shopId],
-      queryFn: () => getPublishedShopById(shopId).then((r) => r.data),
+      queryKey: publicOnly ? ['telegram-public-shop', slugs.get(shopId) || shopId] : ['admin', 'published-shop', shopId],
+      enabled: publicOnly ? !!slugs.get(shopId) : isAdmin,
+      queryFn: ({ signal }: { signal: AbortSignal }) => publicOnly
+        ? getBrowseCoffeeShopBySlug(slugs.get(shopId)!, signal).then(r => r.data)
+        : getPublishedShopById(shopId).then(r => r.data),
       staleTime: 5 * 60 * 1000,
       retry: false,
     })),
@@ -57,31 +67,19 @@ function useEntityLabels(items: ShopChangeRequestDto[]) {
 
   const userQueries = useQueries({
     queries: userIds.map((userId) => ({
+      enabled: !publicOnly,
       queryKey: ['public-user-profile', userId],
       queryFn: () => getUserPublicProfile(userId).then((r) => r.data),
       staleTime: 5 * 60 * 1000,
       retry: false,
     })),
   });
-
-  const shopNames = useMemo(() => {
-    const map = new Map<string, string>();
-    shopIds.forEach((id, index) => {
-      const shop = shopQueries[index]?.data;
-      if (shop?.name) map.set(id, shop.name);
-    });
-    return map;
-  }, [shopIds, shopQueries]);
-
-  const userNames = useMemo(() => {
-    const map = new Map<string, string>();
-    userIds.forEach((id, index) => {
-      const user = userQueries[index]?.data;
-      if (user) map.set(id, user.nickname || user.userName);
-    });
-    return map;
-  }, [userIds, userQueries]);
-
+  const shopNames = useMemo(() => new Map(shopIds.map((id, index) =>
+    [id, shopQueries[index]?.data?.name])), [shopIds, shopQueries]);
+  const userNames = useMemo(() => new Map(userIds.map((id, index) => {
+    const { data: user, isError } = userQueries[index] ?? {};
+    return [id, user ? user.nickname || user.userName : isError ? 'Пользователь недоступен' : undefined];
+  })), [userIds, userQueries]);
   return { shopNames, userNames };
 }
 
@@ -106,15 +104,15 @@ export const ShopChangeRequestsPage: React.FC = () => {
     }).then((response) => response.data),
   });
 
-  const { shopNames, userNames } = useEntityLabels(data?.items ?? []);
+  const { userNames } = useEntityLabels(data?.items ?? []);
   const columns = useMemo<ColumnDef<ShopChangeRequestDto>[]>(() => [
-    { accessorKey: 'section', header: 'Секция', cell: ({ row }) => sectionLabels[row.original.section] },
-    { accessorKey: 'shopId', header: 'Кофейня', cell: ({ row }) => shopNames.get(row.original.shopId) || 'Загружается…' },
-    { accessorKey: 'submittedByUserId', header: 'Отправил', cell: ({ row }) => userNames.get(row.original.submittedByUserId) || 'Пользователь…' },
-    { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={row.original.status.toLowerCase() as 'pending' | 'approved' | 'rejected'}>{statusLabels[row.original.status]}</Badge> },
+    { accessorKey: 'section', header: 'Секция', cell: ({ row }) => sectionLabels[row.original.section] ?? row.original.section },
+    { accessorKey: 'shopId', header: 'Кофейня', cell: ({ row }) => <PublishedShopLink shopId={row.original.shopId} className="hover:underline" /> },
+    { accessorKey: 'submittedByUserId', header: 'Отправил', cell: ({ row }) => userNames.get(row.original.submittedByUserId) || 'Загружается…' },
+    { accessorKey: 'status', header: 'Статус', cell: ({ row }) => <Badge variant={row.original.status.toLowerCase() as 'pending' | 'approved' | 'rejected'}>{row.original.isApplying ? 'Применяется' : statusLabels[row.original.status]}</Badge> },
     { accessorKey: 'createdAtUtc', header: 'Дата', cell: ({ row }) => new Date(row.original.createdAtUtc).toLocaleString('ru-RU') },
     { id: 'actions', meta: { className: 'text-right' }, cell: ({ row }) => <Button asChild variant="secondary" size="sm"><Link to={`/shop-change-requests/${row.original.id}`}>Открыть</Link></Button> },
-  ], [shopNames, userNames]);
+  ], [userNames]);
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);
@@ -191,7 +189,7 @@ export const ShopChangeRequestsPage: React.FC = () => {
 
       {isError && <LoadError message={data ? 'Не удалось обновить правки кофеен. Показаны последние загруженные данные.' : 'Не удалось загрузить правки кофеен.'} onRetry={() => void refetch()} retrying={isFetching} />}
       {(!isError || data) && <Card>
-        <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Заявок не найдено" getRowId={(request) => request.id} />
+        <DataTable telegramCards columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Заявок не найдено" getRowId={(request) => request.id} />
       </Card>}
 
       {data && <Pagination

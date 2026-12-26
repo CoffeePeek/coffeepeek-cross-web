@@ -5,11 +5,12 @@ import { TokenManager } from '../api/core/httpClient';
 import { setPublicBrowsing } from '../api/core/webAccessMode';
 import { changeCatalogSession } from '../lib/catalogSession';
 import { queryClient } from '../lib/queryClient';
+import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 
 const UsernameSessionGate = lazy(() => import('./UsernameSessionGate'));
 const SessionRealtime = lazy(() => import('./SessionRealtime'));
 
-const authenticatedUtilities = new Set(['/login', '/profile/delete']);
+const authenticatedUtilities = new Set(['/login', '/profile/delete', NEWSLETTER_PREFERENCES_PATH]);
 const recoveryUtilities = new Set([
   '/confirm-email', '/confirm-account-deletion', '/forgot-password', '/reset-password',
 ]);

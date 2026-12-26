@@ -61,7 +61,7 @@ vec2 mObj(vec3 p){
   else if(uObj==3){ /* aeropress */
     float b=abs(frus(q,.44,.44,-1.0,.62,.02))-.022; b=max(b,-frus(q,.43,.43,.5,.9,.0)); b=max(b,-frus(q,.4,.4,-1.3,-.9,.0)); r=U(r,vec2(b,12));
     float a=atan(p.z,p.x); float hx=q.x*cos(mod(a+PI/6.,PI/3.)-PI/6.); r=U(r,vec2(rect(vec2(hx-.0,p.y+.78),vec2(.72,.05),.04),12));
-    r=U(r,vec2(rect(q-vec2(0,.62),vec2(.6,.045),.03),12)); 
+    r=U(r,vec2(rect(q-vec2(0,.62),vec2(.6,.045),.03),12));
     r=U(r,vec2(frus(q,.36,.36,-.1,1.38,.02),18)); r=U(r,vec2(rect(q-vec2(0,-.18),vec2(.4,.1),.04),10)); r=U(r,vec2(rect(q-vec2(0,1.4),vec2(.52,.05),.04),18));
     r=U(r,vec2(rect(q-vec2(0,-.62),vec2(.4,.34),.01),6)); float kn=.008*sin(a*28.); r=U(r,vec2(rect(q-vec2(0,-1.07),vec2(.53+kn,.09),.03),10)); r.x*=.85; }
   else if(uObj==4){ /* chemex */
@@ -74,12 +74,12 @@ vec2 mObj(vec3 p){
     float f=abs(seg(q,vec2(.2,.16),vec2(.77,1.38)))-.012; r=U(r,vec2(max(f,-(q.y-.45)),2)); r=U(r,vec2(max(frus(q,.3,.6,.42,1.,.02),q.y-.95),6)); r.x*=.9; }
   else if(uObj==5){ /* cezve */
     float d=min(seg(q,vec2(0,-.85),vec2(.72,-.85)),seg(q,vec2(.82,-.72),vec2(.44,.3))); d=min(d,q.x>.68&&q.y<-.7?abs(length(q-vec2(.70,-.73))-.12):1e5); d=min(d,seg(q,vec2(.44,.3),vec2(.6,.62)));
-    d-=.035; float hm=.012*noise(vec3(atan(p.z,p.x)*7.,p.y*9.,1.)); d-=hm; float sp=cap(p,vec3(-.45,.52,0),vec3(-.74,.68,0),.1,.05); d=smin(d,max(sp,-(length(p-vec3(-.6,.74,0))-.12)),.08); 
+    d-=.035; float hm=.012*noise(vec3(atan(p.z,p.x)*7.,p.y*9.,1.)); d-=hm; float sp=cap(p,vec3(-.45,.52,0),vec3(-.74,.68,0),.1,.05); d=smin(d,max(sp,-(length(p-vec3(-.6,.74,0))-.12)),.08);
     r=vec2(d*.85,7); r=U(r,vec2(rect(q-vec2(0,.42),vec2(.47,.03),.01),14));
     r=U(r,vec2(cap(p,vec3(.5,.42,0),vec3(.95,.62,0),.055,.05),15)); r=U(r,vec2(cap(p,vec3(.95,.62,0),vec3(2.1,1.12,0),.065,.1),8)); }
   else if(uObj==6){ /* moka pot */
     float a=atan(p.z,p.x),k=PI/8.; float oc=q.x*cos(mod(a,2.*k)-k); vec2 w=vec2(oc,p.y);
-    float d=frus(w,.72,.5,-1.2,-.22,.02); d=min(d,frus(q,.56,.56,-.24,-.08,.03)); d=min(d,frus(w,.48,.72,-.1,.95,.02)); 
+    float d=frus(w,.72,.5,-1.2,-.22,.02); d=min(d,frus(q,.56,.56,-.24,-.08,.03)); d=min(d,frus(w,.48,.72,-.1,.95,.02));
     float sp=max(frus(vec2(length(vec2(p.x+.68,p.z)),p.y),.02,.22,.45,.95,.01),p.x+.3); d=min(d,sp); r=vec2(d*.9,9);
     float l=frus(w,.74,.2,.96,1.18,.02); r=U(r,vec2(l*.9,9)); r=U(r,vec2(min(length(p-vec3(0,1.34,0))-.11,frus(q,.07,.05,1.15,1.3,.01)),10));
     float hd=min(cap(p,vec3(.6,.82,0),vec3(1.22,.78,0),.075,.085),cap(p,vec3(1.22,.78,0),vec3(1.12,-.28,0),.085,.065)); r=U(r,vec2(hd,10)); r=U(r,vec2(length(p-vec3(-.02,-.7,.66))-.06,15)); }
@@ -152,7 +152,7 @@ M mat(float id,vec3 p,vec3 n){ M m=M(vec3(.8),.5,0.,.04,vec3(0)); float a=atan(p
   return m; }
 bool march(vec3 ro,vec3 rd,float tm,out float t,out float id){ t=0.; for(int i=0;i<420;i++){ vec3 p=ro+rd*t; vec2 h=map(p); float d=abs(h.x); if(d<.0006&&h.y>0.){ id=h.y; return true; } t+=max(d,.0004)*.92; if(t>tm) break; } return false; }
 vec3 cosd(vec3 n){ float a=2.*PI*rnd(),z=2.*rnd()-1.; return normalize(n+vec3(sqrt(1.-z*z)*vec2(cos(a),sin(a)),z)*.999); }
-vec4 trace(vec3 ro,vec3 rd){ vec3 T=vec3(1),L=vec3(0); float far=22.; bool pure=true; bool glassRef=false; 
+vec4 trace(vec3 ro,vec3 rd){ vec3 T=vec3(1),L=vec3(0); float far=22.; bool pure=true; bool glassRef=false;
   for(int b=0;b<12;b++){ float t,id; bool hit=march(ro,rd,far,t,id);
     if(!hit){ vec3 e=env(rd); if(pure) return vec4(0,0,0,1.-T.g); L+=T*min(e,vec3(12)); if(glassRef) return vec4(L,clamp(max(L.r,L.g)*.8,0.,1.)); break; }
     vec3 p=ro+rd*t; vec3 n=nrm(p,.0012); if(dot(n,rd)>0.) n=-n;

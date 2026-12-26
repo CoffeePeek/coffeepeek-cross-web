@@ -50,6 +50,8 @@ export function ConfirmDialog({
     try {
       await onConfirm(withComment ? comment : undefined);
       setComment('');
+    } catch {
+      // Callers report their own errors; keep the dialog open for a retry.
     } finally {
       setLoading(false);
     }

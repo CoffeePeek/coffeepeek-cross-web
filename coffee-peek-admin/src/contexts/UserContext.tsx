@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { getUserRoles, getUserEmail, getUserId, isTokenExpired, hasStaffRole } from '../utils/jwt';
 import { TokenManager } from '../api/core/httpClient';
@@ -5,6 +6,7 @@ import { ensureFreshAccessToken, LOGGED_OUT_KEY } from '../api/core/interceptors
 import { API_BASE_URL } from '../api/core/apiConfig';
 import { logout as apiLogout } from '../api/auth';
 import { queryClient } from '../lib/queryClient';
+import { ownerAccessQuery } from '../lib/ownerAccess';
 
 function readLoggedOutFlag(): boolean {
   try {
@@ -35,6 +37,9 @@ interface UserContextType {
   isAdmin: boolean;
   isModerator: boolean;
   isOwner: boolean;
+  /** Set only while shop ownership is still unknown: being checked, or the check failed. */
+  ownerCheck?: 'pending' | 'error';
+  retryOwnerCheck: () => void;
   updateUserFromToken: (token: string) => void;
   logout: () => Promise<void>;
   clearSession: () => void;
@@ -48,38 +53,37 @@ export const useUser = () => {
   return context;
 };
 
-function parseStaffUser(token: string | null): AppUser | null {
+function parseUser(token: string | null): AppUser | null {
   if (!token || isTokenExpired(token)) return null;
-  const roles = getUserRoles(token);
-  if (!hasStaffRole(roles)) return null;
   return {
     id: getUserId(token) ?? '',
     email: getUserEmail(token) ?? '',
-    roles,
+    roles: getUserRoles(token),
   };
 }
 
 export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Anyone signed in; exposed as `user` only once access to the panel is confirmed below.
+  const [session, setSession] = useState<AppUser | null>(null);
+  const [isRestoring, setIsRestoring] = useState(true);
 
   const updateUserFromToken = useCallback((token: string) => {
-    const nextUser = parseStaffUser(token);
+    const nextUser = parseUser(token);
     if (!nextUser) {
       TokenManager.clearTokens();
-      setUser(null);
+      setSession(null);
       return;
     }
 
     writeLoggedOutFlag(false);
-    setUser(nextUser);
+    setSession(nextUser);
   }, []);
 
   const clearSession = useCallback(() => {
     writeLoggedOutFlag(true);
     TokenManager.clearTokens();
     queryClient.clear();
-    setUser(null);
+    setSession(null);
   }, []);
 
   const logout = useCallback(async () => {
@@ -95,22 +99,22 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const unsubscribeTokens = TokenManager.subscribe((token) => {
       if (!token) {
-        setUser(null);
+        setSession(null);
         return;
       }
-      const nextUser = parseStaffUser(token);
+      const nextUser = parseUser(token);
       if (!nextUser) {
         clearSession();
         return;
       }
-      setUser(nextUser);
+      setSession(nextUser);
     });
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === LOGGED_OUT_KEY && event.newValue === '1') {
         TokenManager.clearTokens();
         queryClient.clear();
-        setUser(null);
+        setSession(null);
       }
     };
     window.addEventListener('storage', onStorage);
@@ -127,7 +131,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       try {
         if (readLoggedOutFlag()) {
           TokenManager.clearTokens();
-          setUser(null);
+          setSession(null);
           return;
         }
         const fresh = await ensureFreshAccessToken(API_BASE_URL);
@@ -137,10 +141,10 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           updateUserFromToken(token);
         } else {
           TokenManager.clearTokens();
-          setUser(null);
+          setSession(null);
         }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setIsRestoring(false);
       }
     };
 
@@ -150,13 +154,25 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, [updateUserFromToken]);
 
-  const roles = user?.roles ?? [];
+  const roles = session?.roles ?? [];
   const isAdmin = roles.includes('Admin');
   const isModerator = roles.includes('Moderator') || isAdmin;
-  const isOwner = roles.includes('Owner');
+  const hasOwnerRole = roles.includes('Owner');
+  // Admins already edit every shop, so they need no ownership check.
+  const needsOwnerCheck = Boolean(session) && !isAdmin && !hasOwnerRole;
+  const ownership = useQuery({ ...ownerAccessQuery(session?.id ?? ''), enabled: needsOwnerCheck }, queryClient);
+  const isOwner = hasOwnerRole || (needsOwnerCheck && ownership.data === true);
+  const ownerCheck = needsOwnerCheck && ownership.data === undefined
+    ? (ownership.isError && !ownership.isFetching ? 'error' as const : 'pending' as const)
+    : undefined;
+  const isStaff = hasStaffRole(roles);
+  const user = isStaff || isOwner ? session : null;
+  const isLoading = isRestoring || (!isStaff && ownerCheck === 'pending');
+  const { refetch } = ownership;
+  const retryOwnerCheck = useCallback(() => void refetch(), [refetch]);
 
   return (
-    <UserContext.Provider value={{ user, isLoading, isAdmin, isModerator, isOwner, updateUserFromToken, logout, clearSession }}>
+    <UserContext.Provider value={{ user, isLoading, isAdmin, isModerator, isOwner, ownerCheck, retryOwnerCheck, updateUserFromToken, logout, clearSession }}>
       {children}
     </UserContext.Provider>
   );

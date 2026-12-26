@@ -9,10 +9,11 @@ interface AppDownloadOptionsProps {
   className?: string;
   /** Status text colour when the options sit on a non-theme background. */
   mutedColor?: string;
+  placement?: string;
 }
 
 /** All installation channels stay visible; availability comes from the current release config. */
-export default function AppDownloadOptions({ layout = 'inline', className = '', mutedColor }: AppDownloadOptionsProps) {
+export default function AppDownloadOptions({ layout = 'inline', className = '', mutedColor, placement }: AppDownloadOptionsProps) {
   const { theme } = useTheme();
   const c = getThemeColors(theme);
   const statusColor = mutedColor ?? c.textSecondary;
@@ -28,6 +29,7 @@ export default function AppDownloadOptions({ layout = 'inline', className = '', 
   const option = (channel: typeof channels[number]) => <div key={channel.key} className="flex min-w-0 flex-col items-center gap-2">
     <DownloadButton channel={channel.key} href={channel.href}
       label={channel.available ? channel.label : `${channel.name} — пока недоступно`}
+      placement={placement}
       disabled={!channel.available || isLoading || isError}
       className={layout === 'dialog' ? `!w-full !rounded-xl ${channel.key === 'apk' ? '!border-stone-500/50' : channel.key === 'google-play' ? 'max-w-[162px]' : 'max-w-[144px]'}` : ''} />
     {!channel.available && !isLoading && !isError && <span className="text-center text-xs" style={{ color: statusColor }}>Пока недоступно</span>}

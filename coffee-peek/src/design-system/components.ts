@@ -326,6 +326,30 @@ export const shopDetail = {
   },
 } as const;
 
+export const roasterDiscoveryCard = {
+  borderRadius: borderRadius.xl,
+  padding: spacing[3],
+  gap: spacing[3],
+  borderWidth: borderWidth.thin,
+  shadow: 'none',
+  logo: { width: 64, height: 64, borderRadius: borderRadius.md, fit: 'contain' },
+  title: { fontSize: 16, lineHeight: 24, fontWeight: 700, maxLines: 1 },
+  description: { fontSize: 14, lineHeight: 20, maxLines: 3 },
+  counters: { iconSize: 20, fontSize: 14, labelSize: 12, separatorHeight: 20, emptyValue: '—' },
+  grid: { columns: { mobile: 1, tablet: 2, desktop: 3 }, gap: { mobile: 12, tablet: 16 }, tabletBreakpoint: 640, desktopBreakpoint: 1024 },
+  colors: { background: 'theme.surface', border: 'theme.border', text: 'theme.textPrimary', muted: 'theme.textSecondary' },
+} as const;
+
+export const shopQuickFilters = {
+  labels: ['Рядом', 'Открыто', 'Новые', 'Уже был', 'Избранное', 'Specialty', 'Кофейня', 'Кафе'],
+  gap: spacing[2],
+  minimumTouchTarget: 44,
+  iconSize: 18,
+  layout: 'horizontal-scroll',
+  nearbyRadiusKm: 3,
+  personalAction: 'app-download-dialog',
+} as const;
+
 export const components = {
   button,
   input,
@@ -335,6 +359,8 @@ export const components = {
   checkInPhotoGallery,
   publicProfile,
   shopDetail,
+  roasterDiscoveryCard,
+  shopQuickFilters,
   toast,
   header,
   businessPage,

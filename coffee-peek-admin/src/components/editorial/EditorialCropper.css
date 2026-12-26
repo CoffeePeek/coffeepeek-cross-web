@@ -1,0 +1,36 @@
+.editorial-cropper {
+  --rc-drag-handle-size: 16px;
+  --rc-drag-handle-mobile-size: 22px;
+  --rc-focus-color: #eab308;
+  flex: none;
+}
+
+.editorial-cropper .ReactCrop__child-wrapper {
+  width: 100%;
+  height: 100%;
+}
+
+.editorial-cropper.ReactCrop .ReactCrop__crop-selection {
+  border: 1px solid #fff;
+  background-image: none;
+  box-shadow: 0 0 0 1px #0008;
+  animation: none;
+}
+
+.editorial-cropper .ReactCrop__drag-handle {
+  border: 2px solid #fff;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 1px 5px #0008;
+}
+
+.editorial-cropper .ReactCrop__drag-handle::after {
+  position: absolute;
+  inset: -14px;
+  content: '';
+}
+
+.editorial-cropper .ReactCrop__drag-handle:focus-visible {
+  outline: 2px solid #eab308;
+  outline-offset: 3px;
+}

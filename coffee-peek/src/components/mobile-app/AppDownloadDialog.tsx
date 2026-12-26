@@ -10,9 +10,10 @@ import AppDownloadOptions from './AppDownloadOptions';
 interface AppDownloadDialogProps {
   open: boolean;
   onClose: () => void;
+  placement?: string;
 }
 
-export default function AppDownloadDialog({ open, onClose }: AppDownloadDialogProps) {
+export default function AppDownloadDialog({ open, onClose, placement }: AppDownloadDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { theme } = useTheme();
   const c = getThemeColors(theme);
@@ -54,7 +55,7 @@ export default function AppDownloadDialog({ open, onClose }: AppDownloadDialogPr
           <QRCodeSVG value={APP_DOWNLOAD_URL} size={176} level="M" title="Скачать приложение CoffeePeek" />
         </div>
       </div>
-      <AppDownloadOptions layout="dialog" />
+      <AppDownloadOptions layout="dialog" placement={placement} />
     </div>
   </dialog>, document.body);
 }

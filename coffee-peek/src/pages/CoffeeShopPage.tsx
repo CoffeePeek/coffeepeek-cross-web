@@ -1,13 +1,15 @@
 import { usePublicResolution } from '../components/PublicAddressPage';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import type { DetailedCoffeeShop } from '../api/coffeeshop';
 import { ContactButtons } from '../components/coffeeshop/ContactButtons';
 import { PhotoGallery } from '../components/coffeeshop/PhotoGallery';
 import { BynSign } from '../components/icons';
 import { ShopPublicCheckIns } from '../components/coffeeshop/ShopPublicCheckIns';
 import { ShopMenuSection } from '../components/coffeeshop/ShopMenuSection';
+import { CafeCoffeeShelfSection } from '../components/coffeeshop/CafeCoffeeShelfSection';
 import { ShopCoffeeDetails, ShopDescription, ShopFeatures, ShopHours, ShopPriceInfo } from '../components/coffeeshop/ShopDetailsSections';
+import AppInstallButton from '../components/mobile-app/AppInstallButton';
 import Mascot from '../components/Mascot';
 import { ShopDetailSkeleton } from '../components/skeletons';
 import { useTheme } from '../contexts/ThemeContext';
@@ -41,7 +43,11 @@ export default function CoffeeShopPage() {
     ? { shop: resolution.data as DetailedCoffeeShop, isLoading: false, error: null }
     : legacyShop;
   const metadata = shop ? buildShopMetadata(shop) : undefined;
-  usePageTitle(metadata?.title || 'Кофейня', { description: metadata?.description, canonicalPath: shop?.publicAddress?.canonicalPath });
+  usePageTitle(metadata?.title || 'Кофейня', {
+    description: metadata?.description,
+    canonicalPath: shop?.publicAddress?.canonicalPath,
+    noindex: Boolean(!isLoading && (error || !shop || !shopId)),
+  });
   useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
   if (isLoading) return <ShopDetailSkeleton />;
   if (error || !shop || !shopId) return <main className={`shop-detail-error ${getThemeClasses(theme).text.primary}`}>
@@ -125,6 +131,21 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
             <a ref={directionsRef} href={map.directions} target="_blank" rel="noopener noreferrer" className="shop-route-button" onClick={() => captureAnalyticsEvent('shop_action_clicked', { action: 'directions', entry_point: 'mobile_actions' })}><NavigationArrow size={20} weight="fill" />Маршрут</a>
             <button type="button" className="shop-share-button" onClick={() => void share()}><ShareNetwork size={20} />Поделиться</button>
           </div>
+          <section className="shop-app-card" aria-labelledby="shop-app-title">
+            <h2 id="shop-app-title">Не потеряйте эту кофейню</h2>
+            <p>Добавьте её в избранное в приложении CoffeePeek, отмечайте визиты и находите хороший кофе рядом.</p>
+            <AppInstallButton placement="shop_detail" className="shop-app-button">Сохранить в приложении</AppInstallButton>
+          </section>
+          {map.hasCoordinates && typeof latitude === 'number' && typeof longitude === 'number' && (
+            <Link
+              to={`/map?lat=${latitude}&lon=${longitude}&shop=${encodeURIComponent(shopSlug)}`}
+              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+              style={{ color: brand.goldWarm }}
+            >
+              <MapPin size={16} weight="fill" aria-hidden />
+              Показать на карте CoffeePeek
+            </Link>
+          )}
         </div>;
   const hours = <ShopHours shop={shop} now={now} expanded={hoursExpanded} onToggle={() => setHoursExpanded(value => !value)} />;
   const contacts = <ContactButtons shop={shop} textMain={classes.text.primary} textMuted={classes.text.secondary} cardBg={classes.bg.card} borderColor={classes.border.default} />;
@@ -152,6 +173,7 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
               <ShopDescription description={shop.description} />
               {!!(shop.roasters?.length || shop.beans?.length || shop.equipments?.length) && <div ref={roastersRef}><ShopCoffeeDetails shop={shop} /></div>}
               {!desktop && hours}
+              {shop.publicAddress?.slug && <CafeCoffeeShelfSection canonicalSlug={shop.publicAddress.slug} />}
               <ShopMenuSection menu={shop.menu} textMain={classes.text.primary} textMuted={classes.text.secondary} cardBg={classes.bg.card} borderColor={classes.border.default} />
               {!desktop && contacts}
               {!desktop && features}

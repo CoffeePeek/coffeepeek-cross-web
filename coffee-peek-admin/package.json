@@ -6,21 +6,21 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --strictPort",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "build": "tsc -p tsconfig.app.json --noEmit && vite build",
+    "build": "npm run check:upload-csp && tsc -p tsconfig.app.json --noEmit && vite build",
     "preview": "vite preview",
     "test": "jest --runInBand",
+    "pretest": "npm run test:upload-csp",
+    "check:upload-csp": "node scripts/check-upload-csp.mjs",
+    "test:upload-csp": "node --test tests/uploadCsp.test.mjs",
     "test:coffee-catalog": "node scripts/verify-coffee-catalog.mjs",
     "test:check-ins": "node scripts/verify-check-ins.mjs",
     "test:business-ownership": "node scripts/verify-business-ownership.mjs",
     "test:admin-ux": "node scripts/verify-admin-ux.mjs",
+    "test:shop-create": "node scripts/verify-shop-create.mjs",
     "test:shop-editor": "node scripts/verify-shop-editor.mjs",
     "test:user-activity": "node scripts/verify-user-activity.mjs",
     "test:attribution": "node scripts/verify-attribution.mjs",
-    "test:discovery-live": "node scripts/verify-live-discovery.mjs",
-    "extension:build": "node scripts/build-link-import-extension.mjs",
-    "test:link-import": "npm run extension:build && node scripts/verify-link-import.mjs",
-    "predev": "npm run extension:build",
-    "prebuild": "npm run extension:build"
+    "test:discovery-live": "node scripts/verify-live-discovery.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -37,7 +37,8 @@
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-hook-form": "^7.71.1",
-    "react-router-dom": "^7.18.4",
+    "react-image-crop": "^11.1.2",
+    "react-router-dom": "^7.18.7",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7"
   },
@@ -57,7 +58,7 @@
     "tailwindcss": "^4.3.3",
     "ts-jest": "^29.4.14",
     "typescript": "~5.8.2",
-    "vite": "^6.4.5"
+    "vite": "^6.4.6"
   },
   "overrides": {
     "@istanbuljs/load-nyc-config": {
@@ -66,7 +67,7 @@
     "jest-config": {
       "deepmerge": "npm:@stackline/deepmerge@1.1.2"
     },
-    "glob": "14.0.4",
-    "minimatch": "11.0.8"
+    "glob": "14.0.6",
+    "minimatch": "11.0.10"
   }
 }

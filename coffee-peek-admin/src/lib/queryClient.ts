@@ -44,6 +44,8 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: false,
+      // The default pauses writes while offline: an endless spinner, then a surprise save on reconnect.
+      networkMode: 'always',
     },
   },
 });

@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
 import { coffeeWaveLabel } from '../constants/coffeeWave';
+import { scheduleIntervals } from '../utils/shopForm';
 import { safeHttpUrl } from '../utils/safeUrl';
 
 const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -22,7 +23,7 @@ export const BrowseShopPage: React.FC = () => {
   type ShopSchedule = NonNullable<NonNullable<typeof shop>['schedules']>[number];
   const scheduleColumns = useMemo<ColumnDef<ShopSchedule>[]>(() => [
     { accessorKey: 'dayOfWeek', header: 'День', cell: ({ row }) => DAY_NAMES[row.original.dayOfWeek] ?? row.original.dayOfWeek },
-    { id: 'hours', header: 'Часы', cell: ({ row }) => row.original.openTime && row.original.closeTime ? `${row.original.openTime} – ${row.original.closeTime}` : '—' },
+    { id: 'hours', header: 'Часы', cell: ({ row }) => row.original.isClosed ? 'Выходной' : scheduleIntervals(row.original).map(({ openTime, closeTime }) => `${openTime} – ${closeTime}`).join(', ') },
   ], []);
 
   if (isLoading) {

@@ -91,7 +91,7 @@ async function setup(role = 'Admin') {
     if (api === '/api/admin/stats/overview') return reply({ totalUsers: 0, usersRegisteredToday: 0, activeUsers: 0, blockedUsers: 0, deletedUsers: 0,
       dailyActiveUsers: 0, weeklyActiveUsers: 0, monthlyActiveUsers: 0, emailConfirmedUsers: 0, googleUsers: 0,
       totalCoffeeShops: 0, totalCheckIns: 0, pendingModerationShops: 0, pendingModerationCheckIns: 0, newCoffeeShopsToday: 0, newCheckInsToday: 0,
-      import: { pending: 0, published: 0, rejected: 0, skipped: 0, inFeed: 0 }, shopsAvailable: true, moderationAvailable: true });
+      shopsAvailable: true, moderationAvailable: true });
     if (api === '/api/admin/stats/users/timeseries') return reply({ days: 30, newUsers: [], dailyActiveUsers: [] });
     if (api === '/api/admin/stats/shops/timeseries') return reply({ days: 30, newShops: [], newCheckIns: [] });
     if (api === '/api/admin/stats/shops/insights') return reply({ ratings: { totalCheckIns: 0, averageRating: 0, averagePlace: 0, averageService: 0, averageCoffee: 0, distribution: [] },

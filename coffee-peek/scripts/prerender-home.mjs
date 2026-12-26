@@ -71,8 +71,8 @@ await save('legal.html', renderStaticSeoPage(shell, {
   path: '/legal',
 }), '/legal', 'LegalPage');
 await save('download.html', renderStaticSeoPage(shell, {
-  title: 'CoffeePeek | Скачать приложение',
-  description: 'Скачайте приложение CoffeePeek для iOS и Android.',
+  title: 'CoffeePeek | Скачать приложение для iOS и Android',
+  description: 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
   path: '/download',
 }), '/download', 'AppDownloadPage');
 await rm(new URL('.vite', output), { recursive: true });

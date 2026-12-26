@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Menu, Moon, PanelLeftOpen, Sun } from 'lucide-react';
+import { telegramSession } from '../../utils/telegram';
+import { ArrowLeft, Menu, Moon, PanelLeftOpen, Sun } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useUser } from '../../contexts/UserContext';
 import { cn } from '../../lib/utils';
@@ -69,6 +70,11 @@ export const Header: React.FC<HeaderProps> = ({
 
       {title && <h1 className="sr-only">{title}</h1>}
       <nav ref={navigation} aria-label="Частые разделы" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain py-1 [scrollbar-width:thin]">
+        {telegramSession && isModerator && (
+          <NavLink to="/telegram" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-primary/15 px-3 text-sm font-medium">
+            <ArrowLeft size={16} /> К заявкам
+          </NavLink>
+        )}
         {links.map(({ path, label, icon: Icon }) => {
           const count = moderationBadges[path] ?? 0;
           return <NavLink key={path} to={path}
@@ -80,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}>
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
             <span>{label}</span>
-            {count > 0 && <span aria-hidden className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold tabular-nums text-white">{count > 99 ? '99+' : count}</span>}
+            {count > 0 && <span aria-hidden className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold tabular-nums text-white">{count > 99 ? '99+' : count}</span>}
           </NavLink>;
         })}
       </nav>

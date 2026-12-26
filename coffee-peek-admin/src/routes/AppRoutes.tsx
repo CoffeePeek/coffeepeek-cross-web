@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useRef } from 'react';
+import { StaffDiscoveryRoute } from '../components/owner/StaffDiscoveryRoute';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -6,6 +7,7 @@ import { useUser } from '../contexts/UserContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
+const TelegramPage = lazyWithRetry(() => import('../pages/TelegramPage'));
 const OwnershipClaimsPage = lazyWithRetry(() => import('../pages/OwnershipClaimsPage').then(m => ({ default: m.OwnershipClaimsPage })));
 const OwnershipClaimDetailPage = lazyWithRetry(() => import('../pages/OwnershipClaimDetailPage').then(m => ({ default: m.OwnershipClaimDetailPage })));
 const OwnershipChangesPage = lazyWithRetry(() => import('../pages/OwnershipChangesPage').then(m => ({ default: m.OwnershipChangesPage })));
@@ -22,6 +24,7 @@ const UsersPage = lazyWithRetry(() => import('../pages/UsersPage').then((m) => (
 const AuditModerationPage = lazyWithRetry(() => import('../pages/AuditModerationPage').then((m) => ({ default: m.AuditModerationPage })));
 const ShopTagsPage = lazyWithRetry(() => import('../pages/ShopTagsPage').then((m) => ({ default: m.ShopTagsPage })));
 const CatalogManagementPage = lazyWithRetry(() => import('../pages/CatalogManagementPage').then((m) => ({ default: m.CatalogManagementPage })));
+const CreateShopPage = lazyWithRetry(() => import('../pages/PublishedShopEditPage').then(m => ({ default: m.CreateShopPage })));
 const PublishedShopsPage = lazyWithRetry(() => import('../pages/PublishedShopsPage').then((m) => ({ default: m.PublishedShopsPage })));
 const RoastersModerationPage = lazyWithRetry(() => import('../pages/RoastersModerationPage').then((m) => ({ default: m.RoastersModerationPage })));
 const RoasterModerationDetailPage = lazyWithRetry(() => import('../pages/RoasterModerationDetailPage').then((m) => ({ default: m.RoasterModerationDetailPage })));
@@ -38,10 +41,6 @@ const EditorialCollectionsPage = lazyWithRetry(() => import('../pages/EditorialC
 const EditorialCollectionEditorPage = lazyWithRetry(() => import('../pages/EditorialCollectionEditorPage').then(m => ({ default: m.EditorialCollectionEditorPage })));
 const CoffeeZonesPage = lazyWithRetry(() => import('../pages/CoffeeZonesPage').then((m) => ({ default: m.CoffeeZonesPage })));
 const CoffeeZoneEditorPage = lazyWithRetry(() => import('../pages/CoffeeZoneEditorPage').then((m) => ({ default: m.CoffeeZoneEditorPage })));
-const ImportQueuePage = lazyWithRetry(() => import('../pages/ImportQueuePage').then((m) => ({ default: m.ImportQueuePage })));
-const ImportDuplicatesPage = lazyWithRetry(() =>
-  import('../pages/ImportDuplicatesPage').then((m) => ({ default: m.ImportDuplicatesPage }))
-);
 const AppDistributionPage = lazyWithRetry(() =>
   import('../pages/AppDistributionPage').then((m) => ({ default: m.AppDistributionPage }))
 );
@@ -92,6 +91,7 @@ export const AppRoutes: React.FC = () => (
         <Route path="/ownership-claims" element={<ProtectedRoute requireAdmin><OwnershipClaimsPage /></ProtectedRoute>} />
         <Route path="/ownership-claims/:id" element={<ProtectedRoute requireAdmin><OwnershipClaimDetailPage /></ProtectedRoute>} />
         <Route path="/ownership-changes" element={<ProtectedRoute requireAdmin><OwnershipChangesPage /></ProtectedRoute>} />
+        <Route path="/telegram" element={<ProtectedRoute requireModerator><TelegramPage /></ProtectedRoute>} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/notifications" element={<ProtectedRoute requireAdmin><NotificationsPage /></ProtectedRoute>} />
         <Route path="/logs" element={<ProtectedRoute requireAdmin><OperationalLogsPage /></ProtectedRoute>} />
@@ -105,9 +105,9 @@ export const AppRoutes: React.FC = () => (
         <Route path="/check-in-reports" element={<ProtectedRoute requireAdmin><CheckInReportsPage /></ProtectedRoute>} />
         <Route path="/leaderboard" element={<Navigate to="/users" replace />} />
 
-        <Route path="/coffee-shops" element={<BrowseShopsPage />} />
-        <Route path="/coffee-shops/:id" element={<ShopDetailPage source="public" />} />
-        <Route path="/map" element={<BrowseMapPage />} />
+        <Route path="/coffee-shops" element={<StaffDiscoveryRoute><BrowseShopsPage /></StaffDiscoveryRoute>} />
+        <Route path="/coffee-shops/:id" element={<StaffDiscoveryRoute><ShopDetailPage source="public" /></StaffDiscoveryRoute>} />
+        <Route path="/map" element={<StaffDiscoveryRoute><BrowseMapPage /></StaffDiscoveryRoute>} />
 
         <Route path="/editorial-collections" element={<ProtectedRoute requireModerator><EditorialCollectionsPage /></ProtectedRoute>} />
         <Route path="/editorial-collections/new" element={<ProtectedRoute requireModerator><EditorialCollectionEditorPage /></ProtectedRoute>} />
@@ -130,25 +130,6 @@ export const AppRoutes: React.FC = () => (
           element={
             <ProtectedRoute requireModerator>
               <ShopDetailPage source="moderation" />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route path="/import/inbox" element={<Navigate to="/import?panel=list" replace />} />
-        <Route path="/import/stats" element={<Navigate to="/import?panel=stats" replace />} />
-        <Route
-          path="/import/duplicates"
-          element={
-            <ProtectedRoute requireModerator>
-              <ImportDuplicatesPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/import/:id?"
-          element={
-            <ProtectedRoute requireModerator>
-              <ImportQueuePage />
             </ProtectedRoute>
           }
         />
@@ -188,6 +169,7 @@ export const AppRoutes: React.FC = () => (
             </ProtectedRoute>
           }
         />
+        <Route path="/published-shops/new" element={<ProtectedRoute requireAdmin><CreateShopPage /></ProtectedRoute>} />
         <Route
           path="/published-shops/:id"
           element={
@@ -288,7 +270,7 @@ export const AppRoutes: React.FC = () => (
           }
         />
         <Route
-          path="/my-shops/:id"
+          path="/my-shops/:id/*"
           element={
             <ProtectedRoute requireOwner>
               <OwnerShopEditPage />

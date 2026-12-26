@@ -9,10 +9,11 @@ interface DownloadButtonProps {
   label: string;
   disabled?: boolean;
   compact?: boolean;
+  placement?: string;
   className?: string;
 }
 
-const DownloadButton: React.FC<DownloadButtonProps> = ({ channel, href, label, disabled = false, compact = false, className = '' }) => {
+const DownloadButton: React.FC<DownloadButtonProps> = ({ channel, href, label, disabled = false, compact = false, placement, className = '' }) => {
   const frameClasses = `inline-flex h-12 ${channel === 'app-store' ? 'w-[144px]' : 'w-[162px]'} shrink-0 items-center justify-center overflow-hidden rounded-lg ${channel === 'apk' ? 'border border-[#A6A6A6]' : ''} bg-black text-white`;
   const artwork = channel === 'google-play' ? (
     <img src="/images/stores/google-play.png" alt="" className="h-auto w-[114.815%] max-w-none shrink-0" />
@@ -24,11 +25,12 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({ channel, href, label, d
 
   return <a
     href={disabled ? undefined : href}
+    rel={!disabled && href.startsWith('/download/') ? 'nofollow' : undefined}
     role={disabled ? 'link' : undefined}
     aria-disabled={disabled || undefined}
     onClick={event => {
       if (disabled) return;
-      captureAnalyticsEvent('app_download_clicked', { channel });
+      captureAnalyticsEvent('app_download_clicked', { channel, ...(placement ? { placement } : {}) });
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const installChannel = channel === 'google-play' ? 'google_play' : channel === 'app-store' ? 'app_store' : 'apk';

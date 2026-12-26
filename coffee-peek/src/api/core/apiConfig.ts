@@ -57,6 +57,11 @@ export const API_ENDPOINTS = {
     BY_SLUG: (slug: string) => `/api/roasters/${encodeURIComponent(slug)}`,
   },
 
+  EDITORIAL_COLLECTIONS: {
+    LIST: '/api/v1/editorial-collections',
+    BY_SLUG: (slug: string) => `/api/v1/editorial-collections/${encodeURIComponent(slug)}`,
+  },
+
   CHECK_IN: {
     BASE: "/api/v1/check-ins",
     MINE: "/api/v1/check-ins/mine",

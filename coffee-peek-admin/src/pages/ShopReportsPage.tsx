@@ -15,6 +15,7 @@ import { useToast } from '../contexts/ToastContext';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { LoadError } from '../components/ui/LoadError';
 import { Pagination } from '../components/ui/Pagination';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { moderationQueueRefresh } from '../lib/queryClient';
@@ -70,7 +71,7 @@ export const ShopReportsPage: React.FC = () => {
   const page = parseInt(searchParams.get('page') ?? '1');
   const [pendingAction, setPendingAction] = useState<{ id: string; status: ActionStatus } | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     ...moderationQueueRefresh,
     queryKey: ['admin', 'shop-reports', { status, page }],
     queryFn: ({ signal }) =>
@@ -140,10 +141,11 @@ export const ShopReportsPage: React.FC = () => {
         </div>
       </div>
 
-      <Card>
+      {isError && <LoadError message="Не удалось загрузить жалобы на данные кофеен." onRetry={() => void refetch()} retrying={isFetching} />}
+      {(!isError || data) && <Card>
         <DataTable columns={columns} data={data?.items ?? []} loading={isLoading} emptyText="Жалобы не найдены" getRowId={(report) => report.id} />
         {data && <div className="border-t border-border-light px-5 py-3 dark:border-border-dark"><Pagination page={data.currentPage} totalPages={data.totalPages} onPageChange={(nextPage) => setParam('page', String(nextPage))} /></div>}
-      </Card>
+      </Card>}
 
       <ConfirmDialog
         isOpen={!!pendingAction}

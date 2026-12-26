@@ -62,10 +62,10 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 };
 
 const toastColors: Record<ToastType, string> = {
-  success: 'bg-green-500',
-  error: 'bg-red-500',
-  info: 'bg-blue-500',
-  warning: 'bg-yellow-500',
+  success: 'bg-emerald-700',
+  error: 'bg-red-600',
+  info: 'bg-blue-600',
+  warning: 'bg-amber-700',
 };
 
 const ToastContainer: React.FC<{ toasts: Toast[]; onRemove: (id: string) => void }> = ({
@@ -75,7 +75,7 @@ const ToastContainer: React.FC<{ toasts: Toast[]; onRemove: (id: string) => void
   if (!toasts.length) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 flex flex-col gap-2 pb-[env(safe-area-inset-bottom)] pointer-events-none">
+    <div data-admin-toast="" className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 flex flex-col gap-2 pb-[env(safe-area-inset-bottom)] pointer-events-none">
       {toasts.map((toast) => (
         <div
           key={toast.id}

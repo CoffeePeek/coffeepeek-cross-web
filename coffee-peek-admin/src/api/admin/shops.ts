@@ -3,8 +3,8 @@ import { API_ENDPOINTS } from '../core/apiConfig';
 import type { ApiResponse } from '../core/types';
 import type { PriceRangeLevel } from '../../constants/priceRange';
 import { parsePriceRange, toPriceRangeLevel } from '../../constants/priceRange';
-import type { CoffeeFocus } from '../../constants/catalogIngest';
-import { COFFEE_FOCUS_TO_API, parseCoffeeFocus } from '../../constants/catalogIngest';
+import type { CoffeeFocus } from '../../constants/shopCatalog';
+import { COFFEE_FOCUS_TO_API, parseCoffeeFocus } from '../../constants/shopCatalog';
 import { apiDayOfWeekToUi, uiDayToDotNetName } from '../../utils/dayOfWeek';
 import { schedulesFromUtc, schedulesToUtc } from '../../utils/shopForm';
 import type { PublishedShopListFilters, PublishedShopSortKey, ShopSortDirection } from '../shopListFilters';
@@ -24,14 +24,16 @@ import {
 export type CoffeeShopStatus = 'Active' | 'TemporarilyClosed' | 'PermanentlyClosed';
 export type { PriceRangeLevel } from '../../constants/priceRange';
 
-export interface AdminShopSchedule {
-  dayOfWeek: number;
-  isClosed?: boolean;
+export interface ScheduleInterval {
   openTime: string;
   closeTime: string;
-  utcDayOfWeek?: number;
-  openTimeUtc?: string;
-  closeTimeUtc?: string;
+}
+
+export interface AdminShopSchedule extends ScheduleInterval {
+  dayOfWeek: number;
+  isClosed?: boolean;
+  /** Opening intervals after breaks, in order. */
+  extraIntervals?: ScheduleInterval[];
 }
 
 export interface PublishedShopLocation {
@@ -93,6 +95,7 @@ export interface PublishedShopPhoto {
 
 export interface PublishedShop {
   id: string;
+  publicSlug?: string;
   name: string;
   dataCompletenessScore: number;
   cityId: string;
@@ -111,8 +114,6 @@ export interface PublishedShop {
   tagIds?: string[];
   photos: PublishedShopPhoto[];
   tags?: ShopTagDto[];
-  /** Admin-only: set when shop came from file ingest. */
-  importedFromFileAt?: string;
   location?: PublishedShopLocation;
   contacts?: PublishedShopContacts;
   schedules?: AdminShopSchedule[];
@@ -177,25 +178,22 @@ function pickHiddenFlag(shop: Record<string, unknown>): boolean {
   return false;
 }
 
-function mapPublishedSchedules(raw: unknown): AdminShopSchedule[] {
+/** Backend schedule DTOs (UTC, either JSON casing) → local week. Shared with the browse API. */
+export function mapPublishedSchedules(raw: unknown): AdminShopSchedule[] {
   if (!Array.isArray(raw)) return [];
   return schedulesFromUtc(
     (raw as Record<string, unknown>[]).map((schedule) => {
-      const intervals = (schedule.intervals ?? schedule.Intervals) as
-        | Array<Record<string, unknown>>
-        | undefined;
-      const interval = Array.isArray(intervals) ? intervals[0] : undefined;
+      const intervals = schedule.intervals ?? schedule.Intervals;
       return {
         dayOfWeek: apiDayOfWeekToUi(
           (schedule.dayOfWeek ?? schedule.DayOfWeek) as number | string | undefined
         ),
         isClosed: Boolean(schedule.isClosed ?? schedule.IsClosed),
-        openTime: formatTimeSpan(
-          String(interval?.openTime ?? interval?.OpenTime ?? schedule.openTime ?? schedule.OpenTime ?? '')
-        ),
-        closeTime: formatTimeSpan(
-          String(interval?.closeTime ?? interval?.CloseTime ?? schedule.closeTime ?? schedule.CloseTime ?? '')
-        ),
+        // Older responses carry a single interval on the schedule itself.
+        intervals: (Array.isArray(intervals) ? intervals : [schedule]).map((interval: Record<string, unknown>) => ({
+          openTime: formatTimeSpan(String(interval.openTime ?? interval.OpenTime ?? '')),
+          closeTime: formatTimeSpan(String(interval.closeTime ?? interval.CloseTime ?? '')),
+        })),
       };
     })
   );
@@ -203,20 +201,14 @@ function mapPublishedSchedules(raw: unknown): AdminShopSchedule[] {
 
 /** Local week → JSON schedule DTOs (UTC, no duplicate days). Shared with the owner API. */
 export function toPublishedApiSchedules(schedules: AdminShopSchedule[]) {
-  return schedulesToUtc(schedules).map((schedule) =>
-    schedule.isClosed || !schedule.openTime || !schedule.closeTime
-      ? { dayOfWeek: uiDayToDotNetName(schedule.dayOfWeek), isClosed: true, intervals: [] }
-      : {
-          dayOfWeek: uiDayToDotNetName(schedule.dayOfWeek),
-          isClosed: false,
-          intervals: [
-            {
-              openTime: toBackendTime(schedule.openTime),
-              closeTime: toBackendTime(schedule.closeTime),
-            },
-          ],
-        }
-  );
+  return schedulesToUtc(schedules).map(({ dayOfWeek, isClosed, intervals }) => ({
+    dayOfWeek: uiDayToDotNetName(dayOfWeek),
+    isClosed,
+    intervals: intervals.map(({ openTime, closeTime }) => ({
+      openTime: toBackendTime(openTime),
+      closeTime: toBackendTime(closeTime),
+    })),
+  }));
 }
 
 export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
@@ -324,6 +316,7 @@ export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
       ['Active', 'TemporarilyClosed', 'PermanentlyClosed']
     ),
     creatorId: String(shop.creatorId ?? shop.CreatorId ?? ''),
+    publicSlug: pickString(shop.publicSlug, shop.PublicSlug),
     ownerUserId: shop.ownerUserId || shop.OwnerUserId ? String(shop.ownerUserId ?? shop.OwnerUserId) : null,
     moderationId:
       shop.moderationId || shop.ModerationId ? String(shop.moderationId ?? shop.ModerationId) : null,
@@ -344,7 +337,6 @@ export function mapPublishedShop(shop: Record<string, unknown>): PublishedShop {
       : Array.isArray(shop.TagIds)
         ? (shop.TagIds as unknown[]).map(String)
         : undefined,
-    importedFromFileAt: pickString(shop.importedFromFileAt, shop.ImportedFromFileAt),
     location,
     contacts,
     schedules: mapPublishedSchedules(shop.schedules ?? shop.Schedules),
@@ -446,10 +438,7 @@ function normalizePriceRange(value: PriceRangeLevel | number): PriceRangeLevel {
   return toPriceRangeLevel(value);
 }
 
-export async function updatePublishedShop(
-  id: string,
-  data: UpdatePublishedShopRequest
-): Promise<ApiResponse<PublishedShop>> {
+function publishedShopBody(data: UpdatePublishedShopRequest) {
   const body: Record<string, unknown> = {};
   if (data.name !== undefined) body.name = data.name;
   if (data.description !== undefined) body.description = data.description;
@@ -462,9 +451,37 @@ export async function updatePublishedShop(
   if (data.schedules !== undefined) body.schedules = toPublishedApiSchedules(data.schedules);
   if (data.catalogs !== undefined) body.catalogs = data.catalogs;
 
+  return body;
+}
+
+export type CreatePublishedShopRequest = Omit<UpdatePublishedShopRequest, 'location'> & {
+  name: string;
+  priceRange: PriceRangeLevel | number;
+  location: { cityId: string; address: string; latitude: number; longitude: number };
+  focus: CoffeeFocus;
+  tagIds: string[];
+  isHidden: boolean;
+};
+
+export async function createPublishedShop(data: CreatePublishedShopRequest): Promise<ApiResponse<PublishedShop>> {
+  const response = await httpClient.post<Record<string, unknown>>(API_ENDPOINTS.ADMIN.SHOPS, {
+    ...publishedShopBody(data),
+    type: COFFEE_FOCUS_TO_API[data.focus],
+    tagIds: data.tagIds,
+    isHidden: data.isHidden,
+  });
+  const shop = mapPublishedShop(response.data ?? {});
+  if (!shop.id) throw new Error('Сервер не вернул ID. Проверьте список кофеен перед повторным созданием.');
+  return { ...response, data: shop };
+}
+
+export async function updatePublishedShop(
+  id: string,
+  data: UpdatePublishedShopRequest
+): Promise<ApiResponse<PublishedShop>> {
   const response = await httpClient.put<Record<string, unknown>>(
     API_ENDPOINTS.ADMIN.SHOP_BY_ID(id),
-    body
+    publishedShopBody(data)
   );
 
   return { ...response, data: mapPublishedShop(response.data ?? {}) };

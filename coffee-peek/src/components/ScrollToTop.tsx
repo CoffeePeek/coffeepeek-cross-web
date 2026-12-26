@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { SERVER_CONTENT_ID } from '../lib/pageData';
+import { SERVER_CONTENT_ID } from '../lib/ssrHydration';
 
 /** Keep the coffee catalog in place while its filters update. */
 export function ScrollToTop({ prerendered = false }: { prerendered?: boolean }) {

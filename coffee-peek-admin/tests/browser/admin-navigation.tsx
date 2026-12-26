@@ -40,8 +40,7 @@ window.fetch = async (input, init) => {
   if (path === '/api/moderationshops') return json({ ...page(11), moderationShops: [] });
   if (path === '/api/v1/moderation/check-ins/current') return json(page(7));
   if (path === '/api/shopchangerequests') return json(page(3));
-  if (path === '/api/admin/import/stats') return json({ pending: 120, pendingDuplicates: 0, published: 0, skipped: 0, rejected: 0 });
-  return json({ ...page(0), moderationShops: [], pending: 0, pendingDuplicates: 0 });
+  return json({ ...page(0), moderationShops: [], pending: 0 });
 };
 // Always exercise the real provider's refresh path, without reusing another fixture's session.
 localStorage.removeItem(LOGGED_OUT_KEY);

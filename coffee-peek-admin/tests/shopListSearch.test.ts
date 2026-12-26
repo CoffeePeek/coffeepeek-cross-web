@@ -19,11 +19,11 @@ test('filter URLs preserve repeated catalog IDs, false choices and zero-valued c
 });
 
 test('moderation filters never forward published-only fields from a copied URL', () => {
-  const params = new URLSearchParams('cityId=city&tagIds=tag&minRating=4&favoritesOnly=true&visitedOnly=true&isHidden=true&importedFromFile=true&priceRange=Cheap&type=Specialty');
+  const params = new URLSearchParams('cityId=city&tagIds=tag&minRating=4&favoritesOnly=true&visitedOnly=true&isHidden=true&priceRange=Cheap&type=Specialty');
   const filters = readShopListFilters(params, 'moderation');
   const request = shopListApiFilters(filters, 'moderation');
   expect(request).toMatchObject({ cityId: 'city', type: 'Specialty', priceRange: 'Cheap' });
-  for (const key of ['tagIds', 'minRating', 'favoritesOnly', 'visitedOnly', 'isHidden', 'importedFromFile']) {
+  for (const key of ['tagIds', 'minRating', 'favoritesOnly', 'visitedOnly', 'isHidden']) {
     expect(request).not.toHaveProperty(key);
     expect(writeShopListFilters(params, filters, 'moderation').has(key)).toBe(false);
   }

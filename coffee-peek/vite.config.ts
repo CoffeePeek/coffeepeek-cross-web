@@ -57,6 +57,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
           manualChunks: isSsrBuild ? undefined : {
             'vendor-router': ['react-router-dom'],
             'vendor-query': ['@tanstack/react-query'],
+            'vendor-map': ['maplibre-gl'],
           },
         },
       },

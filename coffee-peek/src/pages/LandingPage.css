@@ -183,6 +183,100 @@
 }
 .landing-page .landing-hero a:focus-visible { outline-color: var(--landing-ink); }
 
+/* Public search, cities and picks */
+.landing-explore { padding-block: 64px 0; }
+
+.landing-city,
+.landing-all-picks {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  color: var(--disc-text);
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.landing-city-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--landing-accent) 13%, var(--disc-surface));
+}
+
+.landing-specialty .landing-city-icon,
+.landing-city:hover .landing-city-icon,
+.landing-all-picks:hover {
+  background: var(--landing-accent);
+  color: var(--landing-ink);
+}
+
+.landing-city:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.landing-all-picks {
+  min-height: 44px;
+  padding-inline: 14px;
+  gap: 6px;
+  font-size: 0.9375rem;
+  border-radius: 999px;
+  background: var(--disc-inset);
+}
+
+.landing-cities a:focus-visible,
+.landing-page .landing-all-picks:focus-visible,
+.landing-picks a:focus-visible {
+  outline-color: var(--disc-text);
+  outline-offset: 2px;
+}
+
+.landing-picks.discovery-picks-strip {
+  gap: 16px;
+  padding-inline: 6px;
+  margin-inline: -6px;
+  scroll-padding-inline: 6px;
+}
+
+.landing-picks.discovery-picks-strip > * {
+  flex-basis: min(86%, 340px);
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+@media (min-width: 640px) {
+  .landing-picks.discovery-picks-strip > * { flex-basis: calc((100% - 16px) / 2); }
+}
+
+@media (min-width: 1024px) {
+  .landing-picks:has(> :nth-child(3)) > * { flex-basis: calc((100% - 32px) / 3); }
+}
+
+@media (min-width: 1280px) {
+  /* Two picks fill a single row without blowing up their covers. */
+  .landing-picks:has(> :nth-child(2):last-child) > .discovery-card {
+    flex-basis: calc((100% - 16px) / 2);
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .landing-picks:has(> :nth-child(2):last-child) .discovery-card-media {
+    height: 100%;
+    min-height: 180px;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 359px) {
+  .landing-city { font-size: 0.9375rem; gap: 6px; }
+  .landing-city-icon { width: 36px; height: 36px; border-radius: 12px; }
+  .landing-all-picks { padding-inline: 8px; gap: 3px; font-size: 0.875rem; }
+}
+
 @media (min-width: 1024px) {
   .landing-container { padding-inline: 32px; }
   .landing-hero-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; min-height: 640px; }
@@ -193,6 +287,7 @@
   .landing-phone { top: 64px; width: 320px; }
   .landing-stage-mascot { top: 190px; left: -130px; }
 
+  .landing-explore { padding-top: 96px; }
   .landing-feature { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; padding-block: 96px; }
   .landing-feature-reverse > :first-child { order: 2; }
   .landing-screen-feed .landing-screen-mascot { right: -110px; bottom: -44px; }

@@ -1,4 +1,5 @@
 jest.mock('../src/api/auth', () => ({ googleLogin: jest.fn(), login: jest.fn() }));
+jest.mock('../src/api/owner', () => ({ getOwnerShops: jest.fn() }));
 const mockUpdateUser = jest.fn();
 const mockLogout = jest.fn();
 const mockShowToast = jest.fn();
@@ -9,9 +10,11 @@ jest.mock('../src/lib/googleIdentity', () => ({ getGoogleClientId: jest.fn(), lo
 jest.mock('@/src/components/ui/Input', () => require('../src/components/ui/Input'), { virtual: true });
 
 import { act, createElement } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { JSDOM } from 'jsdom';
 import { googleLogin, login } from '../src/api/auth';
+import { getOwnerShops } from '../src/api/owner';
 import { getGoogleClientId, loadGoogleIdentity } from '../src/lib/googleIdentity';
 import type { GoogleAccountsId } from '../src/lib/googleIdentity';
 
@@ -33,6 +36,7 @@ beforeEach(() => {
   const { createRoot } = require('react-dom/client');
   root = createRoot(document.getElementById('root')!);
   mockLogout.mockResolvedValue(undefined);
+  jest.mocked(getOwnerShops).mockResolvedValue({ data: [] } as never);
   jest.mocked(getGoogleClientId).mockReturnValue('web-client-id');
   mockInitialize.mockImplementation(config => { credentialCallback = config.callback; });
   mockRenderButton.mockImplementation((parent, options) => {
@@ -52,10 +56,10 @@ afterEach(async () => {
 
 async function mount() {
   const { LoginPage } = require('../src/pages/LoginPage');
-  await act(async () => root.render(createElement(MemoryRouter, { initialEntries: ['/login'] },
+  await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } }) }, createElement(MemoryRouter, { initialEntries: ['/login'] },
     createElement(Routes, null,
       createElement(Route, { path: '/login', element: createElement(LoginPage) }),
-      createElement(Route, { path: '/dashboard', element: createElement('h1', null, 'Dashboard') })))));
+      createElement(Route, { path: '/dashboard', element: createElement('h1', null, 'Dashboard') }))))));
 }
 
 async function googleCredential(value = 'google-id-token') {
@@ -84,6 +88,27 @@ test.each(['User', 'Employee', 'Roaster'])('Google login revokes a session for %
   expect(mockUpdateUser).not.toHaveBeenCalled();
   expect(mockShowToast).toHaveBeenCalledWith('У этого аккаунта нет доступа к панели', 'error');
   expect(document.querySelector('#admin-email')).not.toBeNull();
+});
+
+test('a shop owner without the Owner role signs in', async () => {
+  const accessToken = token('User');
+  jest.mocked(googleLogin).mockResolvedValue({ data: { accessToken } } as never);
+  jest.mocked(getOwnerShops).mockResolvedValue({ data: [{ id: 'shop' }] } as never);
+  await mount();
+  await googleCredential();
+  expect(mockUpdateUser).toHaveBeenCalledWith(accessToken);
+  expect(document.body.textContent).toBe('Dashboard');
+  expect(mockLogout).not.toHaveBeenCalled();
+});
+
+test('a failed ownership check is not reported as missing access', async () => {
+  jest.mocked(googleLogin).mockResolvedValue({ data: { accessToken: token('User') } } as never);
+  jest.mocked(getOwnerShops).mockRejectedValue(new Error('unavailable'));
+  await mount();
+  await googleCredential();
+  expect(mockLogout).toHaveBeenCalledTimes(1);
+  expect(mockUpdateUser).not.toHaveBeenCalled();
+  expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining('Не удалось проверить доступ'), 'error');
 });
 
 test('failed Google login supports retry and blocks duplicate callbacks and password submissions while pending', async () => {

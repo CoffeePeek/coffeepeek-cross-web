@@ -15,7 +15,7 @@ import {
   UnmatchedMenuItem,
   UpdateShopMenuRequest,
   UploadedPhotoDto,
-  formatMenuCapturedAt,
+  formatMenuUpdatedAt,
   formatMenuPrice,
   isMenuParsing,
   suggestedRangeHint,
@@ -244,12 +244,9 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({
     <div className={compact ? 'space-y-3' : 'space-y-4'}>
       <div>
         <h2 className="text-sm font-semibold mb-1">Меню</h2>
-        {menu?.capturedAtUtc && (
+        {menu?.updatedAtUtc && (
           <p className="text-[11px] text-text-muted">
-            Актуально на {formatMenuCapturedAt(menu.capturedAtUtc)}
-            {menu.updatedAtUtc && menu.updatedAtUtc !== menu.capturedAtUtc
-              ? ` · обновлено ${formatMenuCapturedAt(menu.updatedAtUtc)}`
-              : ''}
+            Обновлено {formatMenuUpdatedAt(menu.updatedAtUtc)}
           </p>
         )}
       </div>

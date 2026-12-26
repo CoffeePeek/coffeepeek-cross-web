@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AdminShopSchedule } from '../api/admin';
+import type { AdminShopSchedule, ScheduleInterval } from '../api/admin';
 import { localTimeToUtc, normalizeTime24, utcTimeToLocal } from './dayOfWeek';
 
 // Shared helpers for the shop edit forms (moderation / published / owner).
@@ -84,24 +84,35 @@ export const publishedContactShape = {
 export interface UtcScheduleEntry {
   dayOfWeek: number;
   isClosed: boolean;
-  openTime?: string;
-  closeTime?: string;
+  /** Several intervals mean breaks during the day. */
+  intervals: ScheduleInterval[];
 }
 
-/** Returns a Russian error message if an open day has missing/invalid times, else null. */
+/** All opening intervals of a day in order: the main one followed by those after breaks. */
+export function scheduleIntervals(schedule: AdminShopSchedule): ScheduleInterval[] {
+  return [{ openTime: schedule.openTime, closeTime: schedule.closeTime }, ...(schedule.extraIntervals ?? [])];
+}
+
+/** Returns a Russian error message if an open day has missing/invalid or overlapping intervals, else null. */
 export function validateSchedules(schedules: AdminShopSchedule[]): string | null {
   for (const schedule of schedules) {
     if (schedule.isClosed) continue;
-    if (!normalizeTime24(schedule.openTime ?? '') || !normalizeTime24(schedule.closeTime ?? '')) {
-      return `${DAY_NAMES[schedule.dayOfWeek] ?? 'Расписание'}: укажите время открытия и закрытия в формате HH:mm`;
+    const day = DAY_NAMES[schedule.dayOfWeek] ?? 'Расписание';
+    const intervals = scheduleIntervals(schedule);
+    if (intervals.some(({ openTime, closeTime }) => !normalizeTime24(openTime ?? '') || !normalizeTime24(closeTime ?? ''))) {
+      return `${day}: укажите время открытия и закрытия в формате HH:mm`;
     }
+    // Only the last interval may run past midnight.
+    const ordered = intervals.every((interval, index) => index === 0
+      || (intervals[index - 1].openTime < intervals[index - 1].closeTime && intervals[index - 1].closeTime < interval.openTime));
+    if (!ordered) return `${day}: интервалы работы должны идти по порядку и не пересекаться`;
   }
   return null;
 }
 
 /**
  * Local week (UI state) → backend entries in UTC.
- * Open days are shifted to UTC (the day follows the opening time); closed entries are then added only
+ * Open days are shifted to UTC (each interval's day follows its opening time); closed entries are then added only
  * for UTC days not already covered, so the backend never receives duplicate days.
  * Throws (Russian message) on invalid times or when two open days land on the same UTC day.
  */
@@ -113,20 +124,28 @@ export function schedulesToUtc(
   const invalid = validateSchedules(schedules);
   if (invalid) throw new Error(invalid);
 
-  const byDay = new Map<number, UtcScheduleEntry>();
+  const byDay = new Map<number, { localDay: number; intervals: ScheduleInterval[] }>();
   for (const schedule of schedules) {
     if (schedule.isClosed) continue;
-    const open = localTimeToUtc(schedule.dayOfWeek, normalizeTime24(schedule.openTime)!, offsetMinutes);
-    const close = localTimeToUtc(schedule.dayOfWeek, normalizeTime24(schedule.closeTime)!, offsetMinutes);
-    if (byDay.has(open.dayOfWeek)) {
-      throw new Error(
-        `Два рабочих дня попадают на один день в UTC (${DAY_NAMES[open.dayOfWeek]}). Измените время открытия.`
-      );
+    for (const interval of scheduleIntervals(schedule)) {
+      const open = localTimeToUtc(schedule.dayOfWeek, normalizeTime24(interval.openTime)!, offsetMinutes);
+      const close = localTimeToUtc(schedule.dayOfWeek, normalizeTime24(interval.closeTime)!, offsetMinutes);
+      const existing = byDay.get(open.dayOfWeek);
+      if (existing && existing.localDay !== schedule.dayOfWeek) {
+        throw new Error(
+          `Два рабочих дня попадают на один день в UTC (${DAY_NAMES[open.dayOfWeek]}). Измените время открытия.`
+        );
+      }
+      const entry = existing ?? { localDay: schedule.dayOfWeek, intervals: [] };
+      entry.intervals.push({ openTime: open.time, closeTime: close.time });
+      byDay.set(open.dayOfWeek, entry);
     }
-    byDay.set(open.dayOfWeek, { dayOfWeek: open.dayOfWeek, isClosed: false, openTime: open.time, closeTime: close.time });
   }
 
-  return Array.from({ length: 7 }, (_, dayOfWeek) => byDay.get(dayOfWeek) ?? { dayOfWeek, isClosed: true });
+  return Array.from({ length: 7 }, (_, dayOfWeek) => {
+    const intervals = byDay.get(dayOfWeek)?.intervals ?? [];
+    return { dayOfWeek, isClosed: intervals.length === 0, intervals };
+  });
 }
 
 /**
@@ -139,27 +158,22 @@ export function schedulesFromUtc(
 ): AdminShopSchedule[] {
   if (entries.length === 0) return [];
 
-  const byDay = new Map<number, AdminShopSchedule>();
+  const byDay = new Map<number, ScheduleInterval[]>();
   for (const entry of entries) {
-    const openUtc = normalizeTime24(entry.openTime ?? '');
-    const closeUtc = normalizeTime24(entry.closeTime ?? '');
-    if (entry.isClosed || !openUtc || !closeUtc) continue;
-    const open = utcTimeToLocal(entry.dayOfWeek, openUtc, offsetMinutes);
-    const close = utcTimeToLocal(entry.dayOfWeek, closeUtc, offsetMinutes);
-    if (byDay.has(open.dayOfWeek)) continue;
-    byDay.set(open.dayOfWeek, {
-      dayOfWeek: open.dayOfWeek,
-      isClosed: false,
-      openTime: open.time,
-      closeTime: close.time,
-      utcDayOfWeek: entry.dayOfWeek,
-      openTimeUtc: openUtc,
-      closeTimeUtc: closeUtc,
-    });
+    if (entry.isClosed) continue;
+    for (const interval of entry.intervals) {
+      const openUtc = normalizeTime24(interval.openTime ?? '');
+      const closeUtc = normalizeTime24(interval.closeTime ?? '');
+      if (!openUtc || !closeUtc) continue;
+      const open = utcTimeToLocal(entry.dayOfWeek, openUtc, offsetMinutes);
+      const close = utcTimeToLocal(entry.dayOfWeek, closeUtc, offsetMinutes);
+      byDay.set(open.dayOfWeek, [...(byDay.get(open.dayOfWeek) ?? []), { openTime: open.time, closeTime: close.time }]);
+    }
   }
 
-  return Array.from(
-    { length: 7 },
-    (_, dayOfWeek) => byDay.get(dayOfWeek) ?? { dayOfWeek, isClosed: true, openTime: '', closeTime: '' }
-  );
+  return Array.from({ length: 7 }, (_, dayOfWeek) => {
+    const [first, ...rest] = (byDay.get(dayOfWeek) ?? []).sort((a, b) => a.openTime.localeCompare(b.openTime));
+    if (!first) return { dayOfWeek, isClosed: true, openTime: '', closeTime: '' };
+    return { dayOfWeek, isClosed: false, ...first, ...(rest.length ? { extraIntervals: rest } : {}) };
+  });
 }
