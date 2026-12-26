@@ -1,12 +1,9 @@
 import { Coffee } from '@phosphor-icons/react';
-import { useTheme } from '../contexts/ThemeContext';
-import { getThemeClasses } from '../utils/theme';
+import { themeClasses as classes } from '../utils/theme';
 import CheckInDrinkPhoto from './CheckInDrinkPhoto';
 import type { CheckInPhotoVariant } from '../api/coffeeshop';
 
 export default function CheckInDrink({ name, photoUrl, variants, onPhotoOpen }: { name: string; photoUrl?: string | null; variants?: CheckInPhotoVariant[] | null; onPhotoOpen?: () => void }) {
-  const { theme } = useTheme();
-  const classes = getThemeClasses(theme);
   if (!name && !photoUrl) return null;
   const label = name || 'Напиток';
 

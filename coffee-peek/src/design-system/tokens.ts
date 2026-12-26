@@ -20,26 +20,6 @@ export const semantic = {
   info: '#3B82F6',
 } as const;
 
-export const light = {
-  background: '#FAFAF9',
-  surface: '#FFFFFF',
-  surfaceAlt: '#F9F8F6',
-  card: '#FFFFFF',
-  input: '#FFFFFF',
-  badge: '#F3F4F6',
-  textPrimary: '#1C1917',
-  textSecondary: '#78716C',
-  textMuted: '#75706B',
-  textTertiary: '#6B7280',
-  textOnPrimary: '#1A1412',
-  border: '#E7E5E4',
-  borderSubtle: '#E5E1DA',
-  borderHover: '#D1D5DB',
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  scrollbarTrack: '#F5F4F2',
-  scrollbarThumb: '#D1D5DB',
-} as const;
-
 export const dark = {
   background: '#1A1412',
   surface: '#2D241F',
@@ -171,25 +151,9 @@ export const layout = {
   contentPaddingXDesktop: 32,
 } as const;
 
-/** @deprecated Используйте импорт из design-system. Оставлено для обратной совместимости. */
-export const COLORS = {
-  primary: brand.primary,
-  primaryHover: brand.primaryHover,
-  primaryDark: brand.primaryDark,
-  primaryLight: brand.primaryLight,
-  light,
-  dark,
-  success: semantic.success,
-  error: semantic.error,
-};
-
-export const getThemeColors = (theme: 'light' | 'dark') =>
-  theme === 'dark' ? dark : light;
-
 export const tokens = {
   brand,
   semantic,
-  light,
   dark,
   typography,
   spacing,
@@ -201,5 +165,4 @@ export const tokens = {
   layout,
 } as const;
 
-export type ThemeMode = 'light' | 'dark';
 export type DesignTokens = typeof tokens;

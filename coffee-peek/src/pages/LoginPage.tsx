@@ -11,7 +11,6 @@ import {
   Envelope, Lock, WarningCircle, Eye, EyeSlash,
   CheckCircle, Clock, ArrowClockwise, Check, X,
 } from '@/components/Icon';
-import { useTheme } from '../contexts/ThemeContext';
 import AuthLayout from '../components/layouts/AuthLayout';
 import { forceLogoutMessage } from '../realtime/forceLogout';
 import { TokenManager } from '../api/core/interceptors';
@@ -27,10 +26,9 @@ interface AuthFieldProps {
   trailing?: React.ReactNode;
   autoFocus?: boolean;
   error?: string;
-  dark: boolean;
 }
 
-const AuthField: React.FC<AuthFieldProps> = ({ icon, type = 'text', placeholder, value, onChange, label, trailing, autoFocus, error, dark }) => {
+const AuthField: React.FC<AuthFieldProps> = ({ icon, type = 'text', placeholder, value, onChange, label, trailing, autoFocus, error }) => {
   const [focused, setFocused] = useState(false);
   return (
     <label style={{ display: 'block', textAlign: 'left' }}>
@@ -46,12 +44,12 @@ const AuthField: React.FC<AuthFieldProps> = ({ icon, type = 'text', placeholder,
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={{
             width: '100%', height: 52, borderRadius: 999,
-            border: `1px solid ${error ? '#EF4444' : focused ? '#D4A84B' : dark ? '#3D2F28' : '#E7E5E4'}`,
+            border: `1px solid ${error ? '#EF4444' : focused ? '#D4A84B' : '#3D2F28'}`,
             background: 'var(--site-surface)',
             boxShadow: focused ? '0 0 0 4px rgba(234,179,8,0.08)' : 'none',
             padding: `0 ${trailing ? 44 : 16}px 0 ${icon ? 46 : 16}px`,
             fontSize: 15, fontFamily: '"Manrope"',
-            color: dark ? '#fff' : '#1C1917',
+            color: '#fff',
             outline: 'none', boxSizing: 'border-box', transition: 'all .15s',
           }}
         />
@@ -66,23 +64,23 @@ const AuthField: React.FC<AuthFieldProps> = ({ icon, type = 'text', placeholder,
   );
 };
 
-const Stepper: React.FC<{ dark: boolean }> = ({ dark }) => {
+const Stepper: React.FC = () => {
   const steps = ['Email', 'Вход', 'Готово'];
   return (
     <div className="mb-4 flex min-w-0 items-center justify-center gap-0.5 min-[360px]:gap-1 sm:mb-5 sm:gap-2">
       {steps.map((s, i) => (
         <React.Fragment key={s}>
           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-semibold min-[360px]:px-2 sm:px-2.5 sm:text-[11px]" style={{
-            background: i <= 1 ? 'rgba(234,179,8,0.12)' : dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
-            color: i <= 1 ? '#EAB308' : dark ? '#A39E93' : '#78716C',
+            background: i <= 1 ? 'rgba(234,179,8,0.12)' : 'rgba(255,255,255,0.04)',
+            color: i <= 1 ? '#EAB308' : '#A39E93',
             fontFamily: '"Manrope"',
           }}>
-            <span style={{ width: 16, height: 16, borderRadius: 99, background: i <= 1 ? '#EAB308' : 'transparent', border: i <= 1 ? 'none' : `1px solid ${dark ? '#3D2F28' : '#E7E5E4'}`, color: '#1A1412', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700 }}>
+            <span style={{ width: 16, height: 16, borderRadius: 99, background: i <= 1 ? '#EAB308' : 'transparent', border: i <= 1 ? 'none' : '1px solid #3D2F28', color: '#1A1412', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700 }}>
               {i < 1 ? <Check size={10} weight="bold" /> : i + 1}
             </span>
             {s}
           </span>
-          {i < steps.length - 1 && <span className="h-px w-1.5 shrink-0 min-[360px]:w-2 sm:w-4" style={{ background: dark ? '#3D2F28' : '#E7E5E4' }} />}
+          {i < steps.length - 1 && <span className="h-px w-1.5 shrink-0 min-[360px]:w-2 sm:w-4" style={{ background: '#3D2F28' }} />}
         </React.Fragment>
       ))}
     </div>
@@ -111,8 +109,6 @@ const LoginPage: React.FC = () => {
   const [emailNotConfirmed, setEmailNotConfirmed] = useState(false);
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [resendCooldown, setResendCooldown] = useState(0);
-  const { theme } = useTheme();
-  const dark = theme === 'dark';
   const [emailValidDebounced, setEmailValidDebounced] = useState(false);
 
   // Дебаунс валидации email — обновляем индикатор через 400ms после последнего ввода
@@ -176,9 +172,9 @@ const LoginPage: React.FC = () => {
     }
   };
 
-  const cardBorder = dark ? '#3D2F28' : '#E7E5E4';
-  const textMuted = dark ? '#A39E93' : '#78716C';
-  const gold = dark ? '#EAB308' : '#D4A84B';
+  const cardBorder = '#3D2F28';
+  const textMuted = '#A39E93';
+  const gold = '#EAB308';
 
   const PwdToggle = (
     <button type="button" onClick={() => setShowPwd(s => !s)} aria-label={showPwd ? 'Скрыть пароль' : 'Показать пароль'}
@@ -210,9 +206,9 @@ const LoginPage: React.FC = () => {
               width: 'min(100%, 380px)',
               padding: '14px 16px',
               borderRadius: 28,
-              background: dark ? '#2D241F' : '#FFFCF2',
-              border: `1px solid ${dark ? 'rgba(234,179,8,0.35)' : 'rgba(212,168,75,0.45)'}`,
-              boxShadow: dark ? '0 16px 40px -12px rgba(0,0,0,0.55)' : '0 12px 32px -10px rgba(28,25,23,0.16)',
+              background: '#2D241F',
+              border: '1px solid rgba(234,179,8,0.35)',
+              boxShadow: '0 16px 40px -12px rgba(0,0,0,0.55)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
@@ -221,7 +217,7 @@ const LoginPage: React.FC = () => {
                 <p style={{ margin: 0, fontFamily: '"Manrope"', fontWeight: 700, fontSize: 13, color: gold, lineHeight: 1.4 }}>
                   Email не подтверждён
                 </p>
-                <p style={{ margin: '4px 0 0', fontFamily: '"Manrope"', fontSize: 13, color: dark ? '#E7E5E4' : '#57534E', lineHeight: 1.5 }}>
+                <p style={{ margin: '4px 0 0', fontFamily: '"Manrope"', fontSize: 13, color: '#E7E5E4', lineHeight: 1.5 }}>
                   {resendState === 'sending'
                     ? 'Отправляем письмо подтверждения…'
                     : resendState === 'sent'
@@ -242,8 +238,8 @@ const LoginPage: React.FC = () => {
                     gap: 6,
                     padding: '6px 12px',
                     borderRadius: 999,
-                    border: `1px solid ${dark ? 'rgba(234,179,8,0.4)' : 'rgba(212,168,75,0.5)'}`,
-                    background: dark ? 'rgba(234,179,8,0.12)' : 'rgba(212,168,75,0.12)',
+                    border: '1px solid rgba(234,179,8,0.4)',
+                    background: 'rgba(234,179,8,0.12)',
                     color: gold,
                     fontFamily: '"Manrope"',
                     fontWeight: 600,
@@ -273,10 +269,10 @@ const LoginPage: React.FC = () => {
         </div>
       )}
 
-          {passedEmail && <Stepper dark={dark} />}
+          {passedEmail && <Stepper />}
 
           {passedEmail && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 99, background: 'rgba(34,197,94,.14)', color: dark ? '#22C55E' : '#15803D', fontFamily: '"Manrope"', fontSize: 12, fontWeight: 700, textTransform: 'lowercase' as const }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 99, background: 'rgba(34,197,94,.14)', color: '#22C55E', fontFamily: '"Manrope"', fontSize: 12, fontWeight: 700, textTransform: 'lowercase' as const }}>
               <CheckCircle size={14} weight="fill" color="#22C55E" />
               Аккаунт найден
             </span>
@@ -307,7 +303,6 @@ const LoginPage: React.FC = () => {
 
           <div style={{ marginTop: passedEmail ? 20 : 0, marginBottom: 14 }}>
             <GoogleSignInButton
-              dark={dark}
               disabled={isLoading}
               onAuthenticated={(accessToken) => {
                 if (isTokenExpired(accessToken)) {
@@ -333,7 +328,6 @@ const LoginPage: React.FC = () => {
               label="Email"
               value={email}
               onChange={e => { setEmail(e.target.value); setError(null); setEmailNotConfirmed(false); setResendState('idle'); setResendCooldown(0); }}
-              dark={dark}
               trailing={emailValidDebounced ? (
                 <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex' }}>
                   <CheckCircle size={18} weight="fill" color="#22C55E" />
@@ -342,7 +336,7 @@ const LoginPage: React.FC = () => {
             />
 
             <AuthField icon={<Lock size={20} color={gold} />} type={showPwd ? 'text' : 'password'} placeholder="Пароль" label="Пароль"
-              value={password} onChange={e => setPassword(e.target.value)} trailing={PwdToggle} error={error || undefined} dark={dark} />
+              value={password} onChange={e => setPassword(e.target.value)} trailing={PwdToggle} error={error || undefined} />
 
             <Link to="/forgot-password" className="auth-link">Забыл пароль?</Link>
 

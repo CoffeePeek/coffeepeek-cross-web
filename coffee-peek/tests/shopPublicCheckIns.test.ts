@@ -2,7 +2,6 @@ import { Children, createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { CheckInDto } from '../src/api/coffeeshop';
 
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/hooks/queries/useCheckIns', () => ({ usePublicCheckIns: jest.fn() }));
 jest.mock('../src/hooks/useLoadMoreOnScroll', () => ({ useLoadMoreOnScroll: jest.fn(() => undefined) }));
 jest.mock('../src/components/CheckInCard', () => ({ __esModule: true, default: ({ item }: { item: CheckInDto }) => createElement('article', {}, item.text) }));

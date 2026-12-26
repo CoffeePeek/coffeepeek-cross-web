@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useUser } from '../contexts/UserContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { brand, dark, light } from '../design-system/tokens';
+import { brand, dark as colors } from '../design-system/tokens';
 import WobbleRing from './WobbleRing';
 
 const UsernameSelectionPage = lazy(() => import('../pages/UsernameSelectionPage'));
@@ -9,8 +8,6 @@ const UsernameSelectionPage = lazy(() => import('../pages/UsernameSelectionPage'
 /** Keep the URL/location state untouched; routed effects resume once only after Ready. */
 export default function UsernameSessionGate({ children }: { children: ReactNode }) {
   const { usernameSession: state, selectUsername, retrySession, logout } = useUser();
-  const { theme } = useTheme();
-  const colors = theme === 'dark' ? dark : light;
   if (state.status === 'ready' || state.status === 'guest') return children;
   if (state.status === 'required') {
     return (

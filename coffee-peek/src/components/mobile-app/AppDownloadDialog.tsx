@@ -2,8 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { X } from '../Icon';
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeColors, light } from '../../design-system';
+import { dark as c } from '../../design-system';
 import { APP_DOWNLOAD_URL } from '../../utils/appDownload';
 import AppDownloadOptions from './AppDownloadOptions';
 
@@ -15,8 +14,6 @@ interface AppDownloadDialogProps {
 
 export default function AppDownloadDialog({ open, onClose, placement }: AppDownloadDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
 
   useEffect(() => {
     if (!open || !dialog.current) return;
@@ -50,7 +47,7 @@ export default function AppDownloadDialog({ open, onClose, placement }: AppDownl
       <div className="text-center">
         <h2 id="app-download-dialog-title" className="site-heading px-8">Кофе всегда рядом.</h2>
         <p id="app-download-dialog-description" className="mx-auto mt-3 max-w-[290px] text-sm lowercase leading-relaxed" style={{ color: c.textSecondary }}>Сканируй QR-код или выбери удобный способ установки.</p>
-        <div className="mx-auto my-6 w-fit rounded-[20px] border p-4" style={{ background: light.surface, borderColor: c.border }}>
+        <div className="mx-auto my-6 w-fit rounded-[20px] border p-4" style={{ background: '#FFFFFF', borderColor: c.border }}>
           <QRCodeSVG value={APP_DOWNLOAD_URL} size={176} level="M" title="Скачать приложение CoffeePeek" />
         </div>
       </div>

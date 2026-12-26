@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="ru" class="dark" data-theme="dark">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,13 +19,6 @@
             document.documentElement.classList.remove('app-js');
           }
         }, true);
-        try {
-          var t = localStorage.getItem('theme');
-          if (t !== 'light' && t !== 'dark') t = 'dark';
-          document.documentElement.setAttribute('data-theme', t);
-          document.documentElement.classList.toggle('dark', t === 'dark');
-          document.documentElement.classList.toggle('light', t === 'light');
-        } catch (e) {}
       })();
     </script>
     <style>
@@ -40,17 +33,9 @@
         body {
             font-family: 'Manrope', sans-serif;
             background-color: #1A1412;
-            color: #FFFFFF;
+            color: rgba(255, 255, 255, 0.87);
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
-        }
-        html[data-theme="light"] body {
-            background-color: #FAFAF9;
-            color: #1C1917;
-        }
-        html[data-theme="dark"] body {
-            background-color: #1A1412;
-            color: #FFFFFF;
         }
         /* Desktop background texture */
         .bg-pattern {

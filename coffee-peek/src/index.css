@@ -243,12 +243,6 @@
   justify-content: center;
 }
 
-:root[data-theme="light"] .coffee-map-pin {
-  --pin-fill: #FFFFFF;
-  --pin-ink: #2D241F;
-  --pin-border: #E7E5E4;
-}
-
 .coffee-map-pin:focus,
 .coffee-map-pin:focus-visible,
 .coffee-map-zone-label:focus,
@@ -452,7 +446,6 @@
   transform: translateX(-100%);
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
 }
-.skeleton-shimmer-dark::after { opacity: .18; }
 @keyframes skeleton-shimmer {
   to { transform: translateX(100%); }
 }

@@ -1,4 +1,3 @@
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/hooks/queries/useMobileAppDownloads', () => ({ useMobileAppDownloads: jest.fn() }));
 jest.mock('../src/lib/analytics', () => ({ captureAnalyticsEvent: jest.fn() }));
 jest.mock('../src/lib/attribution', () => ({ attributedDownloadPath: jest.fn() }));

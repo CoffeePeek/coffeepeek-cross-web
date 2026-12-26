@@ -11,8 +11,7 @@ import '../components/discovery/Discovery.css';
 import EmptyState from '../components/EmptyState';
 import PageHead from '../components/PageHead';
 import { ShopCardSkeleton } from '../components/skeletons';
-import { useTheme } from '../contexts/ThemeContext';
-import { brand, getThemeColors, shadow } from '../design-system';
+import { brand, dark as c, shadow } from '../design-system';
 import { useLoadMoreOnScroll } from '../hooks/useLoadMoreOnScroll';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { captureAnalyticsEvent } from '../lib/analytics';
@@ -106,8 +105,6 @@ function countActiveShopFilters(filters: ShopFilters): number {
 }
 
 export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialTab?: TabKind }) {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -339,7 +336,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     '--disc-text': c.textPrimary,
     '--disc-muted': c.textSecondary,
     '--disc-accent': brand.primary,
-    '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
+    '--disc-inset': 'rgba(255,255,255,0.04)',
     '--disc-shadow': shadow.card,
     '--disc-shadow-hover': shadow.cardHover,
   } as CSSProperties;

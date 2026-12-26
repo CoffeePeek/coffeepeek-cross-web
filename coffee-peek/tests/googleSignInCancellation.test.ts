@@ -49,10 +49,10 @@ function lifetime() {
   });
   return {
     busy: () => state[0], ready: () => state[1], callbacks, onAuthenticated, onError,
-    render(dark: boolean) {
+    render() {
       stateIndex = 0;
       refIndex = 0;
-      GoogleSignInButton({ dark, onAuthenticated, onError });
+      GoogleSignInButton({ onAuthenticated, onError });
       refs[0].current = { clientWidth: 320, innerHTML: '' };
       if (typeof cleanup === 'function') cleanup();
       cleanup = effect();
@@ -80,17 +80,17 @@ afterEach(() => {
   }
 });
 
-test('a pending Google login is aborted on theme change and the replacement button can sign in', async () => {
+test('a pending Google login is aborted when the button is mounted again and the replacement button can sign in', async () => {
   const h = lifetime();
   jest.mocked(googleLogin).mockImplementationOnce((_credential, signal) => new Promise((_resolve, reject) => {
     signal?.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')), { once: true });
   }));
-  h.render(false);
+  h.render();
   await settle();
   const pending = h.callbacks[0]({ credential: 'old-credential' });
   const signal = jest.mocked(googleLogin).mock.calls[0][1]!;
   expect(h.busy()).toBe(true);
-  h.render(true);
+  h.render();
   expect(signal.aborted).toBe(true);
   expect(h.busy()).toBe(false);
   expect(h.ready()).toBe(false);
@@ -107,15 +107,15 @@ test('a pending Google login is aborted on theme change and the replacement butt
   h.close();
 });
 
-test('a late cancelled result cannot authenticate or clear the next theme lifetime’s busy state', async () => {
+test('a late cancelled result cannot authenticate or clear the next lifetime’s busy state', async () => {
   const h = lifetime();
   const oldRequest = deferred<Awaited<ReturnType<typeof googleLogin>>>();
   const newRequest = deferred<Awaited<ReturnType<typeof googleLogin>>>();
   jest.mocked(googleLogin).mockReturnValueOnce(oldRequest.promise).mockReturnValueOnce(newRequest.promise);
-  h.render(false);
+  h.render();
   await settle();
   const oldLogin = h.callbacks[0]({ credential: 'old-credential' });
-  h.render(true);
+  h.render();
   expect(h.busy()).toBe(false);
   await settle();
   const newLogin = h.callbacks[1]({ credential: 'new-credential' });

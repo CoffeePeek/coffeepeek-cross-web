@@ -1,6 +1,5 @@
 jest.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: [] }) }));
 jest.mock('../src/api/coffeeshop', () => ({ getBrewMethods: jest.fn() }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ user: { id: 'owner', address: { slug: 'anna' } } }) }));
 jest.mock('../src/components/CheckInPhotos', () => ({ __esModule: true, default: () => null }));

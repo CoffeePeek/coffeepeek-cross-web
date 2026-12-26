@@ -1,4 +1,3 @@
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/components/Footer.css', () => ({}));
 jest.mock('react-router-dom', () => {
   const router = jest.requireActual('react-router-dom');

@@ -35,13 +35,13 @@ function update(url, content) {
 
 const tokenModule = load('tokens.ts');
 const { components } = load('components.ts', { './tokens': tokenModule });
-const { light, dark, ...tokens } = tokenModule.tokens;
+const { dark, ...tokens } = tokenModule.tokens;
 const jsonFile = new URL('tokens.json', source);
 const { meta } = JSON.parse(readFileSync(jsonFile, 'utf8'));
 update(jsonFile, `${JSON.stringify({
   meta: { ...meta, version: '1.1.0', note: 'Generated from tokens.ts and components.ts. Colors use CSS notation; Android resources are not bundled.' },
   ...tokens,
-  themes: { light, dark },
+  themes: { dark },
   components,
 }, null, 2)}\n`);
 

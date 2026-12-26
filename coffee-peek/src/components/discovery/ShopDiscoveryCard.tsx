@@ -2,15 +2,11 @@ import { Link } from 'react-router-dom';
 import { getPhotoUrl } from '../../api/coffeeshop';
 import type { ShopCard } from '../../api/discovery';
 import { getCoffeeWaveLabel, getCoffeeWaveRoman } from '../../utils/coffeeWave';
-import { useTheme } from '../../contexts/ThemeContext';
-import { brand, getThemeColors } from '../../design-system';
+import { brand, dark as c } from '../../design-system';
 import { CaretRight, MapPin, Star } from '../Icon';
 import ShopPhotoPlaceholder from '../ShopPhotoPlaceholder';
 
 export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
-  const { theme } = useTheme();
-  const dark = theme === 'dark';
-  const c = getThemeColors(theme);
   const path = shop.address?.canonicalPath;
   if (!path) return null;
 
@@ -65,21 +61,13 @@ export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
             {shop.name}
           </h3>
           {shop.isOpen === true && (
-            <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase ${
-                dark ? 'bg-emerald-500/15 text-emerald-400' : 'bg-emerald-500/15 text-emerald-700'
-              }`}
-            >
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase bg-emerald-500/15 text-emerald-400">
               <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
               Открыто
             </span>
           )}
           {shop.isOpen === false && (
-            <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase ${
-                dark ? 'bg-white/10 text-stone-400' : 'bg-stone-200/80 text-stone-600'
-              }`}
-            >
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase bg-white/10 text-stone-400">
               <span className="h-2 w-2 rounded-full bg-stone-400" aria-hidden />
               Закрыто
             </span>

@@ -4,8 +4,7 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import PageHead from '../components/PageHead';
 import MobileAppDownload from '../components/mobile-app/MobileAppDownload';
-import { useTheme } from '../contexts/ThemeContext';
-import { getThemeColors, light } from '../design-system';
+import { dark as c } from '../design-system';
 import { useMobileAppDownloads } from '../hooks/queries/useMobileAppDownloads';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { APP_DOWNLOAD_URL, getAutoDownloadPath } from '../utils/appDownload';
@@ -13,8 +12,6 @@ import { attributedDownloadPath } from '../lib/attribution';
 
 const AppDownloadPage: React.FC<{ autoRedirect?: boolean }> = ({ autoRedirect = true }) => {
   usePageTitle('Скачать приложение');
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const { data, isError } = useMobileAppDownloads();
   const redirectStarted = useRef(false);
 
@@ -36,7 +33,7 @@ const AppDownloadPage: React.FC<{ autoRedirect?: boolean }> = ({ autoRedirect = 
       <Header />
       <main id="main-content" className="px-5 pb-10 pt-6 text-center sm:pt-12" aria-labelledby="app-download-title">
         <PageHead id="app-download-title" gear={['cup', 'chemex']} title="Хороший кофе. Всегда под рукой." lead="Выбери, как установить CoffeePeek." />
-        <div className="mx-auto mb-4 mt-8 hidden w-fit rounded-[28px] p-5 sm:block" style={{ background: light.surface }}>
+        <div className="mx-auto mb-4 mt-8 hidden w-fit rounded-[28px] p-5 sm:block" style={{ background: '#FFFFFF' }}>
           <QRCodeSVG value={APP_DOWNLOAD_URL} size={192} title="Сканируй, чтобы скачать CoffeePeek" />
         </div>
         <p className="mx-auto mb-8 hidden max-w-sm text-base lowercase sm:block" style={{ color: c.textSecondary }}>Наведи камеру телефона на код, и откроется магазин приложений.</p>

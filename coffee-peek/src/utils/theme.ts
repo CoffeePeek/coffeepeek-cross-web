@@ -1,10 +1,8 @@
 /**
- * Утилиты для работы с темами
+ * Классы Tailwind из токенов дизайн-системы
  */
 
-import { brand, COLORS } from '../design-system/tokens';
-
-export type Theme = 'dark' | 'light';
+import { brand, dark as colors } from '../design-system/tokens';
 
 /**
  * Конвертирует hex цвет в Tailwind класс
@@ -27,76 +25,64 @@ const hexToBorderTailwind = (hex: string): string => {
   return `border-[${hex}]`;
 };
 
-export const getThemeClasses = (theme: Theme) => {
-  const colors = theme === 'light' ? COLORS.light : COLORS.dark;
-  return {
-    // Backgrounds
-    bg: {
-      primary: hexToTailwind(colors.background),
-      secondary: theme === 'light' ? 'bg-gray-50' : hexToTailwind(colors.surface),
-      tertiary: theme === 'light' ? 'bg-gray-100' : hexToTailwind(colors.border),
-      card: hexToTailwind(colors.card),
-      cardTransparent: `${hexToTailwind(colors.background)}/90`,
-      cardBackdrop: theme === 'light' ? 'bg-white/80' : `${hexToTailwind(colors.surface)}/60`,
-      input: hexToTailwind(colors.input),
-      badge: hexToTailwind(colors.badge),
-      surface: hexToTailwind(colors.surfaceAlt),
-    },
-    // Text
-    text: {
-      primary: hexToTextTailwind(colors.textPrimary),
-      secondary: hexToTextTailwind(colors.textSecondary),
-      tertiary: theme === 'light' ? 'text-gray-500' : hexToTextTailwind(colors.textTertiary),
-      muted: hexToTextTailwind(colors.textMuted),
-      inverse: 'text-[#1A1412]',
-    },
-    // Borders
-    border: {
-      default: theme === 'light' ? 'border-gray-200' : hexToBorderTailwind(colors.border),
-      hover: theme === 'light' ? 'border-gray-300' : hexToBorderTailwind(colors.borderHover),
-      focus: hexToBorderTailwind(brand.primary),
-      active: `${hexToBorderTailwind(brand.primary)}/30`,
-      activeHover: `hover:${hexToBorderTailwind(brand.primary)}/30`,
-      badge: theme === 'light' ? 'border-gray-200' : hexToBorderTailwind(colors.border),
-      subtle: hexToBorderTailwind(colors.borderSubtle),
-    },
-    // Effects
-    effects: {
-      glow: `${hexToTailwind(brand.primary)}/${theme === 'light' ? '10' : '5'}`,
-      iconBg: `${hexToTailwind(brand.primary)}/10`,
-      shadowCard: theme === 'light' ? 'shadow-gray-200/50' : 'shadow-black/50',
-    },
-    // Primary color (accent)
-    primary: {
-      text: hexToTextTailwind(brand.primary),
-      bg: hexToTailwind(brand.primary),
-      bgHover: `hover:${hexToTailwind(brand.primaryHover)}`,
-      bgLight: `${hexToTailwind(brand.primary)}/10`,
-      bgLighter: `${hexToTailwind(brand.primary)}/5`,
-      border: hexToBorderTailwind(brand.primary),
-      borderHover: `hover:${hexToBorderTailwind(brand.primary)}`,
-      borderLight: `${hexToBorderTailwind(brand.primary)}/30`,
-      borderLighter: `${hexToBorderTailwind(brand.primary)}/20`,
-      hover: `hover:${hexToTextTailwind(brand.primary)}`,
-      shadow: 'shadow-[0_4px_6px_-4px_rgba(180,140,75,0.2),_0_10px_15px_-3px_rgba(180,140,75,0.2)]',
-      ring: `focus:ring-[${brand.primary}]/10`,
-      ringFocus: `focus:ring-[3px] focus:ring-[${brand.primary}]/10`,
-    },
-    // Buttons
-    button: {
-      secondary: theme === 'light' 
-        ? 'bg-gray-100 text-gray-900 hover:bg-gray-200 border border-gray-300'
-        : `${hexToTailwind(colors.surface)} ${hexToTextTailwind(colors.textPrimary)} hover:${hexToTailwind(colors.border)} ${hexToBorderTailwind(colors.border)}`,
-      ghost: theme === 'light'
-        ? 'bg-transparent text-gray-600 hover:text-gray-900'
-        : `bg-transparent ${hexToTextTailwind(colors.textSecondary)} hover:${hexToTextTailwind(colors.textPrimary)}`,
-    },
-    // Shadows
-    shadow: theme === 'light' ? 'shadow-md shadow-gray-200/50' : 'shadow-lg shadow-black/20',
-  };
+export const themeClasses = {
+  // Backgrounds
+  bg: {
+    primary: hexToTailwind(colors.background),
+    secondary: hexToTailwind(colors.surface),
+    tertiary: hexToTailwind(colors.border),
+    card: hexToTailwind(colors.card),
+    cardTransparent: `${hexToTailwind(colors.background)}/90`,
+    cardBackdrop: `${hexToTailwind(colors.surface)}/60`,
+    input: hexToTailwind(colors.input),
+    badge: hexToTailwind(colors.badge),
+    surface: hexToTailwind(colors.surfaceAlt),
+  },
+  // Text
+  text: {
+    primary: hexToTextTailwind(colors.textPrimary),
+    secondary: hexToTextTailwind(colors.textSecondary),
+    tertiary: hexToTextTailwind(colors.textTertiary),
+    muted: hexToTextTailwind(colors.textMuted),
+    inverse: 'text-[#1A1412]',
+  },
+  // Borders
+  border: {
+    default: hexToBorderTailwind(colors.border),
+    hover: hexToBorderTailwind(colors.borderHover),
+    focus: hexToBorderTailwind(brand.primary),
+    active: `${hexToBorderTailwind(brand.primary)}/30`,
+    activeHover: `hover:${hexToBorderTailwind(brand.primary)}/30`,
+    badge: hexToBorderTailwind(colors.border),
+    subtle: hexToBorderTailwind(colors.borderSubtle),
+  },
+  // Effects
+  effects: {
+    glow: `${hexToTailwind(brand.primary)}/5`,
+    iconBg: `${hexToTailwind(brand.primary)}/10`,
+    shadowCard: 'shadow-black/50',
+  },
+  // Primary color (accent)
+  primary: {
+    text: hexToTextTailwind(brand.primary),
+    bg: hexToTailwind(brand.primary),
+    bgHover: `hover:${hexToTailwind(brand.primaryHover)}`,
+    bgLight: `${hexToTailwind(brand.primary)}/10`,
+    bgLighter: `${hexToTailwind(brand.primary)}/5`,
+    border: hexToBorderTailwind(brand.primary),
+    borderHover: `hover:${hexToBorderTailwind(brand.primary)}`,
+    borderLight: `${hexToBorderTailwind(brand.primary)}/30`,
+    borderLighter: `${hexToBorderTailwind(brand.primary)}/20`,
+    hover: `hover:${hexToTextTailwind(brand.primary)}`,
+    shadow: 'shadow-[0_4px_6px_-4px_rgba(180,140,75,0.2),_0_10px_15px_-3px_rgba(180,140,75,0.2)]',
+    ring: `focus:ring-[${brand.primary}]/10`,
+    ringFocus: `focus:ring-[3px] focus:ring-[${brand.primary}]/10`,
+  },
+  // Buttons
+  button: {
+    secondary: `${hexToTailwind(colors.surface)} ${hexToTextTailwind(colors.textPrimary)} hover:${hexToTailwind(colors.border)} ${hexToBorderTailwind(colors.border)}`,
+    ghost: `bg-transparent ${hexToTextTailwind(colors.textSecondary)} hover:${hexToTextTailwind(colors.textPrimary)}`,
+  },
+  // Shadows
+  shadow: 'shadow-lg shadow-black/20',
 };
-
-
-
-
-

@@ -5,7 +5,6 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { useLayoutEffect } from 'react';
 import { AppRoutes } from '../src/routes/AppRoutes';
 import WebSessionBoundary from '../src/components/WebSessionBoundary';
-import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { queryClient } from '../src/lib/queryClient';
 import '../index.css';
 
@@ -77,10 +76,8 @@ function RouteProbe() {
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <MemoryRouter initialEntries={['/privacy']}>
-      <ThemeProvider>
-        <RouteProbe />
-        <WebSessionBoundary><AppRoutes /></WebSessionBoundary>
-      </ThemeProvider>
+      <RouteProbe />
+      <WebSessionBoundary><AppRoutes /></WebSessionBoundary>
     </MemoryRouter>
   </QueryClientProvider>,
 );

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTheme } from '../../contexts/ThemeContext';
-import { brand, getThemeColors } from '../../design-system';
+import { brand, dark as colors } from '../../design-system';
 import { LEGAL } from '../../constants/legal';
 import { goBackOrHome } from '../../constants/legalRoutes';
 import { usePageAnchor } from '../../hooks/usePageAnchor';
@@ -19,8 +18,6 @@ interface LegalPageLayoutProps {
 export default function LegalPageLayout({ title, sections, children }: LegalPageLayoutProps) {
   usePageAnchor();
   const navigate = useNavigate();
-  const { theme } = useTheme();
-  const colors = getThemeColors(theme);
   const [activeId, setActiveId] = useState(sections[0]?.id);
   const mobileContents = useRef<HTMLDetailsElement>(null);
 

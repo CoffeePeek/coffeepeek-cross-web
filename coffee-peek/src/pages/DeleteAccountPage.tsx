@@ -3,9 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { deleteUser } from '../api/auth';
 import { useUser } from '../contexts/UserContext';
-import { useTheme } from '../contexts/ThemeContext';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { dark, light } from '../design-system/tokens';
+import { dark as colors } from '../design-system/tokens';
 import { LEGAL } from '../constants/legal';
 import { getErrorMessage } from '../utils/errorHandler';
 import Header from '../components/Header';
@@ -53,9 +52,7 @@ const DeleteAccountRequest: React.FC = () => {
 
 const DeleteAccountPage: React.FC = () => {
   usePageTitle('Удаление аккаунта CoffeePeek');
-  const { theme } = useTheme();
   const { user, isLoading } = useUser();
-  const colors = theme === 'dark' ? dark : light;
 
   return (
     <div className="min-h-screen" style={{ background: colors.background, color: colors.textPrimary }}><Header /><main id="main-content" className="px-5 py-8 sm:px-8 sm:py-12">

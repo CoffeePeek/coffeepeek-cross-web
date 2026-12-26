@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { sendSupportRequest } from './api/support';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
-import { ThemeProvider } from './contexts/ThemeContext';
 import Footer from './components/Footer';
 import { setPublicBrowsing } from './api/core/webAccessMode';
 import AppDownloadTrigger from './components/mobile-app/AppDownloadTrigger';
@@ -77,13 +76,13 @@ if (formRoot) createRoot(formRoot).render(<SupportForm />);
 const appDownloadRoot = document.getElementById('header-app-download');
 if (appDownloadRoot) createRoot(appDownloadRoot).render(
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider><AppDownloadTrigger className="site-header-download" /></ThemeProvider>
+    <AppDownloadTrigger className="site-header-download" />
   </QueryClientProvider>,
 );
 
 const footerRoot = document.getElementById('support-footer');
 if (footerRoot) createRoot(footerRoot).render(
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider><Footer /></ThemeProvider>
+    <Footer />
   </QueryClientProvider>,
 );

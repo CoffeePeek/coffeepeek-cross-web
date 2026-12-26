@@ -1,14 +1,11 @@
 import React from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
 import Shimmer from './Shimmer';
 
 const ModerationSkeleton: React.FC = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   
-  const bgClass = isDark ? 'bg-[#1A1412]' : 'bg-[#FCFBFA]';
-  const cardBg = isDark ? 'bg-[#2D241F]' : 'bg-white';
-  const borderColor = isDark ? 'border-[#3D2F28]' : 'border-[#E8E4E1]';
+  const bgClass = 'bg-[#1A1412]';
+  const cardBg = 'bg-[#2D241F]';
+  const borderColor = 'border-[#3D2F28]';
 
   return (
     <div className={`min-h-screen ${bgClass} pt-24 pb-12 px-6`}>

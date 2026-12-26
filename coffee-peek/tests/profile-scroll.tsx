@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { httpClient } from '../src/api/core/httpClient';
 import { UserProvider } from '../src/contexts/UserContext';
-import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
 import PublicProfileCheckIns from '../src/components/profile/PublicProfileCheckIns';
 import '../index.css';
@@ -51,4 +50,4 @@ function Fixture() {
     </div></div>
   </main>;
 }
-createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><MemoryRouter><ThemeProvider><ToastProvider><UserProvider><Fixture /></UserProvider></ToastProvider></ThemeProvider></MemoryRouter></QueryClientProvider>);
+createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><MemoryRouter><ToastProvider><UserProvider><Fixture /></UserProvider></ToastProvider></MemoryRouter></QueryClientProvider>);

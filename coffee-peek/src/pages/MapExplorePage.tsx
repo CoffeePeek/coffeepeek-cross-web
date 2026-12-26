@@ -13,13 +13,11 @@ import { searchShops, type ShopCard } from '../api/discovery';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { Shimmer } from '../components/skeletons';
 import WobbleRing from '../components/WobbleRing';
-import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
-import { brand, getThemeColors } from '../design-system';
+import { brand, dark as c } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { createMapMarkerLayer, type MapMarkerSpec } from '../map/markerTransitions';
 import {
-  applyOsmMapTheme,
   clearMapZones,
   coffeeMapClusterIcon,
   coffeeMapPinIcon,
@@ -66,10 +64,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 export default function MapExplorePage() {
-  const { theme } = useTheme();
   const { showToast } = useToast();
-  const c = getThemeColors(theme);
-  const dark = theme === 'dark';
   const reducedMotion = usePrefersReducedMotion();
   const [searchParams] = useSearchParams();
 
@@ -104,13 +99,10 @@ export default function MapExplorePage() {
   const requestAbortRef = useRef<AbortController | null>(null);
   const moveDebounceRef = useRef<number | null>(null);
   const lastZoomIntRef = useRef<number | null>(null);
-  const prevThemeDarkRef = useRef(dark);
   const waveFilterRef = useRef(waveFilter);
   waveFilterRef.current = waveFilter;
   const showZonesRef = useRef(showZones);
   showZonesRef.current = showZones;
-  const darkRef = useRef(dark);
-  darkRef.current = dark;
 
   const searchQuery = useQuery({
     queryKey: ['map', 'quick-search', searchText.trim()],
@@ -173,7 +165,6 @@ export default function MapExplorePage() {
     const map = createOsmMap(el, {
       center,
       zoom,
-      dark: darkRef.current,
       zoomControl: false,
     });
     mapRef.current = map;
@@ -215,24 +206,13 @@ export default function MapExplorePage() {
     void loadViewport(map);
   }, [waveFilter, loadViewport]);
 
-  // Update map style on theme toggle
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || prevThemeDarkRef.current === dark) return;
-    prevThemeDarkRef.current = dark;
-    applyOsmMapTheme(map, dark);
-    map.once('style.load', () => {
-      if (showZonesRef.current) renderMapZones(map, mapData.zones, dark);
-    });
-  }, [dark, mapData.zones]);
-
   // Sync zones layer & markers
   useEffect(() => {
     const map = mapRef.current;
     const layer = markerLayerRef.current;
     if (!map || !layer) return;
 
-    if (showZones) renderMapZones(map, mapData.zones, dark);
+    if (showZones) renderMapZones(map, mapData.zones);
     else clearMapZones(map);
 
     const specs: MapMarkerSpec[] = [];
@@ -295,7 +275,7 @@ export default function MapExplorePage() {
     }
 
     layer.update(specs, reducedMotion);
-  }, [mapData, showZones, dark, selectedShopSlug, reducedMotion]);
+  }, [mapData, showZones, selectedShopSlug, reducedMotion]);
 
   // Close preview on Escape
   useEffect(() => {
@@ -343,8 +323,8 @@ export default function MapExplorePage() {
   const previewShop: DetailedCoffeeShop | undefined = selectedShopQuery.data;
 
   const themeVars = {
-    '--map-glass-bg': dark ? 'rgba(26, 20, 18, 0.84)' : 'rgba(255, 255, 255, 0.88)',
-    '--map-glass-border': dark ? '#3D2F28' : '#E7E5E4',
+    '--map-glass-bg': 'rgba(26, 20, 18, 0.84)',
+    '--map-glass-border': '#3D2F28',
     '--map-text': c.textPrimary,
     '--map-muted': c.textSecondary,
   } as CSSProperties;
@@ -407,7 +387,7 @@ export default function MapExplorePage() {
                         event.preventDefault();
                         void selectSearchResult(shop);
                       }}
-                      className="flex min-h-11 w-full flex-col items-start rounded-xl px-3 py-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                      className="flex min-h-11 w-full flex-col items-start rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/5"
                     >
                       <span className="text-sm font-bold">{shop.name}</span>
                       <span className="text-xs" style={{ color: c.textSecondary }}>{shop.addressLine}</span>
@@ -551,8 +531,6 @@ export default function MapExplorePage() {
 }
 
 function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: () => void }) {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const path = shop.publicAddress?.canonicalPath || shop.canonicalPath || `/coffee-shops/${encodeURIComponent(shop.id)}`;
   const photo = shop.photos?.[0] ? getPhotoUrl(shop.photos[0], 'card') : '';
   const mapLinks = getShopMapLinks(shop);

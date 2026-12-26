@@ -1,4 +1,3 @@
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/components/Header', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/layouts/LegalPageLayout.css', () => ({}));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ user: null, isLoading: false }) }));

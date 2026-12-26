@@ -27,21 +27,11 @@ export const button = {
       text: 'theme.textPrimary',
       border: 'theme.border',
       backgroundHover: 'theme.border',
-      light: {
-        background: '#F3F4F6',
-        text: '#111827',
-        border: '#D1D5DB',
-        backgroundHover: '#E5E7EB',
-      },
     },
     ghost: {
       background: 'transparent',
       text: 'theme.textSecondary',
       textHover: 'theme.textPrimary',
-      light: {
-        text: '#4B5563',
-        textHover: '#111827',
-      },
     },
   },
   states: {
@@ -67,7 +57,6 @@ export const input = {
   borderWidth: 0,
   states: {
     defaultBorder: 'theme.border',
-    defaultBorderLight: '#E5E7EB',
     focusBorder: 'brand.primary',
     focusRingWidth: 3,
     focusRingColor: 'brand.primary',
@@ -89,13 +78,11 @@ export const select = {
   dropdownBorderRadius: borderRadius.lg,
   states: {
     defaultBorder: 'theme.border',
-    defaultBorderLight: '#E5E7EB',
     focusBorder: 'brand.primary',
     focusShadow: '0 10px 15px -3px rgba(234,179,8,.1), 0 4px 6px -4px rgba(234,179,8,.1)',
     selectedItemBackground: 'brand.primary',
     selectedItemBackgroundOpacity: 0.1,
     hoverItemBackground: 'theme.border',
-    hoverItemBackgroundLight: '#F3F4F6',
   },
 } as const;
 

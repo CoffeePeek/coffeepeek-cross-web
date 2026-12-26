@@ -8,7 +8,6 @@ const mockQuery = {
 };
 jest.mock('../src/hooks/queries/useCheckIns', () => ({ useCheckIn: () => mockQuery }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/components/CheckInCard', () => ({ __esModule: true, default: ({ item }: { item: { text: string } }) => item.text }));
 jest.mock('../src/components/Mascot', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/mobile-app', () => ({ MobileAppDownload: () => 'Скачать приложение' }));

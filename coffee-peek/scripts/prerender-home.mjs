@@ -24,8 +24,6 @@ async function withPage(html, path, component, heroImage) {
     .map(file => `<link rel="modulepreload" crossorigin href="/${file}">`);
   const head = `<style>${styles.join('\n')}
 #root[data-prerendered] ~ #app-startup { display: none; }
-.app-js[data-theme="light"] #root[data-prerendered] { display: none; }
-.app-js[data-theme="light"] #root[data-prerendered] ~ #app-startup { display: flex; }
 </style>
 ${preloads.join('\n')}
 </head>`;

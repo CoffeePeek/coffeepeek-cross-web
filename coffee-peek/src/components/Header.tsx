@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { List, X } from '@phosphor-icons/react';
 import AppDownloadButton from './mobile-app/AppDownloadButton';
 import AppDownloadTrigger from './mobile-app/AppDownloadTrigger';
-import ThemeToggle from './ThemeToggle';
 import Wordmark from './Wordmark';
 
 const pages = [
@@ -61,9 +60,7 @@ export default function Header({ hero }: { hero?: RefObject<HTMLElement | null> 
         {pages.slice(0, -1).map(link)}
         {hero && sections.map(({ to, label }) => <a key={to} href={to} onClick={() => setOpen(false)}>{label}</a>)}
         {pages.slice(-1).map(link)}
-        <span className="site-header-theme"><ThemeToggle size={44} /></span>
       </nav>
-      <span className="site-header-theme is-bar"><ThemeToggle size={44} /></span>
       {hero ? <AppDownloadButton className="site-header-download" /> : <AppDownloadTrigger resetKey={key} className="site-header-download" />}
       <button ref={toggle} type="button" className="site-header-menu" aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Закрыть меню' : 'Открыть меню'} onClick={() => setOpen(value => !value)}>
         {open ? <X size={24} weight="bold" /> : <List size={24} weight="bold" />}

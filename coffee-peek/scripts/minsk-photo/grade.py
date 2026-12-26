@@ -130,17 +130,6 @@ def night():
     return np.maximum(out, sky[..., None] * np.float32([26, 20, 18]) / 255)
 
 
-def morning():
-    v = np.clip(tone * 1.25, 0, 1) ** .62
-    base = ramp(v, [(0, '#4A382C'), (.3, '#7E6250'), (.55, '#B9967A'), (.78, '#EBD3B2'), (1, '#FFF9EE')]) * .72 + .28 * np.clip(soft * 1.5, 0, 1) ** .62
-    haze = np.where(Y < 400, 1, np.exp(-np.maximum(Y - 400, 0) / 330)) * .62
-    sky = ramp(np.clip(Y / 400, 0, 1), [(0, '#FAFAF9'), (.55, '#FBF1E1'), (1, '#F8E2BF')]) + (blur(lum, 4) - blur(lum, 60))[..., None] * .5 * (1 - ground)[..., None]
-    veil = .12
-    base = base * (1 - veil) + veil
-    base = base * (1 - haze[..., None]) + haze[..., None] * np.float32([.985, .90, .77])
-    return np.clip(np.where(ground[..., None] > 0, base * ground[..., None] + sky * (1 - ground[..., None]), sky), 0, 1)
-
-
 def save(name, graded, paper, quality):
     paper = np.float32([int(paper[i:i + 2], 16) / 255 for i in (1, 3, 5)])
     fade = step(0, 330, Y)[..., None]
@@ -153,4 +142,3 @@ def save(name, graded, paper, quality):
 
 
 save('dark', night(), '#1A1412', 78)
-save('light', morning(), '#FAFAF9', 78)

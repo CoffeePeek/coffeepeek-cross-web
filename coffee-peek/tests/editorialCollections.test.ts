@@ -13,7 +13,6 @@ jest.mock('../src/utils/logger', () => ({ logger: { log: jest.fn(), warn: jest.f
 jest.mock('../src/lib/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 jest.mock('../src/lib/attribution', () => ({ prepareShareUrl: jest.fn(), sharePublicContent: jest.fn() }));
 jest.mock('../src/seo/shopMetadata.mjs', () => ({ getShopUtcOffsetMinutes: () => 180 }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 jest.mock('../src/components/mobile-app', () => ({ MobileAppDownload: () => null }));

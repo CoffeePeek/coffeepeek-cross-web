@@ -4,7 +4,7 @@ import { AppProviders, AppShell } from './App';
 
 /**
  * Build-time only (scripts/prerender-home.mjs): the HTML that index.tsx hydrates on
- * static routes, in the default dark theme.
+ * static routes.
  */
 export async function renderPage(path: string): Promise<string> {
   // The first pass only starts loading the lazy page; once loaded it renders synchronously.

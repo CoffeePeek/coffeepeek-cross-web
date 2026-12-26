@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resolveEditorialCoverUrl, type PublicEditorialSummary } from '../../api/editorialCollections';
-import { useTheme } from '../../contexts/ThemeContext';
-import { brand, getThemeColors } from '../../design-system';
+import { brand, dark as c } from '../../design-system';
 import { ArrowRight, MapPin } from '../Icon';
 
 function shopsCountLabel(count: number): string {
@@ -14,8 +13,6 @@ function shopsCountLabel(count: number): string {
 }
 
 export function EditorialCollectionCard({ item }: { item: PublicEditorialSummary }) {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const [imageError, setImageError] = useState(false);
   const city = item.cityName || 'Все города';
   const count = shopsCountLabel(item.visibleShopCount);

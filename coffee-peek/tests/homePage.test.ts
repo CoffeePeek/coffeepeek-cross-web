@@ -1,6 +1,5 @@
 jest.mock('../src/api/discovery', () => ({ searchShops: jest.fn() }));
 jest.mock('../src/api/coffeeshop', () => ({ getCities: jest.fn() }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: jest.fn(() => ({ theme: 'dark' })) }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 jest.mock('../src/hooks/useAttributionReady', () => ({ useAttributionReady: jest.fn() }));
 jest.mock('../src/components/Header', () => ({ __esModule: true, default: () => null }));
@@ -16,7 +15,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { landingQuestions } from '../src/content/landingQuestions';
-import { useTheme } from '../src/contexts/ThemeContext';
 import { usePageTitle } from '../src/hooks/usePageTitle';
 import HomePage from '../src/pages/HomePage';
 import cityCatalog from '../src/seo/cityCatalog.json';
@@ -25,7 +23,6 @@ const render = () => renderToStaticMarkup(React.createElement(MemoryRouter, {}, 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(useTheme).mockReturnValue({ theme: 'dark' } as never);
   jest.mocked(useQuery).mockReturnValue({ data: undefined } as never);
 });
 
@@ -52,9 +49,8 @@ test('loaded totals join the links; a city without its own page stays plain text
   expect(html).toContain('<li>Москва <b>3</b></li>');
 });
 
-test.each(['dark', 'light'] as const)('the city photo and app screens follow the %s theme', theme => {
-  jest.mocked(useTheme).mockReturnValue({ theme } as never);
+test('the city photo and app screens are the dark ones', () => {
   const html = render();
-  expect(html).toContain(`/images/call/minsk-${theme}.webp`);
-  for (const screen of ['shops', 'map', 'feed']) expect(html).toContain(`/images/app-screenshots/${screen}-${theme}.webp`);
+  expect(html).toContain('/images/call/minsk-dark.webp');
+  for (const screen of ['shops', 'map', 'feed']) expect(html).toContain(`/images/app-screenshots/${screen}-dark.webp`);
 });

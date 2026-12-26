@@ -6,8 +6,7 @@ import { AppIcon, BeanPriceMarks } from '../icons';
 import { CaretDown, Check, Clock, Coffee, X } from '../Icon';
 import { formatDayOfWeek } from '../../utils/shopUtils';
 import { getShopSchedule } from '../../utils/shopDetail';
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeColors } from '../../design-system';
+import { dark as colors } from '../../design-system';
 
 export function ShopDescription({ description }: { description?: string }) {
   const [expanded, setExpanded] = useState(false);
@@ -92,8 +91,6 @@ const prices = [
 export function ShopPriceInfo({ tier, onClose }: { tier: number; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const { theme } = useTheme();
-  const colors = getThemeColors(theme);
   useEffect(() => {
     const element = dialog.current;
     const focus = document.activeElement as HTMLElement | null;

@@ -1,6 +1,5 @@
 import React from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeColors } from '../../design-system';
+import { dark as c } from '../../design-system';
 import { useMobileAppDownloads } from '../../hooks/queries/useMobileAppDownloads';
 import Shimmer from '../skeletons/Shimmer';
 import DownloadButton from './DownloadButton';
@@ -14,9 +13,6 @@ interface MobileAppDownloadProps {
 }
 
 const MobileAppDownload: React.FC<MobileAppDownloadProps> = ({ variant = 'full', className = '' }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const c = getThemeColors(theme);
   const { data, isLoading, isError, refetch } = useMobileAppDownloads();
 
   if (isLoading) {
@@ -62,7 +58,7 @@ const MobileAppDownload: React.FC<MobileAppDownloadProps> = ({ variant = 'full',
   return (
     <div
       className={`rounded-[18px] border p-4 ${variant === 'full' ? 'lg:p-6' : ''} ${className}`}
-      style={{ borderColor: c.border, background: isDark ? 'rgba(45,36,31,0.55)' : 'rgba(255,255,255,0.72)' }}
+      style={{ borderColor: c.border, background: 'rgba(45,36,31,0.55)' }}
     >
       {variant === 'full' && (
         <div className="mb-4">

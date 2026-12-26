@@ -1,5 +1,4 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
 import Header from '../Header';
 import './AuthenticatedLayout.css';
 
@@ -11,8 +10,7 @@ interface AuthenticatedLayoutProps {
  * Layout for public entity viewers. Includes Header and proper spacing.
  */
 export const AuthenticatedLayout: React.FC<AuthenticatedLayoutProps> = ({ children }) => {
-  const { theme } = useTheme();
-  const bgClass = theme === 'dark' ? 'bg-[#1A1412]' : 'bg-[#FAFAF9]';
+  const bgClass = 'bg-[#1A1412]';
   const layoutRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

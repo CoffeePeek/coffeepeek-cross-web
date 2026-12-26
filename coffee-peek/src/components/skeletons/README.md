@@ -190,17 +190,11 @@ Shimmer эффект определен в `index.css`:
 
 ---
 
-## Темы
+## Цвета
 
-Все skeleton компоненты автоматически адаптируются под текущую тему (dark/light) используя `useTheme()` hook.
-
-**Dark theme:**
+Сайт только тёмный:
 - Фон: `#2D241F`
 - Shimmer: `#2D241F` → `#3D2F28` → `#2D241F`
-
-**Light theme:**
-- Фон: `white`
-- Shimmer: `gray-100` → `gray-200` → `gray-100`
 
 ---
 
@@ -229,15 +223,10 @@ const MyComponent = () => {
 
 ```tsx
 import { Shimmer } from './components/skeletons';
-import { useTheme } from './contexts/ThemeContext';
 
 const CustomSkeleton = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const cardBg = isDark ? 'bg-[#2D241F]' : 'bg-white';
-
   return (
-    <div className={`${cardBg} p-4 rounded-lg`}>
+    <div className="bg-[#2D241F] p-4 rounded-lg">
       <Shimmer width="100%" height="200px" className="mb-4" />
       <Shimmer width="80%" height="24px" className="mb-2" />
       <Shimmer width="60%" height="16px" />
