@@ -1,23 +1,14 @@
 .roaster-shelf {
   --shelf-height: clamp(5.5rem, 24vw, 9.5rem);
-  --shelf-glass: rgb(229 221 209 / 56%);
-  --shelf-highlight: rgb(255 255 255 / 90%);
-  --shelf-rim: rgb(102 77 48 / 25%);
-  --shelf-card: rgb(116 91 61 / 8%);
-  --shelf-contact-shadow: rgb(40 25 12 / 25%);
-  --shelf-price: #755114;
-  display: grid;
-  gap: 1.15rem;
-  container-type: inline-size;
-}
-
-.roaster-shelf[data-theme='dark'] {
   --shelf-glass: rgb(91 88 83 / 36%);
   --shelf-highlight: rgb(255 253 242 / 22%);
   --shelf-rim: rgb(218 204 178 / 18%);
   --shelf-card: rgb(255 250 235 / 9%);
   --shelf-contact-shadow: rgb(0 0 0 / 60%);
   --shelf-price: #f0c46d;
+  display: grid;
+  gap: 1.15rem;
+  container-type: inline-size;
 }
 
 .roaster-shelf__row { position: relative; min-width: 0; isolation: isolate; }

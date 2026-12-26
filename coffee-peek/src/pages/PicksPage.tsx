@@ -14,8 +14,7 @@ import EmptyState from '../components/EmptyState';
 import PageHead from '../components/PageHead';
 import { MobileAppDownload } from '../components/mobile-app';
 import { ShopCardSkeleton } from '../components/skeletons';
-import { useTheme } from '../contexts/ThemeContext';
-import { brand, dark, getThemeColors, shadow } from '../design-system';
+import { brand, dark as c, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { consumeSsrPageData } from '../lib/ssrHydration';
 import { ArrowRight } from '../components/Icon';
@@ -26,8 +25,6 @@ interface PicksSsrPayload {
 }
 
 export default function PicksPage() {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCity = (searchParams.get('city') || searchParams.get('citySlug') || '').trim().toLowerCase();
   const [ssrData] = useState(() => consumeSsrPageData<PicksSsrPayload>('picks', 'all'));
@@ -86,7 +83,7 @@ export default function PicksPage() {
     '--disc-text': c.textPrimary,
     '--disc-muted': c.textSecondary,
     '--disc-accent': brand.primary,
-    '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
+    '--disc-inset': 'rgba(255,255,255,0.04)',
     '--disc-shadow': shadow.card,
     '--disc-shadow-hover': shadow.cardHover,
   } as CSSProperties;
@@ -165,14 +162,14 @@ export default function PicksPage() {
         <section
           aria-labelledby="picks-app-cta"
           className="rounded-[28px] border px-6 py-8 sm:px-10 sm:py-10"
-          style={{ background: dark.background, color: dark.textPrimary, borderColor: dark.border }}
+          style={{ background: c.background, color: c.textPrimary, borderColor: c.border }}
         >
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl space-y-2">
               <h2 id="picks-app-cta" className="site-heading">
                 Сохраняй любимые места в приложении.
               </h2>
-              <p className="site-lead" style={{ color: dark.textSecondary }}>
+              <p className="site-lead" style={{ color: c.textSecondary }}>
                 Отмечай кофейни из подборок, оставляй чекины и следи за новыми маршрутами.
               </p>
               <Link

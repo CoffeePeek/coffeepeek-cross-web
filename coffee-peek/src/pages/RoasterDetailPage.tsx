@@ -11,9 +11,8 @@ import EmptyState from '../components/EmptyState';
 import PhotoLightbox from '../components/PhotoLightbox';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { RoasterDetailSkeleton } from '../components/skeletons';
-import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
-import { brand, dark, light, shadow } from '../design-system';
+import { brand, dark as colors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { CaretLeft, CaretRight, Coffee, MapPin, ShareNetwork, Storefront } from '../components/Icon';
@@ -25,9 +24,7 @@ export default function RoasterDetailPage() {
   const { roasterId = '' } = useParams<{ roasterId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { theme } = useTheme();
   const { showToast } = useToast();
-  const colors = theme === 'dark' ? dark : light;
   const resolution = usePublicResolution();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [refreshedCount, setRefreshedCount] = useState<{ snapshotKey: string; total: number }>();
@@ -84,7 +81,7 @@ export default function RoasterDetailPage() {
     '--disc-text': colors.textPrimary,
     '--disc-muted': colors.textSecondary,
     '--disc-accent': brand.primary,
-    '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
+    '--disc-inset': 'rgba(255,255,255,0.04)',
     '--disc-shadow': shadow.card,
     '--disc-shadow-hover': shadow.cardHover,
   } as CSSProperties;
@@ -294,7 +291,6 @@ export default function RoasterDetailPage() {
                 slug={roasterSlug}
                 initialShelf={roaster.coffeeShelf}
                 website={roaster.contact?.siteLink}
-                dark={theme === 'dark'}
                 active={activeTab === 'coffee'}
                 onShelfRefreshed={shelf => setRefreshedCount({ snapshotKey, total: shelf.totalAvailableCount })}
               />

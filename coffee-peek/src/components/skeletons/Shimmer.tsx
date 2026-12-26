@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
 
 interface ShimmerProps {
   width?: string | number;
@@ -16,17 +15,15 @@ const Shimmer: React.FC<ShimmerProps> = ({
   circle = false,
   style,
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
 
   return (
     <div
       aria-hidden="true"
-      className={`skeleton-shimmer ${isDark ? 'skeleton-shimmer-dark' : ''} ${circle ? 'rounded-full' : 'rounded-lg'} ${className}`}
+      className={`skeleton-shimmer ${circle ? 'rounded-full' : 'rounded-lg'} ${className}`}
       style={{
         width,
         height,
-        background: isDark ? '#3D2F28' : '#ECEAE7',
+        background: '#3D2F28',
         flexShrink: 0,
         ...style,
       }}

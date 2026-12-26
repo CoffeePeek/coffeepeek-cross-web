@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import { LEGAL, legalOperatorBlock } from '../constants/legal';
@@ -26,11 +25,10 @@ const sections = [
 
 const TermsOfServicePage: React.FC = () => {
   usePageTitle('Условия использования');
-  const { theme } = useTheme();
 
-  const textClass = theme === 'dark' ? 'text-white' : 'text-gray-900';
-  const textSecondaryClass = theme === 'dark' ? 'text-[#A39E93]' : 'text-gray-600';
-  const linkClass = `${theme === 'dark' ? 'text-[#EAB308]' : 'text-amber-700'} hover:underline font-medium`;
+  const textClass = 'text-white';
+  const textSecondaryClass = 'text-[#A39E93]';
+  const linkClass = 'text-[#EAB308] hover:underline font-medium';
 
   return (
     <LegalPageLayout title="Условия использования" sections={sections}>

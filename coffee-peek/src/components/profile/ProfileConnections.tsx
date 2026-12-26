@@ -14,7 +14,7 @@ export default function ProfileConnections({ slug, onClose }: { slug: string; on
     </div>
     {query.isPending ? <ProfileLoading /> : <>
       <ul className="space-y-1">
-        {people.map(person => <li key={person.address.slug}><Link to={person.address.canonicalPath} onClick={onClose} className="flex min-h-16 items-center gap-3 rounded-xl p-2 hover:bg-black/5 dark:hover:bg-white/5">
+        {people.map(person => <li key={person.address.slug}><Link to={person.address.canonicalPath} onClick={onClose} className="flex min-h-16 items-center gap-3 rounded-xl p-2 hover:bg-white/5">
           <ProfileAvatar name={person.userName} url={person.avatarUrl} className="h-11 w-11 shrink-0 text-lg" />
           <span className="min-w-0 break-words text-sm font-semibold">@{person.userName.replace(/^@+/, '')}</span>
         </Link></li>)}

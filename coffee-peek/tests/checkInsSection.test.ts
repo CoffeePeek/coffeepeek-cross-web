@@ -1,4 +1,3 @@
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/components/CheckInCard', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/PhotoLightbox', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/skeletons', () => ({ CheckInCardSkeleton: () => null }));

@@ -1,5 +1,4 @@
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ user: null }) }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 jest.mock('../src/hooks/queries/useCheckIns', () => ({
   useCheckInHelpful: () => ({ error: null, isPending: false }),

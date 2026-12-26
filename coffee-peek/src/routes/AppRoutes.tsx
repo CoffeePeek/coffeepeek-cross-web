@@ -1,7 +1,6 @@
 import PublicAddressPage from '../components/PublicAddressPage';
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useTheme } from '../contexts/ThemeContext';
 import ServerContentSwap from '../components/ServerContentSwap';
 import WobbleRing from '../components/WobbleRing';
 import { AuthenticatedLayout } from '../components/layouts/AuthenticatedLayout';
@@ -46,8 +45,7 @@ const retiredRoutes = [
 ];
 
 const LoadingFallback = () => {
-  const { theme } = useTheme();
-  return <div className={`flex min-h-screen items-center justify-center ${theme === 'dark' ? 'bg-[#1A1412]' : 'bg-[#FAFAF9]'}`}><WobbleRing size={48} /></div>;
+  return <div className="flex min-h-screen items-center justify-center bg-[#1A1412]"><WobbleRing size={48} /></div>;
 };
 
 export const AppRoutes: React.FC = () => {

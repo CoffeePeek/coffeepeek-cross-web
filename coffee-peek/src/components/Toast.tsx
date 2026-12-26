@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import { Icons } from '../constants';
 import { MASCOT_SRC } from './Mascot';
 
@@ -17,7 +16,6 @@ interface ToastProps {
 }
 
 const ToastComponent: React.FC<ToastProps> = ({ toast, onClose }) => {
-  const { theme } = useTheme();
   const type = toast.type ?? 'error';
 
   useEffect(() => {
@@ -28,12 +26,10 @@ const ToastComponent: React.FC<ToastProps> = ({ toast, onClose }) => {
     return () => clearTimeout(timer);
   }, [toast.id, toast.duration, onClose]);
 
-  const bgClass = theme === 'dark'
-    ? 'bg-[#2D241F] border-[#3D2F28]'
-    : 'bg-white border-gray-200';
+  const bgClass = 'bg-[#2D241F] border-[#3D2F28]';
 
-  const textClass = theme === 'dark' ? 'text-white' : 'text-gray-900';
-  const errorIconClass = theme === 'dark' ? 'text-red-400' : 'text-red-600';
+  const textClass = 'text-white';
+  const errorIconClass = 'text-red-400';
 
   const mascotSrc =
     type === 'success'

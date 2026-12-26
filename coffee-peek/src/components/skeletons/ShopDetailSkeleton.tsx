@@ -1,10 +1,7 @@
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeColors } from '../../design-system';
+import { dark as c } from '../../design-system';
 import Shimmer from './Shimmer';
 
 export default function ShopDetailSkeleton() {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const panel = { background: c.surface, borderColor: c.border };
   const stats = <div className="grid grid-cols-2 gap-2">{[0, 1].map(key => <div key={key} className="space-y-2 rounded-2xl border p-4" style={panel}><Shimmer width="45%" height={22} /><Shimmer width="70%" height={12} /></div>)}</div>;
   return <div role="status" aria-label="Загрузка кофейни" className="min-h-screen pb-28" style={{ background: c.background }}>

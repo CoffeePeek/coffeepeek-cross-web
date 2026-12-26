@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import { ShareNetwork, X } from '@phosphor-icons/react';
 import { prepareShareUrl, shareCompleted } from '../lib/attribution';
 import { useToast } from '../contexts/ToastContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { getThemeClasses } from '../utils/theme';
+import { themeClasses as classes } from '../utils/theme';
 import { checkInPath } from '../hooks/useOpenCheckIn';
 
 /** Public web exposes sharing only; moderation and account actions stay in the app. */
@@ -15,8 +14,6 @@ export default function ReportCheckInButton({ checkInId, canShare = true }: {
   canShare?: boolean;
   actions?: (close: () => void) => ReactNode;
 }) {
-  const { theme } = useTheme();
-  const classes = getThemeClasses(theme);
   const { showToast } = useToast();
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -45,7 +42,7 @@ export default function ReportCheckInButton({ checkInId, canShare = true }: {
   };
   if (!canShare) return null;
   return <div data-card-control className={`shrink-0 text-sm ${classes.text.primary}`}>
-    <button ref={trigger} type="button" aria-label="Поделиться публикацией" className={`flex h-11 w-11 items-center justify-center rounded-full p-0 ${classes.text.secondary} hover:bg-black/5 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]`} onClick={() => void share()}><ShareNetwork size={22} /></button>
+    <button ref={trigger} type="button" aria-label="Поделиться публикацией" className={`flex h-11 w-11 items-center justify-center rounded-full p-0 ${classes.text.secondary} hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]`} onClick={() => void share()}><ShareNetwork size={22} /></button>
     {shareUrl && createPortal(<dialog ref={dialog} aria-labelledby={`${id}-title`} onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }} className={`fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[460px] rounded-3xl border p-6 backdrop:bg-black/55 ${classes.bg.card} ${classes.text.primary} ${classes.border.default}`}>
       <div className="mb-3 flex items-center justify-between gap-3"><h2 id={`${id}-title`} className="text-xl font-bold">Ссылка на публикацию</h2><button type="button" aria-label="Закрыть" onClick={close} className="flex h-11 w-11 items-center justify-center rounded-full"><X size={22} /></button></div>
       <p className={`mb-4 text-sm ${classes.text.secondary}`}>Скопируйте ссылку, чтобы поделиться публикацией.</p>

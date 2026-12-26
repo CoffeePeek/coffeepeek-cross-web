@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Link, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { UserProvider, useUser } from '../src/contexts/UserContext';
-import { ThemeProvider } from '../src/contexts/ThemeContext';
 import UsernameSessionGate from '../src/components/UsernameSessionGate';
 import LoginPage from '../src/pages/LoginPage';
 import { queryClient } from '../src/lib/queryClient';
@@ -74,9 +73,9 @@ function Account() {
 const signedIn = sessionStorage.getItem(sessionKey) === 'signed-in';
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[{ pathname: signedIn ? '/account' : '/login', state: { from: { pathname: '/account' } } }]}>
-    <ThemeProvider><UserProvider><UsernameSessionGate><Routes>
+    <UserProvider><UsernameSessionGate><Routes>
       <Route path="/login" element={<LoginPage />} /><Route path="/account" element={<Account />} />
-    </Routes></UsernameSessionGate></UserProvider></ThemeProvider>
+    </Routes></UsernameSessionGate></UserProvider>
     <aside className="fixed bottom-2 left-2 z-50 max-w-[calc(100%-1rem)] rounded bg-black/80 p-2 text-[10px] text-white" aria-label="Тестовые данные">
       Только локальная проверка. Email: {email}; пароль: local-test-only.
       <output id="fixture-requests" className="block" />

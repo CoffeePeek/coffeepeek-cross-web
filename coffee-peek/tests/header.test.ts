@@ -1,12 +1,9 @@
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: jest.fn(() => ({ theme: 'dark' })) }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: jest.fn() }));
 jest.mock('../src/components/mobile-app/AppDownloadButton', () => ({ __esModule: true, default: () => null }));
-jest.mock('../src/components/ThemeToggle', () => ({ __esModule: true, default: () => null }));
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { useTheme } from '../src/contexts/ThemeContext';
 import { useUser } from '../src/contexts/UserContext';
 import Header from '../src/components/Header';
 
@@ -15,7 +12,6 @@ const render = (route = '/') =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(useTheme).mockReturnValue({ theme: 'dark' } as never);
 });
 
 test('the header links the main pages and the application popup without account controls', () => {

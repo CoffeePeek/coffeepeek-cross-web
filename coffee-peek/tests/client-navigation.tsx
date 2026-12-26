@@ -6,16 +6,12 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { AppRoutes } from '../src/routes/AppRoutes';
 import Footer from '../src/components/Footer';
 import WebSessionBoundary from '../src/components/WebSessionBoundary';
-import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
 import { queryClient } from '../src/lib/queryClient';
 import { TokenManager } from '../src/api/core/httpClient';
 import '../index.css';
 
 const fixtureParams = new URLSearchParams(location.search);
-if (fixtureParams.get('theme') === 'light' || fixtureParams.get('theme') === 'dark') {
-  localStorage.setItem('theme', fixtureParams.get('theme')!);
-}
 let signedIn = fixtureParams.get('auth') === '1';
 const accessToken = `e30.${btoa(JSON.stringify({ sub: 'fixture-account', name: 'preview-user', preferred_username: 'preview-user',
   email: 'preview@example.test', email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600 }))}.fixture`;
@@ -131,6 +127,6 @@ function Content() {
 }
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode><QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[initialRoute]}>
-    <ThemeProvider><ToastProvider><Content /></ToastProvider></ThemeProvider>
+    <ToastProvider><Content /></ToastProvider>
   </MemoryRouter></QueryClientProvider></React.StrictMode>,
 );

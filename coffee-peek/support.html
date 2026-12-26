@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" class="dark" data-theme="dark">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,20 +7,8 @@
   <link rel="canonical" href="https://coffeepeek.by/support" />
   <link rel="icon" type="image/x-icon" href="/favicon/favicon.ico" />
   <title>Поддержка — CoffeePeek</title>
-  <script>
-    (function () {
-      try {
-        var theme = localStorage.getItem('theme');
-        if (theme !== 'light' && theme !== 'dark') theme = 'dark';
-        document.documentElement.setAttribute('data-theme', theme);
-        document.documentElement.classList.toggle('dark', theme === 'dark');
-        document.documentElement.classList.toggle('light', theme === 'light');
-      } catch (e) {}
-    })();
-  </script>
   <style>
     html { color-scheme: dark; min-width: 320px; background: #1A1412; }
-    html[data-theme="light"] { color-scheme: light; background: #FAFAF9; }
     body { margin: 0; }
     .support { background: var(--site-background); color: var(--site-text); }
     .support main { padding: 32px 20px 72px; }

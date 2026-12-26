@@ -8,7 +8,6 @@ jest.mock('../src/components/shelf/RoasterCoffeeShelf.css', () => ({}));
 jest.mock('../src/hooks/useEntityDetailAnalytics', () => ({ useEntityDetailAnalytics: jest.fn() }));
 jest.mock('../src/hooks/useFeatureExposure', () => ({ useFeatureExposure: () => undefined }));
 jest.mock('../src/components/PublicAddressPage', () => ({ usePublicResolution: jest.fn() }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 jest.mock('../src/components/Mascot', () => ({ __esModule: true, default: () => null }));

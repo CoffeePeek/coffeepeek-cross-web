@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
 import Shimmer from './Shimmer';
 
 interface ShopCardSkeletonProps {
@@ -8,11 +7,9 @@ interface ShopCardSkeletonProps {
 }
 
 const ShopCardSkeleton: React.FC<ShopCardSkeletonProps> = ({ count = 6, variant = 'card' }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
 
-  const surface = isDark ? '#2D241F' : '#ffffff';
-  const border = isDark ? '#3D2F28' : '#E7E5E4';
+  const surface = '#2D241F';
+  const border = '#3D2F28';
 
   if (variant === 'row') {
     return (

@@ -77,8 +77,8 @@ function ShelfRow({ items, preview = false }: { items: RoasterShelfBag[]; previe
 
 type LoadState = 'idle' | 'more' | 'refresh' | 'moreError' | 'refreshError';
 
-export default function RoasterCoffeeShelf({ slug, initialShelf, website, dark, active, onShelfRefreshed }: {
-  slug: string; initialShelf?: ShelfDto | null; website?: string | null; dark: boolean; active: boolean;
+export default function RoasterCoffeeShelf({ slug, initialShelf, website, active, onShelfRefreshed }: {
+  slug: string; initialShelf?: ShelfDto | null; website?: string | null; active: boolean;
   onShelfRefreshed: (shelf: ShelfDto) => void;
 }) {
   const [loaded, setLoaded] = useState<ShelfSnapshot | null>();
@@ -152,7 +152,7 @@ export default function RoasterCoffeeShelf({ slug, initialShelf, website, dark, 
   const rows = shelf?.items ?? [];
   const showEmpty = !shelf?.totalAvailableCount && status !== 'refresh' && status !== 'refreshError';
   return (
-    <section ref={exposureRef} aria-label="Ассортимент кофе" data-theme={dark ? 'dark' : 'light'}
+    <section ref={exposureRef} aria-label="Ассортимент кофе"
       className="roaster-shelf" aria-busy={pending}>
       {updated && <p role="status" className="roaster-shelf__notice">Ассортимент обновился</p>}
       {showEmpty && (

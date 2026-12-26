@@ -19,8 +19,9 @@ Tests: `npm test` (Jest, `tests/*.test.ts`) and `npm run test:ssr` (node:test fo
 ### State Management
 
 Two layers:
-1. **React Context** — `UserContext` (auth, roles), `ThemeContext` (dark/light), `ToastContext` (notifications)
-2. **React Query v5** — all server state; configured in `src/lib/queryClient.ts` with staleTime=5min, gcTime=10min
+1. **React Context** — `UserContext` (auth, roles), `ToastContext` (notifications)
+2. **React Query v5** — all server state; configured in `src/lib/queryClient.ts` with staleTime=5min, gcTime=10min
+
 
 ### API Layer (`src/api/`)
 
@@ -47,13 +48,13 @@ Three roles: `User`, `Moderator`, `Admin`. Role-checking logic lives in `UserCon
 - **Import alias:** `@/` maps to the project root (configured in `vite.config.ts` and `tsconfig.app.json`)
 - **Query keys:** Feature-specific key factories (e.g., `coffeeShopKeys`, `reviewKeys`) are co-located with their query hooks in `src/hooks/queries/`
 - **Skeletons:** Every data-fetching view has a matching skeleton component in `src/components/skeletons/`; see `src/components/skeletons/README.md` for usage
-- **Tailwind theme:** Coffee-themed custom palette defined in `tailwind.config.js` — primary `#EAB308` (gold), warm-gold `#D4A84B`, font Manrope; dark mode is class-based
+- **Tailwind theme:** Coffee-themed custom palette defined in `tailwind.config.js` — primary `#EAB308` (gold), warm-gold `#D4A84B`, font Manrope; the site is dark only
 
 ### Notable Files
 
 | File | Purpose |
 |------|---------|
-| `src/App.tsx` | Root component — wraps providers (Query, User, Theme, Toast) |
+| `src/App.tsx` | Root component — wraps providers (Query, User, Toast) |
 | `src/api/core/httpClient.ts` | The single HTTP client; all API calls go through here |
 | `src/api/core/interceptors.ts` | Token refresh logic and `TokenManager` |
 | `src/contexts/UserContext.tsx` | Auth state, roles, and permission helpers |

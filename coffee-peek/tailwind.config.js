@@ -19,19 +19,13 @@ export default {
           soft: "#F8F1DD",
         },
         background: {
-          light: "#FAFAF9",
           dark: "#1A1412",
         },
         surface: {
           white: "#FFFFFF",
           dark: "#2D241F",
         },
-        text: {
-          main: "#1C1917",
-          muted: "#78716C",
-        },
         border: {
-          light: "#E7E5E4",
           dark: "#3D2F28",
         },
         status: {
@@ -58,5 +52,4 @@ export default {
     },
   },
   plugins: [],
-  darkMode: 'class',
 }

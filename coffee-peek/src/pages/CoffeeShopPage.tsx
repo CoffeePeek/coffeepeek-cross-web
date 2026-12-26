@@ -12,7 +12,6 @@ import { ShopCoffeeDetails, ShopDescription, ShopFeatures, ShopHours, ShopPriceI
 import AppInstallButton from '../components/mobile-app/AppInstallButton';
 import EmptyState from '../components/EmptyState';
 import { ShopDetailSkeleton } from '../components/skeletons';
-import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useShopData } from '../hooks/useShopData';
@@ -27,8 +26,8 @@ import { getPriceRangeTier } from '../utils/priceRange';
 import { buildShopMetadata } from '../seo/shopMetadata.mjs';
 import { checkInCountLabel, getShopMapLinks } from '../utils/shopDetail';
 import { getCoffeeWaveLabel } from '../utils/coffeeWave';
-import { getThemeClasses } from '../utils/theme';
-import { brand, getThemeColors } from '../design-system';
+import { themeClasses as classes } from '../utils/theme';
+import { brand, dark as c } from '../design-system';
 import { ArrowLeft, CaretRight, Info, MapPin, NavigationArrow, ShareNetwork, Star } from '../components/Icon';
 import './CoffeeShopPage.css';
 
@@ -37,7 +36,6 @@ export default function CoffeeShopPage() {
   const resolution = usePublicResolution();
   const shopId = resolution?.id ?? routeId;
   const navigate = useNavigate();
-  const { theme } = useTheme();
   const legacyShop = useShopData(resolution ? null : shopId ?? null);
   const { shop, isLoading, error } = resolution
     ? { shop: resolution.data as DetailedCoffeeShop, isLoading: false, error: null }
@@ -50,7 +48,7 @@ export default function CoffeeShopPage() {
   });
   useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
   if (isLoading) return <ShopDetailSkeleton />;
-  if (error || !shop || !shopId) return <main className={`shop-detail-error ${getThemeClasses(theme).text.primary}`}>
+  if (error || !shop || !shopId) return <main className={`shop-detail-error ${classes.text.primary}`}>
     <EmptyState heading="h1" gear="cup" title={error || 'Кофейня не найдена'}>
     {error && <button type="button" className="site-button is-quiet" onClick={() => { void legacyShop.reloadShop(); }}>Повторить загрузку</button>}
     <button type="button" className="site-button" onClick={() => navigate('/')}>На главную</button>
@@ -61,7 +59,6 @@ export default function CoffeeShopPage() {
 
 function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopSlug: string }) {
   const navigate = useNavigate();
-  const { theme } = useTheme();
   const { showToast } = useToast();
   const desktop = useDesktopShopLayout();
   const [now, setNow] = useState(Date.now);
@@ -72,12 +69,10 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
   const directionsRef = useFeatureExposure<HTMLAnchorElement>('directions', 'shop_detail');
   const roastersRef = useFeatureExposure<HTMLDivElement>('shop_roasters', 'shop_detail', !!shop.roasters?.length);
   const shareRef = useFeatureExposure<HTMLButtonElement>('share', 'shop_detail');
-  const c = getThemeColors(theme);
-  const classes = getThemeClasses(theme);
   const style = {
     '--shop-bg': c.background, '--shop-surface': c.surface, '--shop-border': c.border,
     '--shop-text': c.textPrimary, '--shop-muted': c.textSecondary, '--shop-accent': brand.goldWarm,
-    '--shop-inset': theme === 'dark' ? 'rgba(255,255,255,.045)' : 'rgba(28,25,23,.04)',
+    '--shop-inset': 'rgba(255,255,255,.045)',
   } as CSSProperties;
   const map = getShopMapLinks(shop);
   const latitude = shop.location?.latitude, longitude = shop.location?.longitude;

@@ -4,9 +4,8 @@ import { Heart } from '@phosphor-icons/react';
 import { getBrewMethods, type CheckInDto } from '../api/coffeeshop';
 import type { HomeCheckIn } from '../api/homeCheckIns';
 import { useQuery } from '@tanstack/react-query';
-import { useTheme } from '../contexts/ThemeContext';
-import { getThemeColors } from '../constants/colors';
-import { getThemeClasses } from '../utils/theme';
+import { dark as colors } from '../design-system';
+import { themeClasses as classes } from '../utils/theme';
 import { formatCheckInDate } from '../utils/checkInForm';
 import { savedDrinkName } from '../utils/consumedDrinks';
 import { brewMethodName } from '../utils/brewMethodName';
@@ -28,9 +27,6 @@ export default function HomeCheckInCard(props: HomeCheckInCardProps) {
 }
 
 function PublicHomeCheckInCard({ item, feed = false, detailOnly = false, onDetailClose }: HomeCheckInCardProps) {
-  const { theme } = useTheme();
-  const colors = getThemeColors(theme);
-  const classes = getThemeClasses(theme);
   const [detailOpen, setDetailOpen] = useState(detailOnly);
   const methods = useQuery({ queryKey: ['brewMethods'], queryFn: () => getBrewMethods().then(response => response.data) });
   const shown = item;
@@ -47,7 +43,7 @@ function PublicHomeCheckInCard({ item, feed = false, detailOnly = false, onDetai
   const trackOpen = () => captureAnalyticsEvent('feed_item_interacted', { action: 'open', check_in_kind: 'home' });
   const openPost = useOpenCheckIn(item.id, feed && !detailOnly, trackOpen);
   const date = formatCheckInDate({ createdAtUtc: item.createdAtUtc || item.preparedAtUtc || '', visitedAt: item.preparedAtUtc || item.preparedAt }, new Date());
-  const cardStyle = { background: colors.card, borderColor: theme === 'light' ? '#E5E7EB' : colors.border, color: colors.textPrimary };
+  const cardStyle = { background: colors.card, borderColor: colors.border, color: colors.textPrimary };
   return <>
     {!detailOnly && <article ref={exposureRef} onClick={openPost} className={`min-w-0 rounded-[20px] border p-4 sm:p-5 ${classes.bg.card} ${classes.border.default} ${classes.text.primary} ${feed ? 'feed-check-in-card cursor-pointer' : ''}`}>
       <header className="mb-4 flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full text-lg font-semibold ${classes.bg.tertiary} ${classes.text.secondary} ${feed ? 'feed-check-in-avatar' : ''}`}>{name.charAt(0).toUpperCase()}</span><div className="min-w-0">{item.author ? <Link to={item.author.canonicalPath} className={`block truncate font-semibold hover:underline ${feed ? 'text-base sm:text-sm' : 'text-sm'}`}>{name}</Link> : <p className={`truncate font-semibold ${feed ? 'text-base sm:text-sm' : 'text-sm'}`}>{name}</p>}<Link to={checkInPath(item.id)} onClick={trackOpen} className={`mt-0.5 block text-xs hover:underline sm:text-sm ${classes.text.secondary}`}>{date}</Link></div></div>{published && <ReportCheckInButton checkInId={item.id} />}</header>

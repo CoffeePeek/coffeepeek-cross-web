@@ -14,9 +14,8 @@ import { fullStop } from '../utils/fullStop';
 import EmptyState from '../components/EmptyState';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { ShopDetailSkeleton } from '../components/skeletons';
-import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
-import { brand, getThemeColors, shadow } from '../design-system';
+import { brand, dark as c, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { consumeSsrPageData } from '../lib/ssrHydration';
@@ -25,9 +24,7 @@ import { ArrowLeft, ArrowRight, ChatCircleText, MapPin, ShareNetwork, Star } fro
 
 export default function PickDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>();
-  const { theme } = useTheme();
   const { showToast } = useToast();
-  const c = getThemeColors(theme);
   const [coverError, setCoverError] = useState(false);
   const [ssrDetail] = useState(() => consumeSsrPageData<PublicEditorialDetail>('pick', slug));
 
@@ -86,7 +83,7 @@ export default function PickDetailPage() {
     '--disc-text': c.textPrimary,
     '--disc-muted': c.textSecondary,
     '--disc-accent': brand.primary,
-    '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
+    '--disc-inset': 'rgba(255,255,255,0.04)',
     '--disc-shadow': shadow.card,
     '--disc-shadow-hover': shadow.cardHover,
   } as CSSProperties;
@@ -260,7 +257,7 @@ export default function PickDetailPage() {
                           className="flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm leading-relaxed"
                           style={{
                             borderColor: `${brand.goldWarm}40`,
-                            background: theme === 'dark' ? 'rgba(234, 179, 8, 0.07)' : 'rgba(212, 168, 75, 0.08)',
+                            background: 'rgba(234, 179, 8, 0.07)',
                             color: c.textPrimary,
                           }}
                         >

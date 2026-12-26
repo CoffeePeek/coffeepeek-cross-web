@@ -3,9 +3,6 @@
   --site-background: #1A1412; --site-surface: #2D241F; --site-border: #3D2F28; --site-text: #FFFFFF; --site-muted: #A39E93;
   --site-accent: #EAB308; --site-accent-hover: #FACC15; --site-ink: #1A1412;
 }
-:root[data-theme="light"] {
-  --site-background: #FAFAF9; --site-surface: #FFFFFF; --site-border: #E7E5E4; --site-text: #1C1917; --site-muted: #78716C;
-}
 
 /* Type. The case is set here, so titles for search engines and screen readers keep their normal spelling */
 .site-title, .site-heading, .site-lead, .site-button, .auth-text, .auth-label, .auth-choice, .auth-link, .empty-state > p, input::placeholder, textarea::placeholder { text-transform: lowercase; }
@@ -42,9 +39,6 @@
 .site-header nav:not(.is-open) { display: none; }
 .site-header nav a { display: flex; align-items: center; min-height: 52px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .site-header nav a:hover, .site-header nav a[aria-current] { color: var(--site-accent); }
-[data-theme="light"] .site-header nav a:is(:hover, [aria-current]) { color: inherit; text-decoration: underline; text-decoration-color: var(--site-accent); text-decoration-thickness: 3px; text-underline-offset: 8px; }
-.site-header-theme { margin-top: 12px; }
-.site-header-theme.is-bar { display: none; }
 .site-header-download {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px;
   background: var(--site-accent); font-size: 16px; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease, border-color .2s ease;
@@ -54,7 +48,7 @@
 .site-header-download svg { display: none; }
 .site-header-menu { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
 .site-header :is(a, button):focus-visible { outline: 2px solid var(--site-accent); outline-offset: 2px; border-radius: 12px; }
-.site-header :is(.site-header-download, .site-header-menu, .site-header-theme button):focus-visible { border-radius: 999px; }
+.site-header :is(.site-header-download, .site-header-menu):focus-visible { border-radius: 999px; }
 
 .site-header.is-over-hero { position: fixed; inset: 0 0 auto; pointer-events: none; }
 .site-header.is-over-hero::before { transform: translateY(-101%); transition: transform .35s ease; }
@@ -69,8 +63,7 @@
   .site-header-logo { font-size: 22px; pointer-events: auto; }
   .site-header nav, .site-header nav:not(.is-open) { position: static; display: flex; gap: clamp(16px, 2vw, 28px); margin-right: auto; overflow: visible; padding: 0; border: 0; background: none; pointer-events: auto; }
   .site-header nav a { min-height: 48px; font-size: 16px; font-weight: 600; }
-  .site-header nav .site-header-theme, .site-header-menu { display: none; }
-  .site-header-theme.is-bar { display: block; margin: 0; }
+  .site-header-menu { display: none; }
   .site-header-download { pointer-events: auto; }
   .site-header.is-over-hero:not(.is-shown) .site-header-download:not(:hover) { border-color: var(--site-border); background: var(--site-surface); color: var(--site-text); }
 }

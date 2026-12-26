@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
 import Shimmer from './Shimmer';
 
 interface CheckInCardSkeletonProps {
@@ -7,11 +6,9 @@ interface CheckInCardSkeletonProps {
 }
 
 const CheckInCardSkeleton: React.FC<CheckInCardSkeletonProps> = ({ count = 3 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   
-  const cardBg = isDark ? 'bg-[#2D241F]' : 'bg-white';
-  const borderColor = isDark ? 'border-[#3D2F28]' : 'border-[#E8E4E1]';
+  const cardBg = 'bg-[#2D241F]';
+  const borderColor = 'border-[#3D2F28]';
 
   return (
     <>

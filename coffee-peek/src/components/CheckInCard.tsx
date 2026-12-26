@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from '@phosphor-icons/react';
 import type { CheckInDto } from '../api/coffeeshop';
-import { useTheme } from '../contexts/ThemeContext';
-import { getThemeClasses } from '../utils/theme';
+import { themeClasses as classes } from '../utils/theme';
 import { formatCheckInDate } from '../utils/checkInForm';
 import { savedDrinkName } from '../utils/consumedDrinks';
 import { StarIcon } from './icons';
@@ -23,8 +22,6 @@ export default function CheckInCard({ item, showShop = true, feed = false }: { i
 }
 
 function ShopCheckInCard({ item, showShop = true, feed = false }: { item: CheckInDto; showShop?: boolean; feed?: boolean }) {
-  const { theme } = useTheme();
-  const classes = getThemeClasses(theme);
   const [now, setNow] = useState(() => new Date());
   const average = item.rating ? (item.rating.coffee + item.rating.service + item.rating.place) / 3 : null;
   const published = item.visibility === 'Public' && item.moderationState === 'Approved';
@@ -59,7 +56,7 @@ function ShopCheckInCard({ item, showShop = true, feed = false }: { item: CheckI
     {item.rating && average !== null ? <div className="mb-3 flex items-center gap-2" role="img" aria-label={`Оценка ${average.toFixed(1)} из 5. Кофе ${item.rating.coffee}, сервис ${item.rating.service}, атмосфера ${item.rating.place}`}>
       <div aria-hidden="true" className="flex gap-0.5">
         {Array.from({ length: 5 }, (_, index) => <span key={index} className="relative block h-5 w-5">
-          <StarIcon size={20} className={theme === 'light' ? 'text-gray-300' : 'text-stone-500'} />
+          <StarIcon size={20} className="text-stone-500" />
           <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.max(0, Math.min(1, average - index)) * 100}%` }}><StarIcon filled size={20} className={`max-w-none ${classes.primary.text}`} /></span>
         </span>)}
       </div>

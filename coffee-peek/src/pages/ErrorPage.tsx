@@ -1,7 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTheme } from '../contexts/ThemeContext';
-import { getThemeColors } from '../design-system';
+import { dark as c } from '../design-system';
 import { fullStop } from '../utils/fullStop';
 import { usePageTitle } from '../hooks/usePageTitle';
 import Gear from '../components/Gear';
@@ -51,9 +50,7 @@ const ErrorPage: React.FC<ErrorPageProps> = ({
 }) => {
   const errorContent = getErrorContent(errorCode, title, message);
   usePageTitle(errorContent.title, { noindex: true });
-  const { theme } = useTheme();
   const navigate = useNavigate();
-  const c = getThemeColors(theme);
 
   const handleGoHome = () => {
     if (onGoHome) {

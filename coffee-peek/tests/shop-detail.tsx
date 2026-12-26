@@ -7,7 +7,6 @@ import { setPublicBrowsing } from '../src/api/core/webAccessMode';
 import { LOGGED_OUT_KEY } from '../src/api/core/interceptors';
 import type { CheckInDto, DetailedCoffeeShop } from '../src/api/coffeeshop';
 import { UserProvider } from '../src/contexts/UserContext';
-import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
 import { AuthenticatedLayout } from '../src/components/layouts/AuthenticatedLayout';
 import CoffeeShopPage from '../src/pages/CoffeeShopPage';
@@ -18,7 +17,6 @@ const params = new URLSearchParams(location.search);
 const empty = params.get('empty') === '1';
 const long = params.get('long') === '1';
 const errors = params.get('errors') === '1';
-localStorage.setItem('theme', params.get('theme') === 'light' ? 'light' : 'dark');
 localStorage.setItem(LOGGED_OUT_KEY, '1');
 setPublicBrowsing(true);
 const pictures = ['/images/drinks/cappuccino.jpg', '/images/drinks/espresso.jpg', '/images/drinks/matcha.jpg'];
@@ -87,7 +85,7 @@ globalThis.fetch = async (input, config) => {
 };
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } } });
 createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}>
-  <MemoryRouter initialEntries={['/coffee-shops/fixture-shop']}><ThemeProvider><ToastProvider><UserProvider>
+  <MemoryRouter initialEntries={['/coffee-shops/fixture-shop']}><ToastProvider><UserProvider>
     <Routes><Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><CoffeeShopPage /></AuthenticatedLayout>} /><Route path="*" element={<p>Переход по публичной ссылке</p>} /></Routes>
-  </UserProvider></ToastProvider></ThemeProvider></MemoryRouter>
+  </UserProvider></ToastProvider></MemoryRouter>
 </QueryClientProvider>);

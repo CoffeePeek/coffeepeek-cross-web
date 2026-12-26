@@ -21,7 +21,7 @@ const HOME_QUESTIONS = [
   { title: 'Можно открыть ссылку без приложения?', answer: 'Да. Ссылки на кофейни, чекины и публичные профили открываются в браузере. Можно посмотреть, чем с тобой поделились, и отправить ссылку друзьям.' },
   { title: 'Нужна ли регистрация?', answer: 'Открытые страницы по ссылке можно смотреть без аккаунта. Чтобы сохранять любимые места и делиться своими впечатлениями, войди в аккаунт в приложении.' },
 ];
-const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'sha256-aCPMnHqPvxli7o1ymHckA/zT+Xkj7CV9/NivCyL1tF8=' 'sha256-INoOWN76dn3+MsI+OLg6LbqsFUeKjsAhmcnQwHg9+OQ=' https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' https: data: blob:; connect-src 'self' https://api.coffeepeek.by wss://api.coffeepeek.by https://tiles.openfreemap.org https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'sha256-gHKDnPFcVjfnn2e2UEtl6wbHhgwB4+ai96lPGUhhYd4=' https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' https: data: blob:; connect-src 'self' https://api.coffeepeek.by wss://api.coffeepeek.by https://tiles.openfreemap.org https://accounts.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://va.vercel-scripts.com https://vitals.vercel-insights.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 const initialFetch = globalThis.fetch;
 const shellCache = new Map();
 
@@ -188,14 +188,12 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
 // Mirrors the React pages' first screen (same tokens and sizes), because visitors see it until React takes over.
 const SERVER_STYLES = `<style>
 #server-rendered-content{--bg:#1A1412;--text:#fff;--muted:#A39E93;--border:#3D2F28;--surface:#2D241F;min-height:100vh;background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;overflow-wrap:anywhere}
-[data-theme="light"] #server-rendered-content{--bg:#FAFAF9;--text:#1C1917;--muted:#57534E;--border:#E7E5E4;--surface:#fff}
 .sr-main{max-width:1120px;margin:0 auto;padding:32px 16px 72px;line-height:1.55}
 .sr-main h1{margin:0 0 12px;font-size:clamp(34px,5.4vw,68px);line-height:1.04;letter-spacing:-.045em;font-weight:800}
 .sr-main h2{margin:28px 0 12px;font-size:24px;letter-spacing:-.035em;font-weight:800}
 .sr-main ul{margin:0;padding:0;list-style:none}
 .sr-main li{padding:4px 0}
 .sr-main a:not(.sr-address){color:#EAB308}
-[data-theme="light"] .sr-main a:not(.sr-address){color:#A16207}
 .sr-intro{margin:0 0 24px;color:var(--muted);font-size:16px;white-space:pre-line}
 .sr-shop{padding-top:0}
 .sr-hero{position:relative;height:340px;margin:0 -16px 20px;overflow:hidden;border-radius:0 0 24px 24px;background:#2D241F;color:#fff}

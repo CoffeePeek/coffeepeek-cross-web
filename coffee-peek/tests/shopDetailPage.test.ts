@@ -6,7 +6,6 @@ jest.mock('../src/hooks/useEntityDetailAnalytics', () => ({ useEntityDetailAnaly
 jest.mock('../src/hooks/useFeatureExposure', () => ({ useFeatureExposure: () => undefined }));
 jest.mock('../src/hooks/useDesktopShopLayout', () => ({ useDesktopShopLayout: jest.fn(() => false) }));
 jest.mock('../src/hooks/useLoadMoreOnScroll', () => ({ useLoadMoreOnScroll: () => undefined }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ user: { id: 'signed-in-user', roles: ['User'] }, isLoading: false }) }));
 jest.mock('../src/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 jest.mock('../src/seo/shopMetadata.mjs', () => ({

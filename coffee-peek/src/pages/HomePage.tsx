@@ -1,7 +1,6 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, BookmarkSimple, Coffee, MapPin, MapTrifold, NavigationArrow, PaperPlaneTilt, Star, Storefront, type Icon } from '@phosphor-icons/react';
-import { useTheme } from '../contexts/ThemeContext';
-import { brand, getThemeColors, semantic } from '../design-system';
+import { brand, dark as c, semantic } from '../design-system';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { landingQuestions } from '../content/landingQuestions';
@@ -50,8 +49,7 @@ function Phone({ icon: StepIcon, title, text, label, children }: { icon: Icon; t
 }
 
 function Screen({ name, className = '' }: { name: string; className?: string }) {
-  const { theme } = useTheme();
-  return <img className={`call-screen ${className}`} src={`/images/app-screenshots/${name}-${theme}.webp`} alt="" width={480} height={1041} loading="lazy" />;
+  return <img className={`call-screen ${className}`} src={`/images/app-screenshots/${name}-dark.webp`} alt="" width={480} height={1041} loading="lazy" />;
 }
 
 export default function HomePage() {
@@ -59,8 +57,6 @@ export default function HomePage() {
   usePageTitle('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы', {
     description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
   });
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const hero = useRef<HTMLElement>(null);
   const story = useRef<HTMLOListElement>(null);
 
@@ -123,7 +119,7 @@ export default function HomePage() {
                 <p><Star weight="fill" />4.9, 8 оценок</p>
                 <span className="call-route"><NavigationArrow weight="fill" />Маршрут</span>
                 <div className="call-shop-photos">{['cups', 'beans', 'bar', 'takeaway'].map(name =>
-                  <img key={name} src={`/images/call/${name}.webp`} alt="" width={200} height={200} loading="lazy" />)}</div>
+                  <img key={name} src={`/images/call/${name}-dark.webp`} alt="" width={200} height={200} loading="lazy" />)}</div>
               </div>
             </div>
           </Phone>

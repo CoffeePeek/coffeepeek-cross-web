@@ -1,5 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
-import type { GeoJSONSource, LngLatLike, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import type { GeoJSONSource, LngLatLike, Map as MapLibreMap } from 'maplibre-gl';
 import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { brand } from '../design-system/tokens';
@@ -15,24 +15,12 @@ export type MapBoundsBox = {
   maxLon: number;
 };
 
-type MapTheme = 'light' | 'dark';
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
-const STYLE_URLS: Record<MapTheme, string> = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-};
-
-const COFFEEPEEK_PALETTE = {
-  light: {
-    background: '#F8F6F3', residential: '#EFEAE5', park: '#E4E8DF', building: '#E3DDD7',
-    water: '#D3DEE1', waterLine: '#B2C5CA', roadCasing: '#D6CEC7', road: '#FFFFFF',
-    minorRoad: '#E8E2DC', boundary: '#AA9D94', text: '#625A55', waterText: '#687E84', textHalo: '#FAF8F5',
-  },
-  dark: {
-    background: '#1A1412', residential: '#211B18', park: '#25231D', building: '#302722',
-    water: '#26343A', waterLine: '#42545B', roadCasing: '#332A26', road: '#4B403A',
-    minorRoad: '#3D342F', boundary: '#66564D', text: '#C8BEB7', waterText: '#9AAFB5', textHalo: '#1A1412',
-  },
+const palette = {
+  background: '#1A1412', residential: '#211B18', park: '#25231D', building: '#302722',
+  water: '#26343A', waterLine: '#42545B', roadCasing: '#332A26', road: '#4B403A',
+  minorRoad: '#3D342F', boundary: '#66564D', text: '#C8BEB7', waterText: '#9AAFB5', textHalo: '#1A1412',
 } as const;
 
 const NOISE_PHRASES = [
@@ -52,8 +40,7 @@ function safely(action: () => void): void {
   try { action(); } catch { /* External styles may expose incompatible paint properties. */ }
 }
 
-function applyCoffeePeekStyle(map: MapLibreMap, theme: MapTheme): void {
-  const palette = COFFEEPEEK_PALETTE[theme];
+function applyCoffeePeekStyle(map: MapLibreMap): void {
   for (const layer of map.getStyle().layers ?? []) {
     const id = layer.id.toLowerCase();
     if (id.startsWith('coffeepeek-')) continue;
@@ -101,22 +88,20 @@ export function createOsmMap(
   options: {
     center?: LngLatLike;
     zoom?: number;
-    dark?: boolean;
     interactive?: boolean;
     zoomControl?: boolean;
   } = {},
 ): MapLibreMap {
   const interactive = options.interactive !== false;
-  const theme: MapTheme = options.dark ? 'dark' : 'light';
   const map = new maplibregl.Map({
     container,
-    style: STYLE_URLS[theme],
+    style: STYLE_URL,
     center: options.center ?? MINSK_CENTER,
     zoom: options.zoom ?? 12,
     attributionControl: false,
     interactive,
   });
-  map.getContainer().style.backgroundColor = COFFEEPEEK_PALETTE[theme].background;
+  map.getContainer().style.backgroundColor = palette.background;
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   const attribution = map.getContainer().querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib');
   attribution?.classList.remove('maplibregl-compact-show');
@@ -124,19 +109,12 @@ export function createOsmMap(
   if (options.zoomControl !== false) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   }
-  map.once('style.load', () => applyCoffeePeekStyle(map, theme));
+  map.once('style.load', () => applyCoffeePeekStyle(map));
   updateMapZoneLabels(map);
   map.on('zoom', () => updateMapZoneLabels(map));
   requestAnimationFrame(() => map.resize());
 
   return map;
-}
-
-export function applyOsmMapTheme(map: MapLibreMap, dark: boolean): void {
-  const theme: MapTheme = dark ? 'dark' : 'light';
-  map.getContainer().style.backgroundColor = COFFEEPEEK_PALETTE[theme].background;
-  map.setStyle(STYLE_URLS[theme] as string | StyleSpecification);
-  map.once('style.load', () => applyCoffeePeekStyle(map, theme));
 }
 
 export function getMapBoundsBox(map: MapLibreMap): MapBoundsBox {
@@ -301,7 +279,7 @@ export function getMapZoneBounds(zone: MapZoneLike): MapBoundsBox {
 }
 
 /** Adds or updates zone outlines (polygon, or bounding circle for legacy data) below the HTML markers. */
-export function renderMapZones(map: MapLibreMap, zones: MapZoneLike[], isDark: boolean): void {
+export function renderMapZones(map: MapLibreMap, zones: MapZoneLike[]): void {
   if (!map.isStyleLoaded()) return;
   const data = {
     type: 'FeatureCollection' as const,
@@ -323,10 +301,10 @@ export function renderMapZones(map: MapLibreMap, zones: MapZoneLike[], isDark: b
       id: ZONES_FILL_LAYER_ID,
       type: 'fill',
       source: ZONES_SOURCE_ID,
-      paint: { 'fill-color': ['get', 'color'], 'fill-opacity': isDark ? 0.16 : 0.12 },
+      paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.16 },
     });
   } else {
-    map.setPaintProperty(ZONES_FILL_LAYER_ID, 'fill-opacity', isDark ? 0.16 : 0.12);
+    map.setPaintProperty(ZONES_FILL_LAYER_ID, 'fill-opacity', 0.16);
   }
   if (!map.getLayer(ZONES_LINE_LAYER_ID)) {
     map.addLayer({

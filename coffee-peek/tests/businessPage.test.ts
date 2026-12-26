@@ -1,4 +1,3 @@
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: jest.fn(() => ({ theme: 'dark' })) }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 jest.mock('../src/components/Header', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/pages/BusinessPage.css', () => ({}));
@@ -7,12 +6,10 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import BusinessPage, { businessRequestHref } from '../src/pages/BusinessPage';
-import { useTheme } from '../src/contexts/ThemeContext';
 import { LEGAL } from '../src/constants/legal';
 import business from '../src/content/business.json';
 
-test.each(['dark', 'light'] as const)('business page renders both audiences, access steps and support for guests in %s theme', theme => {
-  jest.mocked(useTheme).mockReturnValue({ theme } as never);
+test('business page renders both audiences, access steps and support for guests', () => {
   const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/business'] }, React.createElement(BusinessPage)));
   for (const id of ['cafes', 'roasters', 'access']) expect(html).toContain(`id="${id}"`);
   expect(html).toContain('Кофейням');

@@ -10,14 +10,12 @@ import {
 import { GoogleLogo } from './Icon';
 
 interface GoogleSignInButtonProps {
-  dark: boolean;
   disabled?: boolean;
   onAuthenticated: (accessToken: string) => void;
   onError: (message: string) => void;
 }
 
 const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
-  dark,
   disabled,
   onAuthenticated,
   onError,
@@ -89,7 +87,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         const width = Math.max(40, Math.min(400, Math.floor(el.clientWidth || 320)));
         accountsId.renderButton(el, {
           type: 'standard',
-          theme: dark ? 'filled_black' : 'outline',
+          theme: 'filled_black',
           size: 'large',
           text: 'signin_with',
           shape: 'pill',
@@ -111,10 +109,10 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       cancelled = true;
       request?.abort();
     };
-  }, [configured, dark]);
+  }, [configured]);
 
-  const cardBorder = dark ? '#3D2F28' : '#E7E5E4';
-  const textPrimary = dark ? '#fff' : '#1C1917';
+  const cardBorder = '#3D2F28';
+  const textPrimary = '#fff';
   const blocked = disabled || busy;
 
   const handleFallbackClick = () => {
@@ -131,7 +129,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
           position: 'absolute',
           inset: 0,
           borderRadius: 999,
-          background: dark ? 'rgba(255,255,255,0.04)' : '#F9F8F6',
+          background: 'rgba(255,255,255,0.04)',
           color: textPrimary,
           border: `1px solid ${cardBorder}`,
           fontFamily: '"Manrope"',

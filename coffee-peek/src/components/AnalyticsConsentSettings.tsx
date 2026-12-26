@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '../contexts/UserContext';
 import { attributionApi } from '../api/attribution';
-import { useTheme } from '../contexts/ThemeContext';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import {
   ANALYTICS_CONSENT_EVENT,
@@ -13,12 +12,10 @@ import {
 import Button from './Button';
 
 const AnalyticsConsentSettings: React.FC = () => {
-  const { theme } = useTheme();
   const { user, isLoading } = useUser();
   const client = useQueryClient();
   const [consent, updateConsent] = useState<ReturnType<typeof getAnalyticsConsent>>(null);
-  const isDark = theme === 'dark';
-  const linkClass = `${isDark ? 'text-[#EAB308]' : 'text-amber-700'} hover:underline font-medium`;
+  const linkClass = 'text-[#EAB308] hover:underline font-medium';
   const account = useQuery({ queryKey: ['analytics-preference', user?.id], queryFn: ({ signal }) => attributionApi.preference(signal), enabled: !!user?.id && !isLoading, staleTime: 0, gcTime: 0, retry: false });
   const update = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => attributionApi.setPreference(id, enabled),
@@ -41,9 +38,9 @@ const AnalyticsConsentSettings: React.FC = () => {
   }, []);
 
   return (
-    <div id="analytics-settings" className={`mt-4 scroll-mt-6 rounded-xl border p-4 ${isDark ? 'border-[#3D2F28]' : 'border-gray-200'}`}>
-      <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Настройки аналитики PostHog</h3>
-      <p className={`mt-2 mb-3 ${isDark ? 'text-[#A39E93]' : 'text-gray-600'}`} role="status">
+    <div id="analytics-settings" className="mt-4 scroll-mt-6 rounded-xl border p-4 border-[#3D2F28]">
+      <h3 className="font-semibold text-white">Настройки аналитики PostHog</h3>
+      <p className="mt-2 mb-3 text-[#A39E93]" role="status">
         {consent === 'accepted'
           ? 'Согласие для этого браузера принято. Для вошедшего пользователя также учитывается настройка аккаунта.'
           : consent === 'declined'
@@ -57,7 +54,7 @@ const AnalyticsConsentSettings: React.FC = () => {
       >
         {consent === 'accepted' ? 'Выключить аналитику и отозвать согласие' : 'Включить аналитику PostHog'}
       </Button>
-      <p className={`mt-3 text-sm leading-relaxed ${isDark ? 'text-[#A39E93]' : 'text-gray-600'}`}>
+      <p className="mt-3 text-sm leading-relaxed text-[#A39E93]">
         Этот выбор действует для браузера. Настройка аккаунта ниже применяется также в приложении.
         Выключение не ограничивает функции Сервиса и не удаляет
         ранее переданные события.

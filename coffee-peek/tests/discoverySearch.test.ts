@@ -2,7 +2,6 @@ jest.mock('../src/api/core/apiConfig', () => ({ API_BASE_URL: 'https://api.examp
 jest.mock('../src/api/core/httpClient', () => ({ httpClient: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('../src/utils/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 jest.mock('../src/lib/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
-jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 jest.mock('../src/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 jest.mock('../src/components/Mascot', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/components/discovery/Discovery.css', () => ({}));

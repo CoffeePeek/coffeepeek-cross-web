@@ -1,5 +1,4 @@
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeColors } from '../../design-system';
+import { dark as c } from '../../design-system';
 import { useMobileAppDownloads } from '../../hooks/queries/useMobileAppDownloads';
 import Button from '../Button';
 import DownloadButton from './DownloadButton';
@@ -10,8 +9,6 @@ interface AppDownloadOptionsProps {
 
 /** All installation channels stay visible; availability comes from the current release config. */
 export default function AppDownloadOptions({ placement }: AppDownloadOptionsProps) {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const statusColor = c.textSecondary;
   const { data, isLoading, isError, refetch } = useMobileAppDownloads();
   const channels = [

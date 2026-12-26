@@ -1,8 +1,7 @@
 import type { CheckInDto } from '../../api/coffeeshop';
 import { usePublicCheckIns } from '../../hooks/queries/useCheckIns';
 import { useLoadMoreOnScroll } from '../../hooks/useLoadMoreOnScroll';
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeClasses } from '../../utils/theme';
+import { themeClasses as classes } from '../../utils/theme';
 import AppInstallButton from '../mobile-app/AppInstallButton';
 import { CheckInsSection } from './CheckInsSection';
 
@@ -16,8 +15,6 @@ interface ShopPublicCheckInsProps {
 
 /** Guest-safe cursor feed: embedded shop cards are only a preview, not the full list. */
 export function ShopPublicCheckIns({ shopSlug, coffeeShopName, averageRating, totalCount, initialCheckIns = [] }: ShopPublicCheckInsProps) {
-  const { theme } = useTheme();
-  const classes = getThemeClasses(theme);
   const query = usePublicCheckIns({ coffeeShopSlug: shopSlug, pageSize: 10 }, !!shopSlug);
   const rows = query.data?.pages.flatMap(page => page.items) ?? initialCheckIns;
   const checkIns = [...new Map(rows.map(item => [item.id, item])).values()]

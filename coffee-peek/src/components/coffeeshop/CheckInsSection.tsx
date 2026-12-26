@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CheckInDto } from '../../api/coffeeshop';
 import { CheckInCardSkeleton } from '../skeletons';
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeClasses } from '../../utils/theme';
+import { themeClasses as classes } from '../../utils/theme';
 import { StarIcon } from '../icons';
 import Gear from '../Gear';
 import Mascot from '../Mascot';
@@ -26,8 +25,6 @@ const ratingCategories = [
 ] as const;
 
 export function CheckInsSection({ checkIns, isLoading, coffeeShopName, averageRating, totalCount, showEmptyState = true, emptyAction, children }: CheckInsSectionProps) {
-  const { theme } = useTheme();
-  const classes = getThemeClasses(theme);
   const publicCheckIns = checkIns.filter(item => item.visibility === 'Public' && item.moderationState === 'Approved');
   // This is a sample from the loaded cards, not the shop's complete rating aggregate.
   const latestByAuthor = new Map<string, CheckInDto>();

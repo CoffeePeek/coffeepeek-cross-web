@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import { LEGAL, legalOperatorBlock } from '../constants/legal';
@@ -27,10 +26,9 @@ const sections = [
 
 const PrivacyPolicyPage: React.FC = () => {
   usePageTitle('Политика конфиденциальности');
-  const { theme } = useTheme();
-  const textClass = theme === 'dark' ? 'text-white' : 'text-gray-900';
-  const textSecondaryClass = theme === 'dark' ? 'text-[#A39E93]' : 'text-gray-600';
-  const linkClass = `${theme === 'dark' ? 'text-[#EAB308]' : 'text-amber-700'} hover:underline font-medium`;
+  const textClass = 'text-white';
+  const textSecondaryClass = 'text-[#A39E93]';
+  const linkClass = 'text-[#EAB308] hover:underline font-medium';
 
   return (
     <LegalPageLayout title="Политика конфиденциальности" sections={sections}>
@@ -99,7 +97,7 @@ const PrivacyPolicyPage: React.FC = () => {
             </li>
             <li>
               <strong>Технические данные:</strong> сведения, необходимые для работы Сайта
-              (токен доступа в оперативной памяти браузера и защищённая HttpOnly-cookie для обновления сессии, выбранная тема интерфейса, факт согласия на
+              (токен доступа в оперативной памяти браузера и защищённая HttpOnly-cookie для обновления сессии, факт согласия на
               обработку / использование локального хранилища, технические метрики производительности
               и посещаемости на стороне хостинга).
             </li>
@@ -277,7 +275,6 @@ const PrivacyPolicyPage: React.FC = () => {
           </p>
           <ul className={`list-disc list-inside space-y-2 ${textSecondaryClass} ml-4`}>
             <li>состояния выхода из сессии между перезагрузками страницы;</li>
-            <li>настройки темы оформления;</li>
             <li>отметок о согласии на обработку данных / использование локального хранилища;</li>
             <li>выбранного города; избранные кофейни и обжарщики сохраняются на сервере для вашего аккаунта.</li>
           </ul>

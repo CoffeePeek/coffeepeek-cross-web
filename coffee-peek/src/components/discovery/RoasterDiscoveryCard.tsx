@@ -3,14 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { RoasterCard } from '../../api/discovery';
 import { getPhotoUrl, getRoasterBySlug } from '../../api/coffeeshop';
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeColors } from '../../design-system';
+import { dark as c } from '../../design-system';
 import { Coffee, CoffeeBean, Factory } from '../Icon';
 import Shimmer from '../skeletons/Shimmer';
 
 export function RoasterDiscoveryCard({ roaster }: { roaster: RoasterCard }) {
-  const { theme } = useTheme();
-  const c = getThemeColors(theme);
   const path = roaster.address?.canonicalPath;
   const slug = roaster.address?.slug;
   const cardRef = useRef<HTMLAnchorElement>(null);

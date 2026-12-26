@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 
 interface ShopPhotoPlaceholderProps {
   /** Matches Android 18sp default; pass 7 or 24 for compact/hero slots. */
@@ -14,8 +13,6 @@ const ShopPhotoPlaceholder: React.FC<ShopPhotoPlaceholderProps> = ({
   className,
   style,
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
 
   return (
     <div
@@ -28,7 +25,7 @@ const ShopPhotoPlaceholder: React.FC<ShopPhotoPlaceholderProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        background: isDark ? '#FFFFFF' : '#000000',
+        background: '#FFFFFF',
         ...style,
       }}
     >
@@ -44,7 +41,7 @@ const ShopPhotoPlaceholder: React.FC<ShopPhotoPlaceholderProps> = ({
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           maxWidth: '100%',
-          color: isDark ? '#000000' : '#FFFFFF',
+          color: '#000000',
           userSelect: 'none',
         }}
       >

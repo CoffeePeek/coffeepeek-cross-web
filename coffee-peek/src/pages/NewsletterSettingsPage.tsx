@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
-import { dark, light } from '../design-system/tokens';
+import { dark as colors } from '../design-system/tokens';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 import Header from '../components/Header';
@@ -9,8 +8,6 @@ import NewsletterPreferences from '../components/NewsletterPreferences';
 
 export default function NewsletterSettingsPage() {
   usePageTitle('Новости CoffeePeek по почте', { noindex: true });
-  const { theme } = useTheme();
-  const colors = theme === 'dark' ? dark : light;
   const { user, isLoading } = useUser();
 
   return (

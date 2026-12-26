@@ -10,21 +10,19 @@ import PublicProfileActivity from '../components/profile/PublicProfileActivity';
 import PublicProfileCheckIns from '../components/profile/PublicProfileCheckIns';
 import ProfileConnections from '../components/profile/ProfileConnections';
 import { ProfileAvatar, ProfileDialog, ProfileError, ProfileLoading } from '../components/profile/ProfileUI';
-import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
 import { useToast } from '../contexts/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { prepareShareUrl, shareCompleted } from '../lib/attribution';
 import { getCatalogScope } from '../lib/catalogSession';
-import { brand, dark, light } from '../design-system';
+import { brand, dark as colors } from '../design-system';
 import './UserProfilePage.css';
 
 export default function UserProfilePage() {
   const { userId: routeId = '' } = useParams<{ userId: string }>();
   const resolution = usePublicResolution();
   const { isLoading } = useUser();
-  const { theme } = useTheme();
   const navigate = useNavigate();
   const slug = resolution?.id ?? routeId;
   const query = useQuery({
@@ -45,7 +43,6 @@ export default function UserProfilePage() {
     : undefined;
   const excludeProfile = query.isError || Boolean(profile && (profile.isBlockedByViewer || !((profile.checkInCount ?? 0) > 1)));
   usePageTitle(profileTitle, { description: profileDescription, canonicalPath: profile?.canonicalPath, noindex: excludeProfile });
-  const colors = theme === 'dark' ? dark : light;
   return <main className="public-profile min-h-screen" style={{
     '--profile-bg': colors.background,
     '--profile-surface': colors.surface,

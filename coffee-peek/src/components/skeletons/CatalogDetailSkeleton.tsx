@@ -1,11 +1,8 @@
-import { useTheme } from '../../contexts/ThemeContext';
-import { getThemeClasses } from '../../utils/theme';
+import { themeClasses as tc } from '../../utils/theme';
 import Shimmer from './Shimmer';
 import ShopCardSkeleton from './ShopCardSkeleton';
 
 export function CoffeeDetailSkeleton() {
-  const { theme } = useTheme();
-  const tc = getThemeClasses(theme);
   return <main role="status" aria-label="Загрузка кофе" className="mx-auto max-w-[1200px] space-y-8 px-4 py-5 pb-28 sm:px-6">
     <div aria-hidden="true" className="flex h-11 items-center gap-2"><Shimmer width={44} height={16} /><Shimmer width={96} height={16} /><Shimmer width="25%" height={16} /></div>
     <section aria-hidden="true" className="grid items-start gap-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-9">
@@ -38,8 +35,6 @@ export function CoffeeDetailSkeleton() {
 }
 
 export function RoasterDetailSkeleton() {
-  const { theme } = useTheme();
-  const tc = getThemeClasses(theme);
   return <main role="status" aria-label="Загрузка обжарщика" className={`mx-auto max-w-[1200px] space-y-8 px-4 py-6 pb-28 sm:px-6 ${tc.bg.primary}`}>
     <header aria-hidden="true" className="space-y-3">
       <div className="flex h-11 items-center gap-2"><Shimmer width={96} height={16} /><Shimmer width={120} height={16} /></div>
