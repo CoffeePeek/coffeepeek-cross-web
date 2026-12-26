@@ -1,30 +1,24 @@
 import cityCatalog from '../seo/cityCatalog.json';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import { useQuery } from '@tanstack/react-query';
 import { getEditorialCollections } from '../api/editorialCollections';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { useTheme } from '../contexts/ThemeContext';
-import { brand, card, dark, getThemeColors, shadow } from '../design-system';
+import { brand, getThemeColors, shadow } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AppIcon } from '../components/icons';
 import { ArrowRight, Compass, MagnifyingGlass, MapTrifold, Sparkle } from '../components/Icon';
 import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
 import { EditorialCollectionCard } from '../components/discovery/EditorialCollectionCard';
 import '../components/discovery/Discovery.css';
-import { MobileAppDownload } from '../components/mobile-app';
 import AppDownloadOptions from '../components/mobile-app/AppDownloadOptions';
 import Header from '../components/Header';
 import Mascot from '../components/Mascot';
+import { APP_DOWNLOAD_URL } from '../utils/appDownload';
+import { landingQuestions } from '../content/landingQuestions';
 import './LandingPage.css';
-
-const appScreenshots = ['shops', 'map', 'feed'] as const;
-const questions = [
-  { title: 'Что такое CoffeePeek?', answer: 'CoffeePeek — приложение для тех, кто любит кофе. Находи кофейни на карте, сохраняй любимые места и делись впечатлениями от каждой чашки.' },
-  { title: 'Где искать кофейни и оставлять чекины?', answer: 'На сайте открыты поиск кофеен, обжарщиков, подборки и карта. Чтобы оставлять чекины, сохранять любимые места и вести кофейную полку, установи приложение CoffeePeek.' },
-  { title: 'Можно открыть ссылку без приложения?', answer: 'Да. Ссылки на кофейни, подборки, обжарщиков, чекины и публичные профили открываются в браузере без аккаунта.' },
-  { title: 'Нужна ли регистрация?', answer: 'Открытые страницы и каталоги по ссылке можно смотреть без аккаунта. Чтобы сохранять любимые места и делиться своими впечатлениями, войди в аккаунт в приложении.' },
-];
 
 const quickExplore = [
   {
@@ -62,12 +56,16 @@ const LandingPage: React.FC = () => {
   });
   const previewItems = picksPreview.data?.items.slice(0, 6) ?? [];
 
+  const screenshot = (screen: 'shops' | 'map' | 'feed', eager = false) => (
+    <img src={`/images/app-screenshots/${screen}-${theme}.webp`} alt="" width={480} height={1041}
+      loading={eager ? undefined : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
+  );
+
   return (
     <div className="landing-page min-h-screen" style={{
       background: c.background, color: c.textPrimary,
-      '--landing-border': c.border, '--landing-muted': c.textSecondary,
-      '--landing-accent': brand.primary, '--landing-radius': `${card.borderRadius}px`,
-      '--landing-shadow': shadow.card, '--landing-device': dark.background,
+      '--landing-background': c.background, '--landing-border': c.border, '--landing-muted': c.textSecondary, '--landing-surface': c.surface,
+      '--landing-accent': brand.primary, '--landing-ink': c.textOnPrimary,
       '--disc-surface': c.surface, '--disc-border': c.border, '--disc-text': c.textPrimary,
       '--disc-muted': c.textSecondary, '--disc-accent': brand.primary,
       '--disc-inset': theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(28,25,23,0.04)',
@@ -75,39 +73,27 @@ const LandingPage: React.FC = () => {
     } as React.CSSProperties}>
       <Header />
       <main id="main-content">
-        <section className="landing-container landing-hero" aria-labelledby="landing-title">
-          <div className="min-w-0">
-            <p className="landing-eyebrow">Твой кофейный гид</p>
-            <h1 id="landing-title" className="landing-title mt-6 font-extended font-black">
-              Хороший кофе.<br /><span className="landing-accent">В твоём городе.</span>
-            </h1>
-            <p className="landing-description mt-6 max-w-[520px]">
-              Находи новые кофейни, запоминай любимые чашки и делись маленькими открытиями. CoffeePeek собирает твою кофейную жизнь в одном приложении.
-            </p>
-            <div className="mt-8"><AppDownloadOptions layout="inline" /></div>
-            <p className="mt-5 text-sm leading-relaxed" style={{ color: c.textSecondary }}>Карта кофеен, чекины и любимые места — всегда под рукой.</p>
-          </div>
-          <div className="landing-preview" aria-hidden="true" inert>
-            {appScreenshots.map(screen => <div key={screen} className={`landing-preview-screen landing-preview-${screen}`}>
-              <img src={`/images/app-screenshots/${screen}-${theme}.webp`} alt="" width={480} height={1041}
-                loading={screen === 'map' ? undefined : 'lazy'} fetchPriority={screen === 'map' ? undefined : 'low'}
-                decoding="async" className="landing-app-screenshot" />
-            </div>)}
+        <section className="landing-hero" aria-labelledby="landing-title">
+          <div className="landing-container landing-hero-grid">
+            <div className="landing-hero-copy">
+              <h1 id="landing-title" className="landing-title">Хороший кофе.<br />В твоём городе.</h1>
+              <p className="landing-hero-text">
+                Находи новые кофейни, запоминай любимые чашки и делись открытиями с друзьями. Всё в одном приложении.
+              </p>
+              <AppDownloadOptions layout="inline" mutedColor={c.textOnPrimary} />
+            </div>
+            <div className="landing-stage" aria-hidden="true" inert>
+              <Mascot pose="bean" size={380} className="landing-stage-mascot" eager />
+              <div className="landing-phone">{screenshot('map', true)}</div>
+            </div>
           </div>
         </section>
 
-        <section id="explore" className="landing-section-border" style={{ borderColor: c.border }} aria-labelledby="explore-title">
-          <div className="landing-container py-12 lg:py-16">
+        <section id="explore" aria-labelledby="explore-title">
+          <div className="landing-container landing-explore">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="landing-eyebrow">Открывай на сайте</p>
-                <h2 id="explore-title" className="landing-heading mt-4 font-extended font-bold">
-                  Выбирай место <span className="landing-accent">прямо сейчас.</span>
-                </h2>
-              </div>
-              <Link to="/roasters" className="landing-link text-sm">
-                Все обжарщики <ArrowRight size={17} aria-hidden />
-              </Link>
+              <h2 id="explore-title" className="landing-heading">Выбирай место прямо сейчас</h2>
+              <Link to="/roasters" className="landing-link">Все обжарщики</Link>
             </div>
 
             <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -166,65 +152,56 @@ const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        <section id="features" className="landing-container landing-feature scroll-mt-24 border-t" style={{ borderColor: c.border }} aria-labelledby="places-title">
+        <section id="features" className="landing-container landing-feature scroll-mt-16" aria-labelledby="places-title">
           <div>
-            <p className="landing-eyebrow">Открывай в приложении</p>
-            <h2 id="places-title" className="landing-heading mt-5 font-extended font-bold">
-              Твоя следующая чашка — где-то <span className="landing-accent">рядом.</span>
-            </h2>
-            <p className="landing-description mt-5">Утренний кофе по пути, тихий столик для работы или новое место на выходные. CoffeePeek помогает найти кофейню под твои планы.</p>
-            <ul className="mt-6 space-y-3 text-sm sm:text-base">
+            <h2 id="places-title" className="landing-heading">Твоя следующая чашка — <span className="whitespace-nowrap">где-то</span> рядом</h2>
+            <p className="landing-description">Утренний кофе по пути, тихий столик для работы или новое место на выходные. CoffeePeek помогает найти кофейню под твои планы.</p>
+            <ul className="landing-list">
               {['Кофейни на карте твоего города', 'Адреса, часы работы и меню', 'Любимые места, к которым легко вернуться'].map(text => (
-                <li key={text} className="flex items-start gap-3"><AppIcon name="check" size={20} color={brand.primary} className="shrink-0" /><span>{text}</span></li>
+                <li key={text}><AppIcon name="check" size={20} color={brand.primary} className="shrink-0" /><span>{text}</span></li>
               ))}
             </ul>
           </div>
-          <div className="flex min-h-[320px] flex-col items-center justify-center overflow-hidden rounded-[28px] border p-8 text-center sm:min-h-[380px]" style={{ borderColor: c.border, background: c.surface }}>
-            <Mascot pose="search" size={236} className="max-w-full" />
-            <p className="mt-3 text-lg font-bold">Найди своё место.</p>
-            <p className="mt-2 max-w-xs text-sm leading-relaxed" style={{ color: c.textSecondary }}>От знакомого маршрута до кофейных открытий в новом городе.</p>
+          <div className="landing-screen landing-screen-shops" aria-hidden="true" inert>
+            <Mascot pose="search" size={250} className="landing-screen-mascot" />
+            <div className="landing-screen-crop">{screenshot('shops')}</div>
           </div>
         </section>
 
-        <section className="landing-section-border" style={{ borderColor: c.border }} aria-labelledby="memories-title">
-          <div className="landing-container landing-feature">
-            <div className="lg:order-2">
-              <p className="landing-eyebrow">Сохраняй впечатления</p>
-              <h2 id="memories-title" className="landing-heading mt-5 font-extended font-bold">
-                У каждой чашки <span className="landing-accent">своя история.</span>
-              </h2>
-              <p className="landing-description mt-5">Отмечай визиты в кофейни, фотографируй напитки и записывай, что понравилось. Твой следующий выбор начнётся с хорошего воспоминания.</p>
-              <p className="landing-description mt-4">Делись чекинами и любимыми местами с друзьями. Полученную ссылку можно открыть прямо в браузере.</p>
-            </div>
-            <div className="flex min-h-[320px] flex-col items-center justify-center overflow-hidden rounded-[28px] border p-8 text-center sm:min-h-[380px] lg:order-1" style={{ borderColor: c.border, background: c.surface }}>
-              <Mascot pose="cup" size={236} className="max-w-full" />
-              <p className="mt-3 text-lg font-bold">Маленький ритуал. Твоя история.</p>
-              <p className="mt-2 max-w-xs text-sm leading-relaxed" style={{ color: c.textSecondary }}>Одна чашка сегодня — ещё одно тёплое воспоминание завтра.</p>
-            </div>
+        <section className="landing-container landing-feature landing-feature-reverse" aria-labelledby="memories-title">
+          <div>
+            <h2 id="memories-title" className="landing-heading">У каждой чашки своя история</h2>
+            <p className="landing-description">Отмечай визиты в кофейни, фотографируй напитки и записывай, что понравилось. Следующий выбор начнётся с хорошего воспоминания.</p>
+            <p className="landing-description">Делись чекинами и любимыми местами с друзьями. Полученную ссылку можно открыть прямо в браузере.</p>
+          </div>
+          <div className="landing-screen landing-screen-feed" aria-hidden="true" inert>
+            <div className="landing-screen-crop">{screenshot('feed')}</div>
+            <Mascot pose="cup" size={250} className="landing-screen-mascot" />
           </div>
         </section>
 
-        <section className="landing-section-border" style={{ borderColor: c.border }} aria-labelledby="questions-title">
-          <div className="landing-container py-12 lg:py-20">
-            <p className="landing-eyebrow">Вопросы и ответы</p>
-            <h2 id="questions-title" className="landing-heading mt-5 font-extended font-bold">Всё, что нужно знать.</h2>
-            <div className="mt-8 space-y-3">
-              {questions.map(question => <details key={question.title} className="landing-question rounded-xl border" style={{ borderColor: c.border }}>
-                <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-5 py-4 font-semibold">
-                  {question.title}<AppIcon name="add" size={20} className="landing-question-icon shrink-0" />
-                </summary>
-                <p className="max-w-3xl px-5 pb-5 text-sm leading-relaxed sm:text-base" style={{ color: c.textSecondary }}>{question.answer}</p>
-              </details>)}
-            </div>
+        <section className="landing-container landing-faq" aria-labelledby="questions-title">
+          <h2 id="questions-title" className="landing-heading">Вопросы и ответы</h2>
+          <div>
+            {landingQuestions.map(question => <details key={question.title} className="landing-question">
+              <summary>{question.title}<AppIcon name="add" size={20} className="landing-question-icon shrink-0" /></summary>
+              <p>{question.answer}</p>
+            </details>)}
           </div>
         </section>
 
-        <section id="application" className="landing-container scroll-mt-24 pb-12 lg:pb-20" aria-labelledby="application-title">
-          <div className="landing-cta rounded-[28px] border px-6 py-12 sm:px-8 lg:py-20" style={{ background: dark.background, color: dark.textPrimary, borderColor: dark.border }}>
-            <h2 id="application-title" className="landing-download-title font-extended font-extrabold">Любимые кофейни.<br /><span className="landing-accent">Всегда под рукой.</span></h2>
-            <p className="mt-5 max-w-3xl text-base leading-relaxed" style={{ color: dark.textSecondary }}>Возьми CoffeePeek с собой — следующая кофейная история уже ждёт.</p>
-            <MobileAppDownload variant="inline" className="mt-8" />
-            <Link to="/download" className="landing-link mt-6">Все способы установки <AppIcon name="arrow_forward" size={18} /></Link>
+        <section id="application" className="landing-container landing-install scroll-mt-16" aria-labelledby="application-title">
+          <Mascot pose="dance" size={260} className="landing-install-mascot" />
+          <div className="landing-install-panel">
+            <div>
+              <h2 id="application-title" className="landing-install-title">Любимые кофейни.<br />Всегда под рукой.</h2>
+              <AppDownloadOptions layout="inline" className="mt-8" />
+              <Link to="/download" className="landing-link">Все способы установки</Link>
+            </div>
+            <div className="landing-qr">
+              <div><QRCodeSVG value={APP_DOWNLOAD_URL} size={168} title="QR-код для установки CoffeePeek" /></div>
+              <p>Наведи камеру телефона, чтобы установить приложение</p>
+            </div>
           </div>
         </section>
       </main>

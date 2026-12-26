@@ -1,15 +1,15 @@
 import React from 'react';
 
 export const MASCOT_SRC = {
-  happy: '/maskot-emotion/maskot-happy.png',
-  astonishment: '/maskot-emotion/maskot-astonishment.png',
-  dance: '/maskot-emotion/maskot-dance.png',
-  book: '/maskot-props/maskot-with-book.png',
-  laptop: '/maskot-props/maskot-with-laptop.png',
-  search: '/maskot-props/maskot-with-magnifying-glass.png',
-  bean: '/maskot-props/maskot-with-bean.png',
-  cup: '/maskot-props/maskot-wthi-cup.png',
-  dessert: '/maskot-props/maskot-with-dessert.png',
+  happy: '/maskot-emotion/maskot-happy.webp',
+  astonishment: '/maskot-emotion/maskot-astonishment.webp',
+  dance: '/maskot-emotion/maskot-dance.webp',
+  book: '/maskot-props/maskot-with-book.webp',
+  laptop: '/maskot-props/maskot-with-laptop.webp',
+  search: '/maskot-props/maskot-with-magnifying-glass.webp',
+  bean: '/maskot-props/maskot-with-bean.webp',
+  cup: '/maskot-props/maskot-wthi-cup.webp',
+  dessert: '/maskot-props/maskot-with-dessert.webp',
 } as const;
 
 export type MascotPose = keyof typeof MASCOT_SRC;
@@ -38,6 +38,7 @@ const Mascot: React.FC<MascotProps> = ({
     height={size}
     draggable={false}
     loading={eager ? 'eager' : 'lazy'}
+    fetchPriority={eager ? 'high' : undefined}
     decoding="async"
     className={className}
     style={{

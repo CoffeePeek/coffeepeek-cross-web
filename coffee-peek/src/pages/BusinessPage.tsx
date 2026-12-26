@@ -37,7 +37,7 @@ export default function BusinessPage() {
       <section className="business-container business-hero" aria-labelledby="business-title">
         <div>
           <p className="business-eyebrow">CoffeePeek для бизнеса</p>
-          <h1 id="business-title" className="font-extended">{business.heading[0]}<br /><span>{business.heading[1]}</span></h1>
+          <h1 id="business-title" className="font-extended">{business.heading[0]}<br />{business.heading[1]}</h1>
           <p className="business-description">{business.intro}</p>
           <div className="business-hero-actions">
             <a href="#access" className="business-button">Получить доступ</a>

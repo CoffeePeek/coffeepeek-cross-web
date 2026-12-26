@@ -122,8 +122,8 @@ test.each(['dark', 'light'] as const)('static app screenshots and illustrations 
   const html = render();
   for (const screen of ['shops', 'map', 'feed']) expect(html).toContain(`/images/app-screenshots/${screen}-${theme}.webp`);
   expect(html).toContain('aria-hidden="true" inert=""');
-  expect(html).toContain('/maskot-props/maskot-with-magnifying-glass.png');
-  expect(html).toContain('/maskot-props/maskot-wthi-cup.png');
+  expect(html).toContain('/maskot-props/maskot-with-magnifying-glass.webp');
+  expect(html).toContain('/maskot-props/maskot-wthi-cup.webp');
   expect(html).not.toContain('Скриншот приложения');
 });
 

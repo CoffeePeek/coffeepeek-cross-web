@@ -185,23 +185,54 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
     .replace('</head>', () => `    ${tags}\n</head>`);
 }
 
+// Mirrors the React pages' first screen (same tokens and sizes), because visitors see it until React takes over.
+const SERVER_STYLES = `<style>
+#server-rendered-content{--bg:#1A1412;--text:#fff;--muted:#A39E93;--border:#3D2F28;--surface:#2D241F;min-height:100vh;background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;overflow-wrap:anywhere}
+[data-theme="light"] #server-rendered-content{--bg:#FAFAF9;--text:#1C1917;--muted:#57534E;--border:#E7E5E4;--surface:#fff}
+.sr-header{border-bottom:1px solid var(--border)}
+.sr-header>div{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:64px;max-width:1280px;margin:0 auto;padding:0 16px}
+.sr-logo{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);text-decoration:none}
+.sr-nav{display:none;gap:16px;font-size:14px}
+.sr-nav a{display:flex;align-items:center;min-height:44px;color:var(--text);text-decoration:none}
+@media(min-width:640px){.sr-nav{display:flex}}
+.sr-app{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#EAB308;color:#1A1412;font-weight:600;text-decoration:none}
+.sr-main{max-width:1120px;margin:0 auto;padding:32px 16px 72px;line-height:1.55}
+.sr-main h1{margin:0 0 12px;font-size:clamp(28px,5vw,44px);line-height:1.15;font-weight:800}
+.sr-main h2{margin:28px 0 12px;font-size:20px;font-weight:700}
+.sr-main ul{margin:0;padding:0;list-style:none}
+.sr-main li{padding:4px 0}
+.sr-main a:not(.sr-address){color:#EAB308}
+[data-theme="light"] .sr-main a:not(.sr-address){color:#A16207}
+.sr-intro{margin:0 0 24px;color:var(--muted);font-size:16px;white-space:pre-line}
+.sr-shop{padding-top:0}
+.sr-hero{position:relative;height:340px;margin:0 -16px 20px;overflow:hidden;border-radius:0 0 24px 24px;background:#2D241F;color:#fff}
+.sr-hero img{width:100%;height:100%;object-fit:cover}
+.sr-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 30%,rgba(0,0,0,.12) 48%,rgba(0,0,0,.8))}
+.sr-hero>div{position:absolute;z-index:1;left:20px;right:20px;bottom:20px}
+.sr-hero h1{margin:0;font-size:28px;letter-spacing:-.025em}
+.sr-address{display:flex;align-items:center;min-height:44px;font-size:14px;color:#fff;text-decoration:none}
+.sr-photo{display:block;max-width:100%;max-height:640px;border-radius:16px;margin:0 0 24px}
+.sr-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover}
+@media(min-width:768px){.sr-hero{height:420px;margin:0 0 24px;border-radius:28px}.sr-hero h1{font-size:36px}}
+</style>`;
+
 function serverContent(content, showHeader) {
-  return `<div id="server-rendered-content" style="min-height:100vh;background:#1A1412;color:#fff;font-family:'Manrope',sans-serif">
-    ${showHeader ? '<header style="border-bottom:1px solid #3D2F28;padding:16px clamp(20px,5vw,64px);display:flex;align-items:center;justify-content:space-between;gap:16px"><a href="/" style="color:#fff;text-decoration:none;font-size:20px;font-weight:700">Coffee<span style="color:#EAB308">Peek</span></a><nav aria-label="Разделы" style="display:flex;gap:16px;font-size:14px"><a href="/search" style="color:#fff;text-decoration:none">Поиск</a><a href="/picks" style="color:#fff;text-decoration:none">Подборки</a><a href="/map" style="color:#fff;text-decoration:none">Карта</a></nav></header>' : ''}
+  return `<div id="server-rendered-content">${SERVER_STYLES}
+    ${showHeader ? '<header class="sr-header"><div><a href="/" class="sr-logo" aria-label="CoffeePeek"><img src="/logo/logo-160.webp" alt="" width="40" height="40" style="object-fit:contain"><span>Coffee<span style="color:#EAB308">Peek</span></span></a><nav class="sr-nav" aria-label="Разделы"><a href="/search">Поиск</a><a href="/picks">Подборки</a><a href="/map">Карта</a></nav><a href="/download" class="sr-app">Приложение</a></div></header>' : ''}
     ${content}
-  </div><div id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка" style="width:48px;height:48px;border-width:3px;border-top-color:#EAB308;border-right-color:#EAB308"></span></div>`;
+  </div>`;
 }
 
 function injectContent(html, content, { showHeader = true } = {}) {
   // Функции-замены: `$&` / `$'` / "$`" в названиях кофеен иначе раскрываются в куски шаблона.
-  // The shell shows a loader until React replaces these children; without JavaScript the content stays readable.
-  return html.replace('<div id="root"></div>', () => `<div id="root">${serverContent(content, showHeader)}</div>`);
+  // CSS shows this content instead of #root until React commits the page (ServerContentSwap).
+  return html.replace('<div id="root"></div>', () => `${serverContent(content, showHeader)}<div id="root"></div>`);
 }
 
-function pageLayout(title, intro, body) {
-  return `<main style="max-width:1120px;margin:0 auto;padding:48px 20px 72px">
-    <h1 style="font-family:'Manrope',sans-serif;font-size:clamp(32px,5vw,52px);margin:0 0 12px">${escapeHtml(title)}</h1>
-    ${intro ? `<p style="color:#A39E93;font-size:18px;line-height:1.6;margin:0 0 32px">${escapeHtml(intro)}</p>` : ''}
+function pageLayout(title, intro, body, { hero } = {}) {
+  return `<main class="sr-main${hero ? ' sr-shop' : ''}">
+    ${hero || `<h1>${escapeHtml(title)}</h1>`}
+    ${intro ? `<p class="sr-intro">${escapeHtml(intro)}</p>` : ''}
     ${body}
   </main>`;
 }
@@ -227,7 +258,7 @@ function renderGonePage() {
 </head>
 <body style="margin:0;min-height:100vh;background:#1A1412;color:#fff;font-family:'Manrope',system-ui,sans-serif">
   <header style="border-bottom:1px solid #3D2F28;padding:16px clamp(20px,5vw,64px)"><a href="/" style="color:#fff;text-decoration:none;font-size:20px;font-weight:700">Coffee<span style="color:#EAB308">Peek</span></a></header>
-  ${body}
+  <div id="server-rendered-content">${SERVER_STYLES}${body}</div>
 </body>
 </html>`;
 }
@@ -323,7 +354,12 @@ function renderShopDetails(shop) {
   const menu = menuItems.length
     ? `<section><h2>Меню</h2><ul>${menuItems.map((item) => `<li>${escapeHtml(item.nameRu || item.nameEn || item.slug)}${item.price != null ? ` — ${escapeHtml(item.price)} ${escapeHtml(item.currency || shop.menu.currency || 'BYN')}` : ''}</li>`).join('')}</ul></section>`
     : '';
-  const photos = (shop.photos || []).map(photo => photo.urls?.detail || photo.fullUrl).filter(Boolean).slice(0, 4);
+  // Same order as PhotoGallery, so the hero photo does not change when React takes over.
+  const photos = [...(shop.photos || [])]
+    .sort((a, b) => (a.sortIndex ?? Number.MAX_SAFE_INTEGER) - (b.sortIndex ?? Number.MAX_SAFE_INTEGER))
+    .map(photo => safeWebsite(photo.urls?.detail || photo.fullUrl)).filter(Boolean).slice(0, 4);
+  const hero = `<section class="sr-hero">${photos.length ? `<img src="${escapeHtml(photos[0])}" alt="${escapeHtml(shop.name)}" fetchpriority="high">` : ''}
+      <div><h1>${escapeHtml(shop.name)}</h1><span class="sr-address">${escapeHtml(address)}</span></div></section>`;
   const features = [
     ['Особенности кофейни', shop.tags], ['Способы заваривания', shop.brewMethods], ['Оборудование', shop.equipments],
   ].map(([heading, items]) => Array.isArray(items) && items.some(item => item.name)
@@ -336,7 +372,7 @@ function renderShopDetails(shop) {
       ${shop.checkInCount ? `<p><strong>Рейтинг:</strong> ${escapeHtml(shop.rating)} из 5 · ${escapeHtml(shop.checkInCount)} чекинов</p>` : '<p>Пока без чекинов. Первый можно оставить в приложении CoffeePeek.</p>'}
       ${coordinates ? `<p>${coordinates}</p>` : ''}
       ${renderShopOpeningHours(shop, escapeHtml)}
-      ${photos.length ? `<section aria-label="Фотографии кофейни">${photos.map(photo => renderPhoto(photo, shop.name)).join('')}</section>` : ''}
+      ${photos.length > 1 ? `<section aria-label="Фотографии кофейни">${photos.slice(1).map(photo => renderPhoto(photo, shop.name)).join('')}</section>` : ''}
       ${features}
       ${menu}
       ${renderEntityNames(shop.roasters, 'Обжарщики', 'roasters')}
@@ -344,6 +380,7 @@ function renderShopDetails(shop) {
       ${renderPublicCheckIns(shop.checkIns)}
       <nav aria-label="Навигация"><a href="/search" style="color:#EAB308">Все кофейни</a> · <a href="/picks" style="color:#EAB308">Подборки</a> · <a href="/map" style="color:#EAB308">Карта</a></nav>
     </article>`,
+    { hero },
   );
 }
 
@@ -512,7 +549,7 @@ function renderCheckIn(checkIn, title, description, image) {
   ].filter(Boolean);
   return pageLayout(title, checkIn.text?.trim() || description, `<article aria-label="Публичный чекин">
       ${renderCheckInFacts(checkIn)}
-      ${image !== DEFAULT_IMAGE ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" style="display:block;max-width:100%;max-height:640px;border-radius:16px;margin:0 0 24px">` : ''}
+      ${image !== DEFAULT_IMAGE ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" class="sr-photo" fetchpriority="high">` : ''}
       ${links.length ? `<p>${links.join(' · ')}</p>` : ''}
       <p><a href="/" aria-label="На главную" style="color:#EAB308;font-size:24px">←</a></p>
     </article>`);
@@ -972,7 +1009,7 @@ export async function renderPublicPage(request) {
     { kind: 'users', segment: address.slug, address, data },
   );
   return {
-    html: injectContent(html, pageLayout(title, about || description, `${image !== DEFAULT_IMAGE ? renderPhoto(image, title) : ''}<p>Чекинов: ${escapeHtml(data.checkInCount)}</p>${checkIns}`)),
+    html: injectContent(html, pageLayout(title, about || description, `${image !== DEFAULT_IMAGE ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" class="sr-avatar">` : ''}<p>Чекинов: ${escapeHtml(data.checkInCount)}</p>${checkIns}`)),
     status: 200,
     noindex: thinProfile,
   };

@@ -1,47 +1,75 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { renderBusinessPage, renderHomePage, renderStaticSeoPage } from '../api/public-page.mjs';
+import { renderPage } from '../dist-ssr/prerender.js';
 
 const output = new URL('../dist/', import.meta.url);
 const shell = await readFile(new URL('index.html', output), 'utf8');
+const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', output), 'utf8'));
+
+function collect(key, files = { js: new Set(), css: new Set() }) {
+  const chunk = manifest[key];
+  if (!chunk) throw new Error(`${key} is missing from the Vite manifest`);
+  if (files.js.has(chunk.file)) return files;
+  files.js.add(chunk.file);
+  chunk.imports?.forEach(item => collect(item, files));
+  chunk.css?.forEach(file => files.css.add(file));
+  return files;
+}
+
+/** Ship the rendered page with its CSS inline, so first paint waits for nothing but the HTML. */
+async function withPage(html, path, component, heroImage) {
+  const { js, css } = collect(`src/pages/${component}.tsx`, collect('index.html'));
+  const styles = await Promise.all([...css].map(file => readFile(new URL(file, output), 'utf8')));
+  const preloads = [...js].filter(file => !html.includes(`/${file}"`))
+    .map(file => `<link rel="modulepreload" crossorigin href="/${file}">`);
+  const head = `<style>${styles.join('\n')}
+#root[data-prerendered] ~ #app-startup { display: none; }
+.app-js[data-theme="light"] #root[data-prerendered] { display: none; }
+.app-js[data-theme="light"] #root[data-prerendered] ~ #app-startup { display: flex; }
+</style>
+${preloads.join('\n')}
+</head>`;
+  const page = await renderPage(path);
+  const result = html
+    // Ahead of the module scripts, so they do not delay the largest paint.
+    .replace('<script type="module"', () => `${heroImage ? `<link rel="preload" href="${heroImage}" as="image" fetchpriority="high">\n  ` : ''}<link rel="preload" href="/fonts/manrope-v23-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module"`)
+    .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
+    .replace('</head>', () => head)
+    .replace(/<body>[\s\S]*<\/body>/, () =>
+      `<body><div id="root" data-prerendered>${page}</div><div id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка" style="width:48px;height:48px;border-width:3px;border-top-color:#EAB308;border-right-color:#EAB308"></span></div></body>`);
+  if (!result.includes('<div id="root" data-prerendered>')) throw new Error(`Could not inject the prerendered ${path}`);
+  return result;
+}
+
+const save = async (file, html, path, component, heroImage) =>
+  writeFile(new URL(file, output), await withPage(html, path, component, heroImage));
 
 // Vercel serves the static index before rewrites for /. Ship its SEO at build time.
 // Other routes and the public-page function use the shell without home content.
-await writeFile(new URL('spa-shell.html', output), shell);
-await writeFile(new URL('index.html', output), renderHomePage(shell));
-await writeFile(new URL('business.html', output), renderBusinessPage(shell));
-await writeFile(new URL('privacy.html', output), renderStaticSeoPage(shell, {
+// Its entry CSS is inline too: the function's HTML then paints without another round trip.
+const entryStyles = await Promise.all([...collect('index.html').css].map(file => readFile(new URL(file, output), 'utf8')));
+await writeFile(new URL('spa-shell.html', output), shell
+  .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
+  .replace('</head>', () => `<style>${entryStyles.join('\n')}</style>\n</head>`));
+await save('index.html', renderHomePage(shell), '/', 'LandingPage', '/maskot-props/maskot-with-bean.webp');
+await save('new.html', shell, '/new', 'CoffeeCallPage');
+await save('business.html', renderBusinessPage(shell), '/business', 'BusinessPage', '/images/drinks/cappuccino.jpg');
+await save('privacy.html', renderStaticSeoPage(shell, {
   title: 'CoffeePeek | Политика конфиденциальности',
   description: 'Политика конфиденциальности сервиса CoffeePeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',
   path: '/privacy',
-  heading: 'Политика конфиденциальности CoffeePeek',
-  intro: 'Порядок обработки и защиты персональных данных пользователей сайта coffeepeek.by и мобильных приложений CoffeePeek в соответствии с законодательством Республики Беларусь.',
-  body: `<section><h2>Основные разделы</h2><ul>
-    <li>Учётные данные, профиль, публичные чекины и заявки на добавление кофеен.</li>
-    <li>Опциональная продуктовая аналитика PostHog EU (работает только после явного согласия).</li>
-    <li><a href="/profile/newsletter" rel="nofollow" style="color:#EAB308">Настройки новостей CoffeePeek по почте</a>.</li>
-    <li>Права субъекта персональных данных и порядок удаления аккаунта и аналитических данных.</li>
-  </ul></section>
-  <nav aria-label="Навигация"><a href="/" style="color:#EAB308">Главная</a> · <a href="/terms" style="color:#EAB308">Условия использования</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`,
-}));
-await writeFile(new URL('terms.html', output), renderStaticSeoPage(shell, {
+}), '/privacy', 'PrivacyPolicyPage');
+await save('terms.html', renderStaticSeoPage(shell, {
   title: 'CoffeePeek | Условия использования',
   description: 'Условия использования сервиса CoffeePeek: правила платформы, пользовательский контент и контакты.',
   path: '/terms',
-  heading: 'Условия использования CoffeePeek',
-  intro: 'Правила доступа к сервису и мобильному приложению CoffeePeek — информационному гиду по кофейням Минска и Беларуси.',
-  body: `<section><h2>Ключевые положения</h2><ul>
-    <li>Информационный характер карточек кофеен, расписаний, меню и оценок посетителей.</li>
-    <li>Правила публикации пользовательских чекинов, фотографий и модерации заведений.</li>
-    <li>Применимое законодательство Республики Беларусь и контакты для обращений.</li>
-  </ul></section>
-  <nav aria-label="Навигация"><a href="/" style="color:#EAB308">Главная</a> · <a href="/privacy" style="color:#EAB308">Политика конфиденциальности</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`,
-}));
-await writeFile(new URL('download.html', output), renderStaticSeoPage(shell, {
+}), '/terms', 'TermsOfServicePage');
+await save('download.html', renderStaticSeoPage(shell, {
   title: 'CoffeePeek | Скачать приложение для iOS и Android',
   description: 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
   path: '/download',
-  heading: 'Скачать приложение CoffeePeek',
-  intro: 'Карта кофеен Минска и Беларуси, адреса, фотографии, часы работы и чекины — в мобильном приложении CoffeePeek для iOS и Android.',
-  body: `<section><h2>Способы установки</h2><p>Выберите удобный вариант установки CoffeePeek: Google Play, App Store или прямая загрузка APK для Android.</p></section>
-  <nav aria-label="Навигация"><a href="/" style="color:#EAB308">На главную CoffeePeek</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`,
-}));
+}), '/download', 'AppDownloadPage');
+await rm(new URL('.vite', output), { recursive: true });
+// App modules keep timers alive, which would otherwise hang the build.
+process.exit(0);

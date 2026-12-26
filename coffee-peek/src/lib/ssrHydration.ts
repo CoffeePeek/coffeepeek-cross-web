@@ -23,15 +23,24 @@ interface SsrPagePayload<T = unknown> {
 
 type SsrPayload = SsrAddressPayload | SsrCheckInPayload | SsrPagePayload;
 
-function readPayload(): { element: HTMLElement; payload: SsrPayload } | null {
+export const SERVER_CONTENT_ID = 'server-rendered-content';
+const SSR_DATA_ID = 'coffeepeek-ssr-data';
+
+/** Called once the first page is committed, so later visits to the same page fetch fresh data. */
+export function clearSsrData(): void {
+  document.getElementById(SSR_DATA_ID)?.remove();
+}
+
+// Reading keeps the payload: React may drop and repeat the first render while the lazy page loads.
+function readPayload(): { payload: SsrPayload } | null {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
-  const element = document.getElementById('coffeepeek-ssr-data');
+  const element = document.getElementById(SSR_DATA_ID);
   const raw = element?.textContent;
-  if (!element || !raw) return null;
+  if (!raw) return null;
   try {
     const payload = JSON.parse(raw) as SsrPayload;
     if (!payload || typeof payload !== 'object') return null;
-    return { element, payload };
+    return { payload };
   } catch {
     return null;
   }
@@ -42,10 +51,9 @@ export function consumeSsrAddressData<T>(kind: string, segment: string): { addre
   if (!entry || (entry.payload.kind !== 'shops' && entry.payload.kind !== 'users' && entry.payload.kind !== 'roasters') || entry.payload.kind !== kind) {
     return undefined;
   }
-  const { payload, element } = entry;
+  const { payload } = entry;
   const matches = payload.segment === segment || payload.address?.slug === segment;
   if (!matches || !payload.address?.slug || !payload.data) return undefined;
-  element.remove();
   return { address: payload.address, data: payload.data as T };
 }
 
@@ -53,9 +61,8 @@ export function consumeSsrCheckInData(id?: string): CheckInDto | undefined {
   if (!id) return undefined;
   const entry = readPayload();
   if (!entry || entry.payload.kind !== 'check-in') return undefined;
-  const { payload, element } = entry;
+  const { payload } = entry;
   if (payload.id !== id || !payload.data) return undefined;
-  element.remove();
   return normalizeCheckInDto(payload.data as CheckInDto);
 }
 
@@ -65,6 +72,5 @@ export function consumeSsrPageData<T>(kind: SsrPagePayload['kind'], key?: string
   const pagePayload = entry.payload as SsrPagePayload<T>;
   if (key !== undefined && pagePayload.key !== key) return undefined;
   if (pagePayload.data === undefined) return undefined;
-  entry.element.remove();
   return pagePayload.data;
 }

@@ -1,0 +1,5 @@
+.endless-row > ul { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; }
+.endless-row > ul::-webkit-scrollbar { display: none; }
+.endless-row > ul > li { flex: none; margin-right: var(--row-gap, 20px); }
+.endless-row > button { display: grid; place-items: center; width: 44px; height: 44px; margin: 12px auto 0; border-radius: 50%; opacity: .7; }
+.endless-row > button:hover { opacity: 1; }

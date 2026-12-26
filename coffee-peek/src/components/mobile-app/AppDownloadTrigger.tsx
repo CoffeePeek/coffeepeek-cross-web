@@ -9,7 +9,7 @@ export default function AppDownloadTrigger({ resetKey }: { resetKey?: string }) 
   useEffect(() => { setOpen(false); }, [resetKey]);
 
   return <>
-    <Button className="min-h-11 shrink-0 rounded-full px-5 shadow-none" aria-haspopup="dialog"
+    <Button className="min-h-11 shrink-0 !rounded-full px-5 shadow-none" aria-haspopup="dialog"
       aria-controls="app-download-dialog" aria-expanded={open} onClick={() => setOpen(true)}>
       Приложение
     </Button>

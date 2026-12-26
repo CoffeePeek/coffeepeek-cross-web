@@ -1,5 +1,4 @@
 jest.mock('../src/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark' }) }));
-jest.mock('../src/hooks/queries/useMobileAppDownloads', () => ({ useMobileAppDownloads: jest.fn() }));
 jest.mock('../src/components/Footer.css', () => ({}));
 jest.mock('react-router-dom', () => {
   const router = jest.requireActual('react-router-dom');
@@ -11,29 +10,20 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Link, MemoryRouter } from 'react-router-dom';
 import Footer from '../src/components/Footer';
-import { useMobileAppDownloads } from '../src/hooks/queries/useMobileAppDownloads';
 
-const downloads = useMobileAppDownloads as jest.Mock;
 const render = () => renderToStaticMarkup(React.createElement(MemoryRouter, {}, React.createElement(Footer)));
 
-beforeEach(() => {
-  jest.clearAllMocks();
-  downloads.mockReturnValue({
-    data: {
-      android: { googlePlay: { available: true, url: 'https://play.google.com/store/apps/details?id=by.coffeepeek' } },
-      ios: { appStore: { available: false } },
-    },
-  });
-});
+beforeEach(() => jest.clearAllMocks());
 
-test('same footer renders all four sections in the app and on standalone support', () => {
+test('same footer renders the contact card, the name and the legal documents in the app and on standalone support', () => {
   const html = render();
-  for (const title of ['CoffeePeek', 'Приложение', 'Контакты', 'Документы']) expect(html).toContain(`aria-label="${title}"`);
-  expect(html).toContain('href="/privacy#analytics-settings"');
+  expect([...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1])).toEqual([
+    '/support', '/business', '/download', 'https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by', '/', '/terms', '/privacy',
+  ]);
+  for (const name of ['Instagram', 'Threads']) expect(html).toContain(`aria-label="${name}"`);
   expect(html).not.toContain('mailto:');
-  expect(html).not.toContain('Написать нам');
-  expect(html.indexOf('Твой кофейный гид.')).toBeLessThan(html.indexOf('© 2026'));
-  expect(html.indexOf('© 2026')).toBeLessThan(html.indexOf('aria-label="CoffeePeek"'));
+  expect(html).not.toContain('<picture');
+  expect(html.replace(/<[^>]+>/g, '')).toContain('coffeepeek.');
   (Link as unknown as jest.Mock).mockClear();
   const supportHtml = renderToStaticMarkup(React.createElement(Footer));
   expect(supportHtml.replace(/<[^>]+>/g, '')).toBe(html.replace(/<[^>]+>/g, ''));
@@ -41,29 +31,18 @@ test('same footer renders all four sections in the app and on standalone support
   expect(Link).not.toHaveBeenCalled();
 });
 
-test('app links keep client navigation for discovery and info pages except server downloads and support', () => {
+test('app links keep client navigation except support; social links open a new tab', () => {
   render();
   const links = (Link as unknown as jest.Mock).mock.calls.map(([props]) => props);
-  for (const to of ['/', '/search', '/picks', '/map', '/roasters', '/business', '/terms', '/privacy', '/privacy#analytics-settings', '/download']) {
-    expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false }));
+  for (const to of ['/', '/business', '/download', '/terms', '/privacy']) expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false, target: undefined }));
+  expect(links).toContainEqual(expect.objectContaining({ to: '/support', reloadDocument: true }));
+  for (const to of ['https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by']) {
+    expect(links).toContainEqual(expect.objectContaining({ to, target: '_blank', rel: 'noopener noreferrer' }));
   }
-  for (const to of ['/feed', '/coffee-shops/new', '/coffees', '/profile', '/settings', '/login', '/register']) {
-    expect(links).not.toContainEqual(expect.objectContaining({ to }));
-  }
-  for (const to of ['/download/android', '/support']) {
-    expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: true }));
-  }
-  expect(links).toContainEqual(expect.objectContaining({ to: 'https://www.instagram.com/coffeepeek.by/', target: '_blank', rel: 'noopener noreferrer' }));
 });
 
-test('unavailable stores lead to installation options and preserve loading and error labels', () => {
-  expect(render()).toContain('App Store<span class="site-footer-store-status">Скоро</span>');
-  expect(render()).not.toContain('href="/download/ios"');
-  expect(render()).toContain('href="/download"');
-  expect(render()).not.toContain('href="/settings');
-  expect(render()).not.toContain('href="/profile');
-  downloads.mockReturnValue({ isPending: true });
-  expect(render().match(/Загрузка…/g)).toHaveLength(2);
-  downloads.mockReturnValue({ isError: true });
-  expect(render().match(/Недоступно/g)).toHaveLength(2);
+test('on /new the card stands on the photo of the city', () => {
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, {}, React.createElement(Footer, { city: true })));
+  expect(html).toContain('site-footer is-city');
+  expect(html).toMatch(/<img[^>]*src="\/images\/call\/minsk-dark\.webp"[^>]*alt=""[^>]*loading="lazy"/);
 });

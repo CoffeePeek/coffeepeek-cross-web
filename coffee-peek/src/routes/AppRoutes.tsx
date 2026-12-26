@@ -2,6 +2,7 @@ import PublicAddressPage from '../components/PublicAddressPage';
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import ServerContentSwap from '../components/ServerContentSwap';
 import WobbleRing from '../components/WobbleRing';
 import { AuthenticatedLayout } from '../components/layouts/AuthenticatedLayout';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -12,6 +13,7 @@ import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 
 const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
+const CoffeeCallPage = lazyWithRetry(() => import('../pages/CoffeeCallPage'));
 const BusinessPage = lazyWithRetry(() => import('../pages/BusinessPage'));
 const TrackedLinkPage = lazyWithRetry(() => import('../pages/TrackedLinkPage'));
 const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
@@ -52,8 +54,10 @@ const LoadingFallback = () => {
 export const AppRoutes: React.FC = () => {
   const { pathname } = useLocation();
   return (
-    <ErrorBoundary resetKey={pathname}><Suspense fallback={<LoadingFallback />}><Routes>
+    <ErrorBoundary resetKey={pathname}><Suspense fallback={<LoadingFallback />}><ServerContentSwap /><Routes>
       <Route path="/" element={<LandingPage />} />
+      {/* Home page candidate: unlinked and noindex until it replaces LandingPage. */}
+      <Route path="/new" element={<CoffeeCallPage />} />
       <Route path="/business" element={<BusinessPage />} />
       <Route path="/l/:code" element={<TrackedLinkPage />} />
       <Route path="/picks" element={<AuthenticatedLayout><PicksPage /></AuthenticatedLayout>} />
