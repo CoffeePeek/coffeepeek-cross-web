@@ -21,14 +21,14 @@ const socials = [
 
 function FooterLink({ href, children, className, label }: { href: string; children: ReactNode; className?: string; label?: string }) {
   const inRouter = useInRouterContext();
-  const external = href.startsWith('https://') || href === LEGAL_ROUTES.index;
+  const external = href.startsWith('https://');
   const props = { className, 'aria-label': label, target: external ? '_blank' : undefined, rel: external ? 'noopener noreferrer' : undefined };
   return inRouter
     ? <Link to={href} reloadDocument={href === '/support'} {...props}>{children}</Link>
     : <a href={href} {...props}>{children}</a>;
 }
 
-/** Contacts in one card, then a bar with the name and Legal. `city` drops the frame and ends /new with the photo that opens it. */
+/** Contacts in one card, then a bar with the name and the legal documents. `city` drops the frame and ends /new with the photo that opens it. */
 export default function Footer({ city = false }: { city?: boolean }) {
   const { theme } = useTheme();
   const c = getThemeColors(theme);
@@ -48,7 +48,10 @@ export default function Footer({ city = false }: { city?: boolean }) {
       <div className="site-footer-bar">
         <div>
           <FooterLink href="/" className="site-footer-brand"><Wordmark /></FooterLink>
-          <FooterLink href={LEGAL_ROUTES.index} className="site-footer-legal">legal</FooterLink>
+          <nav className="site-footer-legal" aria-label="Документы">
+            <FooterLink href={LEGAL_ROUTES.terms}>условия</FooterLink>
+            <FooterLink href={LEGAL_ROUTES.privacy}>конфиденциальность</FooterLink>
+          </nav>
         </div>
       </div>
     </footer>

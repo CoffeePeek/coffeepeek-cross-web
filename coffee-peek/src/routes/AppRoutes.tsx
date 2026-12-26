@@ -28,7 +28,6 @@ const CheckInPage = lazyWithRetry(() => import('../pages/CheckInPage'));
 const UserProfilePage = lazyWithRetry(() => import('../pages/UserProfilePage'));
 const PrivacyPolicyPage = lazyWithRetry(() => import('../pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazyWithRetry(() => import('../pages/TermsOfServicePage'));
-const LegalPage = lazyWithRetry(() => import('../pages/LegalPage'));
 const ErrorPage = lazyWithRetry(() => import('../pages/ErrorPage'));
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
 const DeleteAccountPage = lazyWithRetry(() => import('../pages/DeleteAccountPage'));
@@ -81,7 +80,6 @@ export const AppRoutes: React.FC = () => {
       <Route path="/users/:userId" element={<AuthenticatedLayout><PublicAddressPage kind="users" param="userId"><UserProfilePage /></PublicAddressPage></AuthenticatedLayout>} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route path="/terms" element={<TermsOfServicePage />} />
-      <Route path="/legal" element={<LegalPage />} />
       <Route path="/download" element={<AppDownloadPage autoRedirect={false} />} />
       <Route path={APP_DOWNLOAD_PATH} element={<AppDownloadPage />} />
       <Route path="/login" element={<LoginPage />} />

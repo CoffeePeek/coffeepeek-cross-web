@@ -15,10 +15,10 @@ const render = () => renderToStaticMarkup(React.createElement(MemoryRouter, {}, 
 
 beforeEach(() => jest.clearAllMocks());
 
-test('same footer renders the contact card, the name and one legal link in the app and on standalone support', () => {
+test('same footer renders the contact card, the name and the legal documents in the app and on standalone support', () => {
   const html = render();
   expect([...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1])).toEqual([
-    '/support', '/business', '/download', 'https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by', '/', '/legal',
+    '/support', '/business', '/download', 'https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by', '/', '/terms', '/privacy',
   ]);
   for (const name of ['Instagram', 'Threads']) expect(html).toContain(`aria-label="${name}"`);
   expect(html).not.toContain('mailto:');
@@ -31,12 +31,12 @@ test('same footer renders the contact card, the name and one legal link in the a
   expect(Link).not.toHaveBeenCalled();
 });
 
-test('app links keep client navigation except support; Legal and social links open a new tab', () => {
+test('app links keep client navigation except support; social links open a new tab', () => {
   render();
   const links = (Link as unknown as jest.Mock).mock.calls.map(([props]) => props);
-  for (const to of ['/', '/business', '/download']) expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false, target: undefined }));
+  for (const to of ['/', '/business', '/download', '/terms', '/privacy']) expect(links).toContainEqual(expect.objectContaining({ to, reloadDocument: false, target: undefined }));
   expect(links).toContainEqual(expect.objectContaining({ to: '/support', reloadDocument: true }));
-  for (const to of ['/legal', 'https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by']) {
+  for (const to of ['https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by']) {
     expect(links).toContainEqual(expect.objectContaining({ to, target: '_blank', rel: 'noopener noreferrer' }));
   }
 });

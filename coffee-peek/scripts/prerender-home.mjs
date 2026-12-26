@@ -65,11 +65,6 @@ await save('terms.html', renderStaticSeoPage(shell, {
   description: 'Условия использования сервиса CoffeePeek: правила платформы, пользовательский контент и контакты.',
   path: '/terms',
 }), '/terms', 'TermsOfServicePage');
-await save('legal.html', renderStaticSeoPage(shell, {
-  title: 'CoffeePeek | Legal',
-  description: 'Документы CoffeePeek: условия использования, политика конфиденциальности и настройки cookie.',
-  path: '/legal',
-}), '/legal', 'LegalPage');
 await save('download.html', renderStaticSeoPage(shell, {
   title: 'CoffeePeek | Скачать приложение для iOS и Android',
   description: 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',

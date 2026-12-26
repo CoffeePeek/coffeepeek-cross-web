@@ -10,7 +10,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PrivacyPolicyPage from '../src/pages/PrivacyPolicyPage';
 import TermsOfServicePage from '../src/pages/TermsOfServicePage';
-import LegalPage from '../src/pages/LegalPage';
 import { LEGAL } from '../src/constants/legal';
 
 test.each([
@@ -37,10 +36,4 @@ test.each([
     expect(ids).toContain('posthog');
     expect(ids).toContain('data-deletion');
   }
-});
-
-test('the Legal sheet lists the three documents and nothing else', () => {
-  const html = renderToStaticMarkup(React.createElement(MemoryRouter, {}, React.createElement(LegalPage)));
-  expect([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1])).toEqual(['/terms', '/privacy', '/privacy#analytics-settings']);
-  expect(html).toContain('bg-white');
 });

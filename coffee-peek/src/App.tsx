@@ -11,7 +11,6 @@ import Footer from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
-import { LEGAL_ROUTES } from './constants/legalRoutes';
 import { getLandingRedirect } from './utils/landingRedirect';
 import ProductAnalytics from './components/ProductAnalytics';
 import { usePageTitle } from './hooks/usePageTitle';
@@ -60,7 +59,7 @@ const AppContent: React.FC<{ prerendered: boolean }> = ({ prerendered }) => {
       <ProductAnalytics />
       <AuthRedirect />
       <AppRoutes />
-      {pathname !== LEGAL_ROUTES.index && <Footer city={pathname === '/new'} />}
+      <Footer city={pathname === '/new'} />
       <CookieBanner />
       {analyticsAccepted && (
         <>

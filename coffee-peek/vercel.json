@@ -43,7 +43,6 @@
     { "source": "/new", "destination": "/new.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
-    { "source": "/legal", "destination": "/legal.html" },
     { "source": "/download", "destination": "/download.html" },
     {"source": "/picks", "destination": "/api/public-page?page=picks"},
     {"source": "/picks/:slug", "destination": "/api/public-page?page=pick&slug=:slug&path=/picks/:slug"},
@@ -165,12 +164,6 @@
     },
     {
       "source": "/terms",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
-      ]
-    },
-    {
-      "source": "/legal",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

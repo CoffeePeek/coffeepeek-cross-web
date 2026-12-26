@@ -50,7 +50,7 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'document');
 });
 
-test.each(['/', '/picks', '/shops', '/shops/page/2', '/cities/minsk', '/cities/minsk/specialty/page/2', '/cities/minsk/metro/nemiga', '/cities/grodno/pet-friendly', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/legal', '/download'])('public page %s remains indexable with its canonical URL', pathname => {
+test.each(['/', '/picks', '/shops', '/shops/page/2', '/cities/minsk', '/cities/minsk/specialty/page/2', '/cities/minsk/metro/nemiga', '/cities/grodno/pet-friendly', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download'])('public page %s remains indexable with its canonical URL', pathname => {
   updatePageMetadata('CoffeePeek', pathname);
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(pathname === '/' ? 'https://coffeepeek.by/' : `https://coffeepeek.by${pathname}`);

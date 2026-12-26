@@ -9,6 +9,7 @@
 .call-page h2 { font-size: clamp(30px, 4vw, 52px); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; text-wrap: balance; }
 .call-page section { padding: 64px 20px; }
 .call-page :is(button, a, summary):focus-visible { outline: 2px solid var(--call-accent); outline-offset: 4px; border-radius: 12px; }
+.call-page :is(.call-button, .call-header-download):focus-visible { border-radius: 999px; }
 
 /* Phones: a menu button over the hero, a bar after it. Desktop: links and download always, a background after the hero */
 .call-header { position: fixed; inset: 0 0 auto; z-index: 1100; padding-top: env(safe-area-inset-top); pointer-events: none; }
@@ -36,21 +37,22 @@
 /* Hero */
 .call-page .call-hero {
   position: relative; isolation: isolate; overflow: hidden;
-  display: grid; place-content: start center;
-  min-height: max(780px, 100svh); padding-top: 236px;
+  min-height: max(780px, 100svh);
 }
 .call-city {
   position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%;
   -webkit-mask: linear-gradient(#000 86%, transparent); mask: linear-gradient(#000 86%, transparent);
 }
-.call-hero-copy { position: relative; z-index: 2; }
-.call-hero h1 { margin: 0; line-height: 0; }
-.call-hero h1 img { width: min(335px, 100%); height: auto; margin-inline: auto; }
-.call-hero-copy > p { margin: 20px auto 44px; font-size: 20px; font-weight: 600; line-height: 1.5; text-wrap: balance; }
+/* The name ends just above the middle with the line right under it; the button stands apart, lower down */
+.call-hero-copy > * { position: absolute; z-index: 2; left: 50%; translate: -50% 0; }
+.call-hero h1 { bottom: 47%; margin: 0; line-height: 0; }
+.call-hero h1 img { width: 335px; max-width: calc(100vw - 40px); height: auto; }
+.call-hero-copy > p { top: calc(53% + 18px); width: max-content; max-width: calc(100% - 40px); font-size: 20px; font-weight: 600; line-height: 1.5; }
+.call-hero-copy > a { top: 74%; }
 
 .call-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 164px; min-height: 52px; padding: 10px 24px;
-  border-radius: 12px; background: var(--call-accent); color: var(--call-ink); font-size: 18px; font-weight: 600;
+  border-radius: 999px; background: var(--call-accent); color: var(--call-ink); font-size: 18px; font-weight: 600;
   transition: background .2s ease, transform .2s ease;
 }
 .call-button:hover { background: var(--call-accent-hover); }
@@ -64,8 +66,8 @@
 @keyframes call-sway { from { translate: calc(var(--sway-x, 0px) * -1) calc(var(--sway-y, 5px) * -1); } to { translate: var(--sway-x, 0px) var(--sway-y, 5px); } }
 .is-cup { width: 92px; top: 32px; left: 14px; --tilt: -12deg; }
 .is-chemex { width: 84px; top: 84px; right: 14px; --tilt: 10deg; --delay: -4s; }
-.is-cezve { width: 120px; top: 690px; left: -16px; --tilt: -8deg; --delay: -2s; }
-.is-v60 { width: 104px; top: 680px; right: 6px; --tilt: 12deg; --delay: -6s; }
+.is-cezve { width: 120px; top: 84%; left: -16px; --tilt: -8deg; --delay: -2s; }
+.is-v60 { width: 104px; top: 83%; right: 6px; --tilt: 12deg; --delay: -6s; }
 .is-bean-1 { width: 40px; top: 44px; left: 46%; --tilt: 24deg; --delay: -3s; }
 .is-bean-2 { width: 28px; top: 190px; left: 18%; --tilt: -38deg; --delay: -5s; }
 .is-moka, .is-aeropress, .is-bag, .is-bean-3 { display: none; }
@@ -157,7 +159,7 @@
 .call-shop p { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .call-shop p svg { color: var(--call-accent); }
 .call-open::before { content: ''; width: 8px; height: 8px; margin-inline: 2.5px; border-radius: 50%; background: var(--call-success); }
-.call-route { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin: 16px 0; border-radius: 12px; background: var(--call-accent); color: var(--call-ink); font-weight: 600; }
+.call-route { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin: 16px 0; border-radius: 999px; background: var(--call-accent); color: var(--call-ink); font-weight: 600; }
 .call-shop-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .call-shop-photos img { width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
 
@@ -197,12 +199,12 @@
 .call-faq details p { max-width: 42em; padding: 0 36px 24px 0; color: var(--call-muted); line-height: 1.6; }
 
 @media (min-width: 768px) {
-  .call-page .call-hero { place-content: center; min-height: max(680px, 100svh); padding-top: 0; padding-bottom: 200px; }
+  .call-page .call-hero { min-height: max(680px, 100svh); }
   .call-hero h1 img { width: 420px; }
   .is-cup { width: 128px; top: 9%; left: 7%; }
   .is-chemex { width: 118px; top: 11%; right: 5%; }
-  .is-cezve { width: 200px; top: 46%; left: 3%; }
-  .is-v60 { width: 150px; top: 44%; right: 6%; }
+  .is-cezve { width: 200px; top: 62%; left: 3%; }
+  .is-v60 { width: 150px; top: 60%; right: 6%; }
   .is-bean-1 { width: 56px; top: 8%; left: 45%; }
   .is-bean-2 { width: 40px; top: 34%; left: 14%; }
   .call-story-head > div { display: flex; }
@@ -215,13 +217,12 @@
   .call-header nav, .call-header nav:not(.is-open) { display: flex; order: 0; flex: none; gap: clamp(16px, 2vw, 28px); padding: 0; }
   .call-header nav a { min-height: 48px; font-size: 16px; font-weight: 600; }
   .call-header button { display: none; }
-  .call-header-download { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 20px; border: 1px solid var(--call-border); border-radius: 12px; background: var(--call-surface); font-weight: 600; pointer-events: auto; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+  .call-header-download { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 20px; border: 1px solid var(--call-border); border-radius: 999px; background: var(--call-surface); font-weight: 600; pointer-events: auto; transition: background .2s ease, color .2s ease, border-color .2s ease; }
   .call-header-download svg { display: none; }
   .is-shown .call-header-download, .call-header-download:hover { border-color: transparent; background: var(--call-accent); color: var(--call-ink); }
   .is-shown .call-header-download:hover { background: var(--call-accent-hover); }
   .call-page section { padding: 96px 32px; }
-  .call-page .call-hero { padding-bottom: 140px; }
-  .call-hero h1 img { width: clamp(440px, 44vw, 640px); }
+  .call-hero h1 img { width: min(clamp(440px, 44vw, 640px), 68svh); }
   .call-hero-copy > p { font-size: 24px; }
   .is-cup { width: clamp(130px, 12vw, 180px); top: 11%; left: 6%; }
   .is-chemex { width: clamp(120px, 11vw, 165px); top: 12%; right: 8%; }

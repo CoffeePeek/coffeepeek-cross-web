@@ -151,6 +151,7 @@ vec3 env(vec3 d){ d=transpose(C)*d; if(uObj==11||uObj==12) return dusk(d); /* ca
   c+=vec3(3.2,3.1,3.)*smoothstep(.9,.95,dot(d,normalize(vec3(-.95,-.05,-.2))));
   c+=vec3(1.9,1.1,.3)*smoothstep(.6,1.,dot(d,normalize(vec3(.35,-.9,.35))));
   c+=vec3(.42,.40,.38)*smoothstep(.2,1.,d.z); return c; }
+const vec3 AMBER=vec3(.57,.268,.004);
 struct M{ vec3 a; float ro; float me; float sp; vec3 em; };
 vec3 wood(vec3 p){ float g=noise(vec3(p.x*2.,p.y*14.,p.z*14.)+noise(p*3.)*2.); return mix(vec3(.23,.095,.035),vec3(.5,.25,.1),g); }
 M mat(float id,vec3 p,vec3 n){ if(uObj>=12){ map(p); if(id<23.||id==28.) p=G; } M m=M(vec3(.8),.5,0.,.04,vec3(0)); float a=atan(p.x,p.z);
@@ -178,12 +179,12 @@ M mat(float id,vec3 p,vec3 n){ if(uObj>=12){ map(p); if(id<23.||id==28.) p=G; } 
     art*=mix(1.,smoothstep(.004,.022,x),step(v.y,.30)); art=max(art,smoothstep(.02,.0,abs(length(u)-1.02)-.02)*.35); float n1=noise(p*7.),n2=noise(p*60.);
     vec3 cr=mix(vec3(.235,.082,.020),vec3(.40,.165,.045),n1*.6+.25*n2); cr=mix(cr,vec3(.17,.055,.014),smoothstep(.72,1.,length(u))*.6); m.a=mix(cr,vec3(.90,.79,.62),clamp(art,0.,1.)); m.ro=.33; m.sp=.04; }
   else if(id==20.){ /* facets split into small mirror triangles */ vec3 t=normalize(cross(n,abs(n.y)>.9?vec3(1,0,0):vec3(0,1,0))),b=cross(n,t); vec2 u=vec2(dot(p,t),dot(p,b))*4.83; vec2 f=fract(u),i=floor(u); float side=step(f.x+f.y,1.); float ln=min(min(min(f.x,1.-f.x),min(f.y,1.-f.y)),abs(f.x+f.y-1.)*.7); float h=h1(i+side*17.+floor(n.xy*9.)); m.me=1.; m.a=ln<.035?vec3(.06,.04,.03):mix(vec3(.95,.72,.34),vec3(.95,.9,.82),h); m.ro=ln<.035?.5:.05; m.sp=h; }
-  else if(id==21.){ vec2 q=vec2(length(p.xz),p.y); bool in_=bowl(q)<-.030&&p.y>-.4; m.a=in_?vec3(.88,.85,.80):vec3(.80,.385,.018); m.ro=.16; m.sp=.045; }
+  else if(id==21.){ vec2 q=vec2(length(p.xz),p.y); bool in_=bowl(q)<-.030&&p.y>-.4; m.a=in_?vec3(.88,.85,.80):uObj==15?AMBER:vec3(.80,.385,.018); m.ro=.16; m.sp=.045; }
   else if(id==23.){ m.a=vec3(.96,.94,.91); m.me=1.; m.ro=.05; }
   else if(id==24.){ m.a=mix(vec3(.22,.30,.06),vec3(.36,.44,.12),noise(p*6.)); m.ro=.3; m.sp=.05; }
   else if(id==25.){ m.a=vec3(.165,.215,.042); m.ro=.10; m.sp=.055; }
   else if(id==26.){ float k=smoothstep(-.008,.012,G.y-drip(G,GI)); m.a=mix(mix(vec3(.40,.165,.045),vec3(.50,.23,.075),noise(p*3.)),vec3(.88,.82,.72),k); m.ro=mix(.10,.16,k); m.sp=.05; }
-  else if(id==27.){ m.a=vec3(.83,.42,.010); m.ro=.08; m.sp=.055; }
+  else if(id==27.){ m.a=AMBER; m.ro=.10; m.sp=.045; }
   else if(id==28.){ /* eye: white, brown iris, pupil and a glint */ vec3 e=normalize(p); vec3 look=normalize(vec3(-.16,-.10,1.)); float k=acos(clamp(dot(e,look),-1.,1.)); m.a=vec3(.90,.88,.84); m.a=mix(m.a,vec3(.10,.038,.012),smoothstep(.74,.70,k)); m.a=mix(m.a,vec3(.006),smoothstep(.50,.46,k)); if(acos(dot(e,normalize(vec3(-.36,.22,1.))))<.15) m.em=vec3(1.7); m.ro=.04; m.sp=.05; }
   else if(id==22.){ m.a=vec3(.80,.385,.018); m.ro=.18; m.sp=.045; }
   return m; }

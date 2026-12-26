@@ -45,7 +45,7 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const isDiscoveryListing = isCatalog || ['/picks', '/search', '/roasters', '/map'].includes(pathname);
   const params = new URLSearchParams(search);
   const filteredDiscovery = isDiscoveryListing && DISCOVERY_FILTER_KEYS.some(key => params.has(key));
-  const indexablePath = ['/', '/business', '/support', '/privacy', '/terms', '/legal', '/download'].includes(pathname)
+  const indexablePath = ['/', '/business', '/support', '/privacy', '/terms', '/download'].includes(pathname)
     || isDiscoveryListing
     || (/^\/(?:coffee-shops|shops|roasters|picks|users)\/[^/]+$/.test(pathname) && !pathname.endsWith('/new') && !pathname.endsWith('/delete'));
   const excludeFromIndex = noindex || !indexablePath || filteredDiscovery || pathname === '/search';

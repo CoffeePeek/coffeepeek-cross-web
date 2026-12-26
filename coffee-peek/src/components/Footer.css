@@ -25,10 +25,11 @@
 .is-city .site-footer-bar { border-top: 0; }
 
 .site-footer-bar { border-top: 1px solid var(--footer-border); }
-.site-footer-bar > div { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1280px; margin-inline: auto; padding: 20px; }
+.site-footer-bar > div { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; max-width: 1280px; margin-inline: auto; padding: 20px; }
 .site-footer-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: 20px; font-weight: 800; letter-spacing: -.025em; }
-.site-footer-legal { display: inline-flex; align-items: center; min-height: 48px; font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
-.site-footer-legal:hover { text-decoration: underline; text-underline-offset: 6px; }
+.site-footer-legal { display: flex; gap: 20px; }
+.site-footer-legal a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+.site-footer-legal a:hover { text-decoration: underline; text-underline-offset: 6px; }
 
 @media (min-width: 1024px) {
   .site-footer { padding-top: 64px; }
