@@ -14,9 +14,9 @@
 }
 
 .map-explore-glass {
-  border: 1px solid var(--map-glass-border);
+  border: 1px solid var(--color-border);
   background: var(--map-glass-bg);
-  color: var(--map-text);
+  color: var(--color-text);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
@@ -94,7 +94,7 @@
 }
 
 .map-explore-control-btn:hover {
-  border-color: #EAB308;
+  border-color: var(--color-accent);
 }
 
 .map-explore-control-btn:active {
@@ -102,7 +102,7 @@
 }
 
 .map-explore-control-btn:focus-visible {
-  outline: 2px solid #EAB308;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -113,7 +113,7 @@
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 25;
   max-width: 400px;
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 

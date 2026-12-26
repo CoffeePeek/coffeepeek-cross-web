@@ -48,7 +48,7 @@ Three roles: `User`, `Moderator`, `Admin`. Role-checking logic lives in `UserCon
 - **Import alias:** `@/` maps to the project root (configured in `vite.config.ts` and `tsconfig.app.json`)
 - **Query keys:** Feature-specific key factories (e.g., `coffeeShopKeys`, `reviewKeys`) are co-located with their query hooks in `src/hooks/queries/`
 - **Skeletons:** Every data-fetching view has a matching skeleton component in `src/components/skeletons/`; see `src/components/skeletons/README.md` for usage
-- **Tailwind theme:** Coffee-themed custom palette defined in `tailwind.config.js` — primary `#EAB308` (gold), warm-gold `#D4A84B`, font Manrope; the site is dark only
+- **Design tokens:** `src/design-system/tokens.ts` is the only place for colours, text sizes and radii; `npm run design:sync` writes `tokens.css` (Tailwind 4 theme) and `tokens.json` (copied to the mobile repo). Default Tailwind colour/text/radius scales are off: use `bg-surface`, `text-callout`, `rounded-card`. Accent `#FACC15`, font Manrope, dark only. The app name is `coffeepeek.`
 
 ### Notable Files
 

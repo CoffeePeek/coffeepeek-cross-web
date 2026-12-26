@@ -10,7 +10,7 @@ interface AuthenticatedLayoutProps {
  * Layout for public entity viewers. Includes Header and proper spacing.
  */
 export const AuthenticatedLayout: React.FC<AuthenticatedLayoutProps> = ({ children }) => {
-  const bgClass = 'bg-[#1A1412]';
+  const bgClass = 'bg-background';
   const layoutRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

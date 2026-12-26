@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CaretLeft, ShareNetwork } from '@phosphor-icons/react';
@@ -16,7 +16,6 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { prepareShareUrl, shareCompleted } from '../lib/attribution';
 import { getCatalogScope } from '../lib/catalogSession';
-import { brand, dark as colors } from '../design-system';
 import './UserProfilePage.css';
 
 export default function UserProfilePage() {
@@ -39,22 +38,14 @@ export default function UserProfilePage() {
   const about = profile?.about?.trim();
   const profileTitle = profile?.userName || 'Профиль пользователя';
   const profileDescription = profile
-    ? (about || `Публичный профиль ${profileTitle} в CoffeePeek${(profile.checkInCount ?? 0) > 0 ? `: чекинов — ${profile.checkInCount}` : ''}.`)
+    ? (about || `Публичный профиль ${profileTitle} в coffeepeek${(profile.checkInCount ?? 0) > 0 ? `: чекинов — ${profile.checkInCount}` : ''}.`)
     : undefined;
   const excludeProfile = query.isError || Boolean(profile && (profile.isBlockedByViewer || !((profile.checkInCount ?? 0) > 1)));
   usePageTitle(profileTitle, { description: profileDescription, canonicalPath: profile?.canonicalPath, noindex: excludeProfile });
-  return <main className="public-profile min-h-screen" style={{
-    '--profile-bg': colors.background,
-    '--profile-surface': colors.surface,
-    '--profile-border': colors.border,
-    '--profile-text': colors.textPrimary,
-    '--profile-muted': colors.textSecondary,
-    '--profile-gold': brand.primary,
-    '--profile-gold-warm': brand.goldWarm,
-  } as CSSProperties}>
+  return <main className="public-profile min-h-screen">
     <div className="profile-shell mx-auto w-full px-4 pb-10 pt-3 sm:px-8 sm:pt-6">
       {!profile ? <>
-        <div className="mb-4 flex items-center gap-3"><BackButton onBack={() => navigate('/')} /><h1 className="text-lg font-bold lowercase">Профиль</h1></div>
+        <div className="mb-4 flex items-center gap-3"><BackButton onBack={() => navigate('/')} /><h1 className="text-title3 lowercase">Профиль</h1></div>
         {slug && query.isPending ? <ProfileLoading label="Загрузка профиля…" /> : <ProfileError message="Не удалось загрузить профиль пользователя" onRetry={() => void query.refetch()} />}
       </> : <PublicProfileContent key={`${getCatalogScope()}:${slug}`} profile={profile} />}
     </div>
@@ -81,7 +72,7 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
   const share = async () => {
     const url = await prepareShareUrl(profile.canonicalPath || `/users/${encodeURIComponent(profile.id)}`, 'profile');
     if (navigator.share) {
-      try { await navigator.share({ title: `@${nickname} в CoffeePeek`, url }); shareCompleted('profile', 'system_share'); return; }
+      try { await navigator.share({ title: `@${nickname} в coffeepeek`, url }); shareCompleted('profile', 'system_share'); return; }
       catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
     }
     try { await navigator.clipboard.writeText(url); shareCompleted('profile', 'clipboard'); showToast('Ссылка на профиль скопирована', 'success'); }
@@ -91,12 +82,12 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
   return <>
     <div className="mb-5 grid grid-cols-[44px_1fr_44px] items-center gap-3">
       <BackButton onBack={onBack} />
-      <h1 className="text-center text-lg font-bold lowercase">Профиль</h1>
+      <h1 className="text-center text-title3 lowercase">Профиль</h1>
       <button type="button" className="profile-icon-button" aria-label="Поделиться профилем" onClick={() => void share()}><ShareNetwork size={22} /></button>
     </div>
-    {blocked ? <div className="profile-panel rounded-[28px] border px-6 py-10 text-center">
+    {blocked ? <div className="profile-panel rounded-card border px-6 py-10 text-center">
       <h2 className="site-heading">Автор заблокирован.</h2>
-      <p className="mt-3 text-sm profile-muted">Вы заблокировали @{nickname}. Его активность скрыта.</p>
+      <p className="mt-3 text-callout profile-muted">Вы заблокировали @{nickname}. Его активность скрыта.</p>
     </div> : <div className="profile-columns">
       <div className="profile-overview min-w-0 space-y-5">
         <section aria-label={`Профиль @${nickname}`}>
@@ -105,7 +96,7 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
               <ProfileAvatar name={nickname} url={profile.avatarUrl} className="profile-main-avatar" />
             </button> : <ProfileAvatar name={nickname} className="profile-main-avatar shrink-0" />}
             <div className="min-w-0 flex-1">
-              <h2 className="break-words text-[26px] font-extrabold leading-tight tracking-[-.035em] sm:text-4xl">@{nickname}</h2>
+              <h2 className="break-words text-title2 tracking-tight sm:text-title1">@{nickname}</h2>
               <dl className="mt-3 grid grid-cols-3 gap-1 sm:gap-4">
                 <div className="min-w-0"><dt className="profile-stat-label">Чекины</dt><dd className="profile-stat-value">{profile.checkInCount ?? 0}</dd></div>
                 <div className="min-w-0"><dt className="profile-stat-label">Кофейни</dt><dd className="profile-stat-value">{profile.addedShopsCount ?? 0}</dd></div>
@@ -115,7 +106,7 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
               </dl>
             </div>
           </div>
-          {profile.about?.trim() && <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed profile-muted">{profile.about}</p>}
+          {profile.about?.trim() && <p className="mt-3 whitespace-pre-line break-words text-callout leading-relaxed profile-muted">{profile.about}</p>}
         </section>
         <PublicProfileActivity slug={profile.id} />
       </div>
@@ -123,6 +114,6 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
     </div>}
     {!blocked && showAvatar && profile.avatarUrl && <PhotoLightbox images={[profile.avatarUrl]} shopName={`@${nickname}`} onClose={() => setShowAvatar(false)} />}
     {!blocked && showConnections && <ProfileConnections slug={profile.id} onClose={() => setShowConnections(false)} />}
-    {shareUrl && <ProfileDialog title="Ссылка на профиль" onClose={() => setShareUrl('')}><p className="mb-3 text-sm profile-muted">Скопируйте ссылку, чтобы поделиться профилем.</p><input aria-label="Ссылка на профиль" readOnly value={shareUrl} onFocus={event => event.currentTarget.select()} className="profile-panel min-h-11 w-full rounded-xl border px-3 text-sm" /></ProfileDialog>}
+    {shareUrl && <ProfileDialog title="Ссылка на профиль" onClose={() => setShareUrl('')}><p className="mb-3 text-callout profile-muted">Скопируйте ссылку, чтобы поделиться профилем.</p><input aria-label="Ссылка на профиль" readOnly value={shareUrl} onFocus={event => event.currentTarget.select()} className="profile-panel min-h-11 w-full rounded-photo border px-3 text-callout" /></ProfileDialog>}
   </>;
 }

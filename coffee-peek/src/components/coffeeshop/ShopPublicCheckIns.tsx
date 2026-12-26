@@ -1,7 +1,6 @@
 import type { CheckInDto } from '../../api/coffeeshop';
 import { usePublicCheckIns } from '../../hooks/queries/useCheckIns';
 import { useLoadMoreOnScroll } from '../../hooks/useLoadMoreOnScroll';
-import { themeClasses as classes } from '../../utils/theme';
 import AppInstallButton from '../mobile-app/AppInstallButton';
 import { CheckInsSection } from './CheckInsSection';
 
@@ -25,14 +24,14 @@ export function ShopPublicCheckIns({ shopSlug, coffeeShopName, averageRating, to
     if (query.isFetchNextPageError) loadMore();
     else void query.refetch();
   };
-  const buttonClass = `min-h-12 w-full rounded-full border px-5 py-3 text-base font-semibold lowercase transition-colors hover:border-[#EAB308] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EAB308] disabled:opacity-60 ${classes.bg.card} ${classes.border.default} ${classes.text.primary}`;
+  const buttonClass = `min-h-12 w-full rounded-full border px-5 py-3 text-headline lowercase transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 bg-surface border-border text-text`;
 
   return <CheckInsSection checkIns={checkIns} isLoading={query.isPending && !checkIns.length}
     coffeeShopName={coffeeShopName} averageRating={averageRating} totalCount={totalCount}
     showEmptyState={query.isSuccess && !query.hasNextPage}
     emptyAction={<AppInstallButton placement="shop_check_ins" className="shop-app-button mt-4!">Оставить чекин в приложении</AppInstallButton>}>
-    {query.isError && <div role="alert" className={`mt-4 rounded-[20px] border p-4 ${classes.bg.card} ${classes.border.default}`}>
-      <p className={`mb-3 text-sm ${classes.text.secondary}`}>
+    {query.isError && <div role="alert" className={`mt-4 rounded-card border p-4 bg-surface border-border`}>
+      <p className={`mb-3 text-callout text-text-secondary`}>
         {query.isFetchNextPageError ? 'Не удалось загрузить следующие чекины. Уже загруженные остались на странице.' : 'Не удалось загрузить публичные чекины.'}
       </p>
       <button type="button" className={buttonClass} disabled={query.isFetching} onClick={retry}>
@@ -41,9 +40,9 @@ export function ShopPublicCheckIns({ shopSlug, coffeeShopName, averageRating, to
     </div>}
     <div ref={loadMoreRef} className="mt-4 min-h-px">
       {query.isFetchingNextPage || query.isFetching && checkIns.length > 0
-        ? <p role="status" className={`py-3 text-center text-sm ${classes.text.secondary}`}>Загрузка чекинов…</p>
+        ? <p role="status" className={`py-3 text-center text-callout text-text-secondary`}>Загрузка чекинов…</p>
         : query.hasNextPage && !query.isError && <button type="button" className={buttonClass} disabled={query.isFetching} onClick={loadMore}>Загрузить ещё</button>}
     </div>
-    {query.isSuccess && checkIns.length > 0 && !query.hasNextPage && <p className={`py-3 text-center text-xs ${classes.text.secondary}`}>это все чекины.</p>}
+    {query.isSuccess && checkIns.length > 0 && !query.hasNextPage && <p className={`py-3 text-center text-caption text-text-secondary`}>это все чекины.</p>}
   </CheckInsSection>;
 }

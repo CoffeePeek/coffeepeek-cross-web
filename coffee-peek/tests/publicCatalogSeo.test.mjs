@@ -3,7 +3,7 @@ import test from 'node:test';
 import handler from '../api/public-page.mjs';
 import routes from '../vercel.json' with { type: 'json' };
 
-const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
+const shell = '<html><head><title>coffeepeek.</title></head><body><div id="root"></div></body></html>';
 const request = query => handler.fetch(new Request('https://coffeepeek.by/api/public-page?' + query));
 
 test('catalog page URLs map to distinct requests without reusing the routing query parameter', () => {
@@ -42,7 +42,7 @@ test('server HTML exposes real next/previous links, distinct cards, canonical, s
   assert.equal(second.headers.get('X-Robots-Tag'), null);
   const b = await second.text();
   assert.match(b, /<link rel="canonical" href="https:\/\/coffeepeek.by\/shops\/page\/2">/);
-  assert.match(b, /страница 2 \| CoffeePeek/);
+  assert.match(b, /страница 2 \| coffeepeek/);
   assert.match(b, /href="\/shops">Назад/);
   assert.doesNotMatch(b, /coffee-shops\/all-1|>Далее</);
   assert.match(b, /href="\/coffee-shops\/all-2"/);

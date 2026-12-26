@@ -31,7 +31,7 @@ export default function CoffeeDetailPage() {
   useEffect(() => {
     if (coffee && coffee.address.slug !== slug) navigate(canonicalPath, { replace: true, state });
   }, [coffee, canonicalPath, navigate, slug, state]);
-  usePageTitle(coffee ? `${coffee.name} — CoffeePeek` : 'Кофе — CoffeePeek', {
+  usePageTitle(coffee ? `${coffee.name} — coffeepeek.` : 'Кофе — coffeepeek.', {
     description: coffee?.description || undefined, canonicalPath, noindex: true,
   });
   useEntityDetailAnalytics('coffee', coffee?.address.slug);
@@ -58,12 +58,12 @@ export default function CoffeeDetailPage() {
         onClick={() => captureAnalyticsEvent('entity_content_interacted', { entity_type: 'coffee', section: 'roaster', action: 'select' })}>
         {roaster.name}
       </Link>}
-      <h1 className="break-words text-[30px] font-extrabold leading-tight tracking-[-.04em] sm:text-5xl">{coffee.name}</h1>
-      {photo ? <img src={photo} alt={coffee.name} className="max-h-80 w-full rounded-2xl object-contain" />
-        : <div className="grid min-h-28 place-items-center rounded-2xl border border-current/10"><Coffee size={40} aria-hidden="true" /></div>}
-      {countries && <p className="text-sm">{countries}</p>}
+      <h1 className="break-words text-title2 tracking-tight sm:text-title1">{coffee.name}</h1>
+      {photo ? <img src={photo} alt={coffee.name} className="max-h-80 w-full rounded-block object-contain" />
+        : <div className="grid min-h-28 place-items-center rounded-block border border-current/10"><Coffee size={40} aria-hidden="true" /></div>}
+      {countries && <p className="text-callout">{countries}</p>}
       {coffee.description && <p className="whitespace-pre-line break-words leading-relaxed">{coffee.description}</p>}
-      {!!coffee.tasteDescriptors?.length && <p className="text-sm">{coffee.tasteDescriptors.join(' · ')}</p>}
+      {!!coffee.tasteDescriptors?.length && <p className="text-callout">{coffee.tasteDescriptors.join(' · ')}</p>}
     </main>
   );
 }

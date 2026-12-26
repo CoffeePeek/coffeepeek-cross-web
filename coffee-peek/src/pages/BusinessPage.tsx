@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-import { brand, dark as c } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import Header from '../components/Header';
 import Gear from '../components/Gear';
@@ -8,7 +6,7 @@ import business from '../content/business.json';
 import './BusinessPage.css';
 
 export function businessRequestHref(kind: 'кофейне' | 'обжарщику' | 'бизнесу' = 'бизнесу') {
-  return `mailto:${business.email}?subject=${encodeURIComponent(`Доступ к ${kind} в CoffeePeek`)}&body=${encodeURIComponent(business.requestBody)}`;
+  return `mailto:${business.email}?subject=${encodeURIComponent(`Доступ к ${kind} в coffeepeek`)}&body=${encodeURIComponent(business.requestBody)}`;
 }
 
 function FeatureList({ items }: { items: typeof business.cafes.features }) {
@@ -23,12 +21,7 @@ function FeatureList({ items }: { items: typeof business.cafes.features }) {
 export default function BusinessPage() {
   usePageTitle(business.title, { description: business.description, canonicalPath: '/business' });
 
-  return <div className="business-page" style={{
-    background: c.background, color: c.textPrimary,
-    '--business-muted': c.textSecondary, '--business-border': c.border,
-    '--business-surface': c.surface, '--business-accent': brand.primary,
-    '--business-accent-hover': brand.primaryHover,
-  } as CSSProperties}>
+  return <div className="business-page">
     <Header />
     <main id="main-content">
       <section className="business-container business-hero" aria-labelledby="business-title">

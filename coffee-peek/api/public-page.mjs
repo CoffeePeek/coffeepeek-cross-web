@@ -4,20 +4,22 @@ import shopCatalog from '../src/seo/shopCatalog.json' with { type: 'json' };
 import minsk from '../src/constants/minskCatalog.json' with { type: 'json' };
 import extraTopics from '../src/seo/cityTopics.json' with { type: 'json' };
 import business from '../src/content/business.json' with { type: 'json' };
+import tokens from '../src/design-system/tokens.json' with { type: 'json' };
 import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
 
+const color = tokens.themes.dark;
 const SITE_URL = 'https://coffeepeek.by';
 const DEFAULT_API_URL = 'https://api.coffeepeek.by';
 // The Shops service caps editorial collections and the detail page size at 50.
 const EDITORIAL_COLLECTION_ITEM_LIMIT = 50;
 const DEFAULT_IMAGE = `${SITE_URL}/favicon/android-chrome-512x512.png`;
 const SOCIAL_COVER = `${SITE_URL}/images/social/coffeepeek-share-v1.jpg`;
-const SOCIAL_COVER_ALT = 'CoffeePeek. Карта кофеен Беларуси и экран приложения с картой.';
-export const HOME_TITLE = 'CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы';
-export const HOME_DESCRIPTION = 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.';
+const SOCIAL_COVER_ALT = 'coffeepeek. Карта кофеен Беларуси и экран приложения с картой.';
+export const HOME_TITLE = 'coffeepeek. — кофейни Минска и Беларуси: карта, меню и отзывы';
+export const HOME_DESCRIPTION = 'coffeepeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.';
 const HOME_QUESTIONS = [
-  { title: 'Что такое CoffeePeek?', answer: 'CoffeePeek — приложение для тех, кто любит кофе. Находи кофейни на карте, сохраняй любимые места и делись впечатлениями от каждой чашки.' },
-  { title: 'Где искать кофейни и оставлять чекины?', answer: 'В приложении CoffeePeek. Установи его на телефон, чтобы открыть карту, выбрать место и сохранить свой визит.' },
+  { title: 'Что такое coffeepeek?', answer: 'coffeepeek — приложение для тех, кто любит кофе. Находи кофейни на карте, сохраняй любимые места и делись впечатлениями от каждой чашки.' },
+  { title: 'Где искать кофейни и оставлять чекины?', answer: 'В приложении coffeepeek. Установи его на телефон, чтобы открыть карту, выбрать место и сохранить свой визит.' },
   { title: 'Можно открыть ссылку без приложения?', answer: 'Да. Ссылки на кофейни, чекины и публичные профили открываются в браузере. Можно посмотреть, чем с тобой поделились, и отправить ссылку друзьям.' },
   { title: 'Нужна ли регистрация?', answer: 'Открытые страницы по ссылке можно смотреть без аккаунта. Чтобы сохранять любимые места и делиться своими впечатлениями, войди в аккаунт в приложении.' },
 ];
@@ -157,7 +159,7 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
     `<meta property="og:description" content="${escapeHtml(description)}">`,
     `<meta property="og:url" content="${escapeHtml(canonical)}">`,
     `<meta property="og:type" content="${type}">`,
-    `<meta property="og:site_name" content="CoffeePeek">`,
+    `<meta property="og:site_name" content="${tokens.name}">`,
     '<meta property="og:locale" content="ru_BY">',
     `<meta property="og:image" content="${escapeHtml(socialImage)}">`,
     `<meta property="og:image:alt" content="${escapeHtml(imageAlt)}">`,
@@ -187,29 +189,29 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
 
 // Mirrors the React pages' first screen (same tokens and sizes), because visitors see it until React takes over.
 const SERVER_STYLES = `<style>
-#server-rendered-content{--bg:#1A1412;--text:#fff;--muted:#A39E93;--border:#3D2F28;--surface:#2D241F;min-height:100vh;background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;overflow-wrap:anywhere}
+#server-rendered-content{--bg:${color.background};--text:${color.text};--muted:${color.textSecondary};min-height:100vh;background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;overflow-wrap:anywhere}
 .sr-main{max-width:1120px;margin:0 auto;padding:32px 16px 72px;line-height:1.55}
 .sr-main h1{margin:0 0 12px;font-size:clamp(34px,5.4vw,68px);line-height:1.04;letter-spacing:-.045em;font-weight:800}
-.sr-main h2{margin:28px 0 12px;font-size:24px;letter-spacing:-.035em;font-weight:800}
+.sr-main h2{margin:28px 0 12px;font-size:22px;line-height:28px;letter-spacing:-.02em;font-weight:700}
 .sr-main ul{margin:0;padding:0;list-style:none}
 .sr-main li{padding:4px 0}
-.sr-main a:not(.sr-address){color:#EAB308}
-.sr-intro{margin:0 0 24px;color:var(--muted);font-size:16px;white-space:pre-line}
+.sr-main a:not(.sr-address){color:${color.accent}}
+.sr-intro{margin:0 0 24px;color:var(--muted);font-size:17px;white-space:pre-line}
 .sr-shop{padding-top:0}
-.sr-hero{position:relative;height:340px;margin:0 -16px 20px;overflow:hidden;border-radius:0 0 24px 24px;background:#2D241F;color:#fff}
+.sr-hero{position:relative;height:340px;margin:0 -16px 20px;overflow:hidden;border-radius:0 0 ${tokens.radius.card}px ${tokens.radius.card}px;background:${color.surface};color:#fff}
 .sr-hero img{width:100%;height:100%;object-fit:cover}
 .sr-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 30%,rgba(0,0,0,.12) 48%,rgba(0,0,0,.8))}
 .sr-hero>div{position:absolute;z-index:1;left:20px;right:20px;bottom:20px}
-.sr-hero h1{margin:0;font-size:34px;text-transform:none}
-.sr-address{display:flex;align-items:center;min-height:44px;font-size:14px;color:#fff;text-decoration:none}
+.sr-hero h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.03em;font-weight:700;text-transform:none}
+.sr-address{display:flex;align-items:center;min-height:44px;font-size:15px;color:#fff;text-decoration:none}
 .sr-photo{display:block;max-width:100%;max-height:640px;border-radius:16px;margin:0 0 24px}
 .sr-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover}
-@media(min-width:768px){.sr-hero{height:420px;margin:0 0 24px;border-radius:28px}.sr-hero h1{font-size:48px}}
+@media(min-width:768px){.sr-hero{height:420px;margin:0 0 24px;border-radius:${tokens.radius.card}px}}
 </style>`;
 
 // Same markup and classes as src/components/Header.tsx; the styles come with the page's own stylesheet (src/site.css).
-const SERVER_WORDMARK = '<span>coffee<span style="color:#EAB308">peek.</span></span>';
-const SERVER_HEADER = `<header class="site-header"><div><a href="/" class="site-header-logo" aria-label="CoffeePeek">${SERVER_WORDMARK}</a><nav aria-label="Разделы сайта"><a href="/search">поиск</a><a href="/map">карта</a><a href="/picks">подборки</a><a href="/roasters">обжарщики</a><a href="/business">для бизнеса</a></nav><a href="/download" class="site-header-download">скачать</a></div></header>`;
+const SERVER_WORDMARK = `<span>coffee<span style="color:${color.accent}">peek.</span></span>`;
+const SERVER_HEADER = `<header class="site-header"><div><a href="/" class="site-header-logo" aria-label="coffeepeek.">${SERVER_WORDMARK}</a><nav aria-label="Разделы сайта"><a href="/search">поиск</a><a href="/map">карта</a><a href="/picks">подборки</a><a href="/roasters">обжарщики</a><a href="/business">для бизнеса</a></nav><a href="/download" class="site-header-download">скачать</a></div></header>`;
 
 function serverContent(content, showHeader) {
   return `<div id="server-rendered-content">${SERVER_STYLES}
@@ -234,13 +236,13 @@ function pageLayout(title, intro, body, { hero } = {}) {
 
 function renderGonePage() {
   const body = pageLayout(
-    'Раздел переехал в приложение CoffeePeek',
-    'Личные разделы и каталог зерна доступны в мобильном приложении CoffeePeek. Кофейни, подборки, обжарщики и карта открыты прямо на сайте.',
+    'Раздел переехал в приложение coffeepeek',
+    'Личные разделы и каталог зерна доступны в мобильном приложении coffeepeek. Кофейни, подборки, обжарщики и карта открыты прямо на сайте.',
     `<p style="display:flex;flex-wrap:wrap;gap:16px;margin:24px 0 0">
-      <a href="/search" style="background:#EAB308;color:#1A1412;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Поиск кофеен</a>
-      <a href="/picks" style="color:#EAB308;padding:12px 6px;text-decoration:underline;font-weight:600">Подборки</a>
-      <a href="/download" style="color:#EAB308;padding:12px 6px;text-decoration:underline;font-weight:600">Скачать приложение</a>
-      <a href="/" style="color:#EAB308;padding:12px 6px;text-decoration:underline;font-weight:600">На главную</a>
+      <a href="/search" style="background:${color.accent};color:${color.onAccent};padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600">Поиск кофеен</a>
+      <a href="/picks" style="padding:12px 6px;text-decoration:underline;font-weight:600">Подборки</a>
+      <a href="/download" style="padding:12px 6px;text-decoration:underline;font-weight:600">Скачать приложение</a>
+      <a href="/" style="padding:12px 6px;text-decoration:underline;font-weight:600">На главную</a>
     </p>`,
   );
   return `<!DOCTYPE html>
@@ -249,10 +251,10 @@ function renderGonePage() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, follow">
-  <title>Раздел в приложении — CoffeePeek</title>
+  <title>Раздел в приложении — coffeepeek.</title>
 </head>
-<body style="margin:0;min-height:100vh;background:#1A1412;color:#fff;font-family:'Manrope',system-ui,sans-serif">
-  <header style="border-bottom:1px solid #3D2F28;padding:16px clamp(20px,5vw,64px)"><a href="/" style="color:#fff;text-decoration:none;font-size:20px;font-weight:800;letter-spacing:-.025em">${SERVER_WORDMARK}</a></header>
+<body style="margin:0;min-height:100vh;background:${color.background};color:${color.text};font-family:'Manrope',system-ui,sans-serif">
+  <header style="border-bottom:1px solid ${color.border};padding:16px clamp(20px,5vw,64px)"><a href="/" style="color:${color.text};text-decoration:none;font-size:22px;font-weight:800;letter-spacing:-.025em">${SERVER_WORDMARK}</a></header>
   <div id="server-rendered-content">${SERVER_STYLES}${body}</div>
 </body>
 </html>`;
@@ -290,9 +292,9 @@ function renderHome() {
     `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('');
   return pageLayout(
     'Хороший кофе. В твоём городе.',
-    'Находите кофейни Минска и Беларуси, смотрите адреса, фотографии и часы работы, делитесь впечатлениями в приложении CoffeePeek.',
+    'Находите кофейни Минска и Беларуси, смотрите адреса, фотографии и часы работы, делитесь впечатлениями в приложении coffeepeek.',
     `<section><h2>Кофейный город в одном приложении</h2><p>Карта кофеен, редакционные подборки, поиск кофеен и обжарщиков, меню, фотографии, часы работы, оценки и чекины помогают выбрать место для следующей чашки.</p></section>
-    <nav aria-label="Разделы CoffeePeek"><ul>
+    <nav aria-label="Разделы coffeepeek"><ul>
       <li><a href="/shops">Каталог кофеен</a></li>
       <li><a href="/search">Поиск кофеен и обжарщиков</a></li>
       <li><a href="/picks">Подборки кофеен</a></li>
@@ -334,7 +336,7 @@ function renderEntityNames(items, heading, section) {
   const rows = (items || []).filter(item => item?.name).map(item => {
     const link = section ? entityPath(item, section) : undefined;
     return link
-      ? `<li><a href="${escapeHtml(link)}" style="color:#EAB308">${escapeHtml(item.name)}</a></li>`
+      ? `<li><a href="${escapeHtml(link)}">${escapeHtml(item.name)}</a></li>`
       : `<li>${escapeHtml(item.name)}</li>`;
   });
   return rows.length ? `<section><h2>${escapeHtml(heading)}</h2><ul>${rows.join('')}</ul></section>` : '';
@@ -343,7 +345,7 @@ function renderEntityNames(items, heading, section) {
 function renderShopDetails(shop) {
   const address = shop.location?.address || 'Адрес уточняется';
   const coordinates = shop.location?.latitude != null && shop.location?.longitude != null
-    ? `<a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(shop.location.latitude)}&mlon=${encodeURIComponent(shop.location.longitude)}" style="color:#EAB308">Открыть на карте</a> · <a href="/map?lat=${encodeURIComponent(shop.location.latitude)}&lon=${encodeURIComponent(shop.location.longitude)}" style="color:#EAB308">Карта CoffeePeek</a>`
+    ? `<a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(shop.location.latitude)}&mlon=${encodeURIComponent(shop.location.longitude)}">Открыть на карте</a> · <a href="/map?lat=${encodeURIComponent(shop.location.latitude)}&lon=${encodeURIComponent(shop.location.longitude)}">Карта coffeepeek</a>`
     : '';
   const menuItems = (shop.menu?.items || []).filter((item) => item.availability === 'Present').slice(0, 12);
   const menu = menuItems.length
@@ -364,7 +366,7 @@ function renderShopDetails(shop) {
     shop.description?.trim(),
     `<article>
       <p><strong>Адрес:</strong> ${escapeHtml(address)}</p>
-      ${shop.checkInCount ? `<p><strong>Рейтинг:</strong> ${escapeHtml(shop.rating)} из 5 · ${escapeHtml(shop.checkInCount)} чекинов</p>` : '<p>Пока без чекинов. Первый можно оставить в приложении CoffeePeek.</p>'}
+      ${shop.checkInCount ? `<p><strong>Рейтинг:</strong> ${escapeHtml(shop.rating)} из 5 · ${escapeHtml(shop.checkInCount)} чекинов</p>` : '<p>Пока без чекинов. Первый можно оставить в приложении coffeepeek.</p>'}
       ${coordinates ? `<p>${coordinates}</p>` : ''}
       ${renderShopOpeningHours(shop, escapeHtml)}
       ${photos.length > 1 ? `<section aria-label="Фотографии кофейни">${photos.slice(1).map(photo => renderPhoto(photo, shop.name)).join('')}</section>` : ''}
@@ -373,7 +375,7 @@ function renderShopDetails(shop) {
       ${renderEntityNames(shop.roasters, 'Обжарщики', 'roasters')}
       ${renderEntityNames(shop.beans, 'Кофе')}
       ${renderPublicCheckIns(shop.checkIns)}
-      <nav aria-label="Навигация"><a href="/search" style="color:#EAB308">Все кофейни</a> · <a href="/picks" style="color:#EAB308">Подборки</a> · <a href="/map" style="color:#EAB308">Карта</a></nav>
+      <nav aria-label="Навигация"><a href="/search">Все кофейни</a> · <a href="/picks">Подборки</a> · <a href="/map">Карта</a></nav>
     </article>`,
     { hero },
   );
@@ -408,15 +410,15 @@ function renderPublicCheckIns(items) {
 }
 
 function renderNotFound() {
-  return pageLayout('Страница не найдена', 'Возможно, страница была удалена или ссылка указана неверно.', '<p><a href="/" style="color:#EAB308">На главную</a></p>');
+  return pageLayout('Страница не найдена', 'Возможно, страница была удалена или ссылка указана неверно.', '<p><a href="/">На главную</a></p>');
 }
 
 function renderCheckInNotFound() {
-  return pageLayout('Публикация недоступна', 'Возможно, автор скрыл или удалил её, или она ещё на модерации.', '<p><a href="/" aria-label="На главную" style="color:#EAB308;font-size:24px">←</a></p>');
+  return pageLayout('Публикация недоступна', 'Возможно, автор скрыл или удалил её, или она ещё на модерации.', '<p><a href="/" aria-label="На главную" style="font-size:22px">←</a></p>');
 }
 
 function renderUnavailable() {
-  return pageLayout('Страница временно недоступна', 'Не удалось загрузить данные CoffeePeek. Попробуйте ещё раз позже.', '<p><a href="/" style="color:#EAB308">На главную</a></p>');
+  return pageLayout('Страница временно недоступна', 'Не удалось загрузить данные coffeepeek. Попробуйте ещё раз позже.', '<p><a href="/">На главную</a></p>');
 }
 
 export function renderHomePage(shell) {
@@ -424,7 +426,7 @@ export function renderHomePage(shell) {
     title: HOME_TITLE, description: HOME_DESCRIPTION, canonical: `${SITE_URL}/`,
     structuredData: [
       {
-        '@context': 'https://schema.org', '@type': 'WebSite', name: 'CoffeePeek',
+        '@context': 'https://schema.org', '@type': 'WebSite', name: tokens.name, alternateName: ['coffeepeek', 'CoffeePeek', 'coffeepeek.by'],
         url: `${SITE_URL}/`, description: HOME_DESCRIPTION, inLanguage: 'ru-BY', image: DEFAULT_IMAGE,
       },
       faqSchema(HOME_QUESTIONS),
@@ -443,24 +445,24 @@ export function renderStaticSeoPage(shell, { title, description, path, heading, 
 }
 
 export function renderBusinessPage(shell) {
-  const request = `mailto:${business.email}?subject=${encodeURIComponent('Доступ к бизнесу в CoffeePeek')}&body=${encodeURIComponent(business.requestBody)}`;
+  const request = `mailto:${business.email}?subject=${encodeURIComponent('Доступ к бизнесу в coffeepeek')}&body=${encodeURIComponent(business.requestBody)}`;
   const sections = [['cafes', business.cafes], ['roasters', business.roasters]].map(([id, section]) =>
     `<section id="${id}"><h2>${escapeHtml(section.title)} — ${escapeHtml(section.heading)}</h2>
       <p>${escapeHtml(section.intro)}</p><ul>${section.features.map(item =>
         `<li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></li>`).join('')}</ul></section>`).join('');
   const content = pageLayout(business.heading.join(' '), business.intro, `
-    <p><a href="#access" style="color:#EAB308">Получить доступ</a></p>
+    <p><a href="#access">Получить доступ</a></p>
     ${sections}
     <section id="access"><h2>Как получить доступ</h2><ol>${business.steps.map(step =>
       `<li><h3>${escapeHtml(step.title)}</h3><p>${escapeHtml(step.text)}</p></li>`).join('')}</ol>
-      <p><a href="${escapeHtml(request)}" style="color:#EAB308">Написать нам: ${escapeHtml(business.email)}</a></p>
-      <p>Если почта не открывается, используйте <a href="/support" style="color:#EAB308">форму поддержки</a>.</p>
+      <p><a href="${escapeHtml(request)}">Написать нам: ${escapeHtml(business.email)}</a></p>
+      <p>Если почта не открывается, используйте <a href="/support">форму поддержки</a>.</p>
     </section>
     <section><h2>Частые вопросы</h2>${business.questions.map(question =>
       `<details><summary>${escapeHtml(question.title)}</summary><p>${escapeHtml(question.answer)}</p></details>`).join('')}</section>
-    <nav aria-label="Информация о CoffeePeek"><a href="/" style="color:#EAB308">Главная</a> · <a href="/support" style="color:#EAB308">Поддержка</a></nav>`);
+    <nav aria-label="Информация о coffeepeek"><a href="/">Главная</a> · <a href="/support">Поддержка</a></nav>`);
   return injectContent(replaceMeta(shell, {
-    title: `CoffeePeek | ${business.title}`,
+    title: `coffeepeek. | ${business.title}`,
     description: business.description,
     canonical: `${SITE_URL}/business`,
     structuredData: faqSchema(business.questions),
@@ -539,14 +541,14 @@ function renderCheckInFacts(checkIn) {
 
 function renderCheckIn(checkIn, title, description, image) {
   const links = [
-    entityPath({ address: checkIn.shop }, 'coffee-shops') && `<a href="${escapeHtml(checkIn.shop.canonicalPath)}" style="color:#EAB308">${escapeHtml(checkIn.shopName || 'Кофейня')}</a>`,
-    entityPath({ address: checkIn.author }, 'users') ? `<a href="${escapeHtml(checkIn.author.canonicalPath)}" style="color:#EAB308">${escapeHtml(checkIn.username || 'Пользователь')}</a>` : `<span>${escapeHtml(checkIn.username || 'Пользователь')}</span>`,
+    entityPath({ address: checkIn.shop }, 'coffee-shops') && `<a href="${escapeHtml(checkIn.shop.canonicalPath)}">${escapeHtml(checkIn.shopName || 'Кофейня')}</a>`,
+    entityPath({ address: checkIn.author }, 'users') ? `<a href="${escapeHtml(checkIn.author.canonicalPath)}">${escapeHtml(checkIn.username || 'Пользователь')}</a>` : `<span>${escapeHtml(checkIn.username || 'Пользователь')}</span>`,
   ].filter(Boolean);
   return pageLayout(title, checkIn.text?.trim() || description, `<article aria-label="Публичный чекин">
       ${renderCheckInFacts(checkIn)}
       ${image !== DEFAULT_IMAGE ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" class="sr-photo" fetchpriority="high">` : ''}
       ${links.length ? `<p>${links.join(' · ')}</p>` : ''}
-      <p><a href="/" aria-label="На главную" style="color:#EAB308;font-size:24px">←</a></p>
+      <p><a href="/" aria-label="На главную" style="font-size:22px">←</a></p>
     </article>`);
 }
 
@@ -590,15 +592,15 @@ function renderPicksList(items) {
   const cards = items.map(item => {
     const cover = resolveApiMediaUrl(item.cover?.url);
     return `<li style="margin:0 0 24px">
-      <h2><a href="${escapeHtml(item.canonicalPath)}" style="color:#EAB308">${escapeHtml(item.title)}</a></h2>
-      <p style="color:#A39E93">${escapeHtml(item.cityName || 'Все города')} · ${escapeHtml(item.visibleShopCount)} кофеен</p>
+      <h2><a href="${escapeHtml(item.canonicalPath)}">${escapeHtml(item.title)}</a></h2>
+      <p style="color:var(--muted)">${escapeHtml(item.cityName || 'Все города')} · ${escapeHtml(item.visibleShopCount)} кофеен</p>
       ${cover ? renderPhoto(cover, item.title) : ''}
       ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
     </li>`;
   }).join('');
   return `<section>
     ${cards ? `<ul>${cards}</ul>` : '<p>Пока нет опубликованных подборок.</p>'}
-    <nav aria-label="Навигация"><a href="/search" style="color:#EAB308">Поиск кофеен</a> · <a href="/map" style="color:#EAB308">Карта</a> · <a href="/roasters" style="color:#EAB308">Обжарщики</a></nav>
+    <nav aria-label="Навигация"><a href="/search">Поиск кофеен</a> · <a href="/map">Карта</a> · <a href="/roasters">Обжарщики</a></nav>
   </section>`;
 }
 
@@ -609,15 +611,15 @@ function renderPickDetail(pick) {
     const title = item.name || 'Кофейня';
     const address = [item.cityName, item.streetAddress].filter(Boolean).join(', ');
     return `<li style="margin:0 0 20px">
-      <h3>${index + 1}. ${path ? `<a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(title)}</a>` : escapeHtml(title)}</h3>
+      <h3>${index + 1}. ${path ? `<a href="${escapeHtml(path)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</h3>
       ${address ? `<p>${escapeHtml(address)}</p>` : ''}
       ${item.checkInCount && typeof item.rating === 'number' ? `<p>Рейтинг: ${escapeHtml(item.rating)} из 5 · ${escapeHtml(item.checkInCount)} чекинов</p>` : ''}
       ${item.note ? `<blockquote>${escapeHtml(item.note)}</blockquote>` : ''}
     </li>`;
   }).join('');
   return `<article>
-    <nav aria-label="Навигационная цепочка"><a href="/picks" style="color:#EAB308">Все подборки</a></nav>
-    <p style="color:#A39E93">${escapeHtml(pick.cityName || 'Все города')} · ${escapeHtml(pick.visibleShopCount ?? pick.items?.length ?? 0)} кофеен</p>
+    <nav aria-label="Навигационная цепочка"><a href="/picks">Все подборки</a></nav>
+    <p style="color:var(--muted)">${escapeHtml(pick.cityName || 'Все города')} · ${escapeHtml(pick.visibleShopCount ?? pick.items?.length ?? 0)} кофеен</p>
     ${cover ? renderPhoto(cover, pick.title) : ''}
     <section><h2>Кофейни в подборке</h2>${shops ? `<ol>${shops}</ol>` : '<p>В этой подборке пока нет кофеен.</p>'}</section>
   </article>`;
@@ -630,14 +632,14 @@ function renderRoasterDetails(roaster) {
     : '';
   const shops = (roaster.shops || []).flatMap(shop => {
     const path = entityPath({ address: shop.address ?? shop.publicAddress }, 'coffee-shops');
-    return path ? [`<li><a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(shop.name)}</a></li>`] : [];
+    return path ? [`<li><a href="${escapeHtml(path)}">${escapeHtml(shop.name)}</a></li>`] : [];
   });
   const bags = (roaster.coffeeShelf?.items ?? []).slice(0, 9).flatMap(bag => {
     if (typeof bag?.slug !== 'string' || !bag.slug || !bag.name) return [];
     return [`<li><a href="/coffees/${encodeURIComponent(bag.slug)}">${escapeHtml(bag.name)}</a></li>`];
   });
   return `<article>
-    <nav aria-label="Навигационная цепочка"><a href="/roasters" style="color:#EAB308">Все обжарщики</a> · <a href="/search" style="color:#EAB308">Поиск кофеен</a></nav>
+    <nav aria-label="Навигационная цепочка"><a href="/roasters">Все обжарщики</a> · <a href="/search">Поиск кофеен</a></nav>
     ${roaster.location?.address ? `<p><strong>Адрес:</strong> ${escapeHtml(roaster.location.address)}</p>` : ''}
     ${photos.length ? `<section aria-label="Фотографии обжарщика">${photos.map(photo => renderPhoto(photo, roaster.name)).join('')}</section>` : ''}
     ${tags}
@@ -660,21 +662,21 @@ export async function renderPublicPage(request) {
   if (page === 'home') return { html: renderHomePage(shell), status: 200 };
   if (page === 'business') return { html: renderBusinessPage(shell), status: 200 };
   if (page === 'not-found') {
-    const html = replaceMeta(shell, { title: 'Страница не найдена — CoffeePeek', description: 'Запрашиваемая страница не существует.', canonical: `${SITE_URL}${url.searchParams.get('path') || '/'}`, noindex: true });
+    const html = replaceMeta(shell, { title: 'Страница не найдена — coffeepeek.', description: 'Запрашиваемая страница не существует.', canonical: `${SITE_URL}${url.searchParams.get('path') || '/'}`, noindex: true });
     return { html: injectContent(html, renderNotFound()), status: 404, noindex: true };
   }
   if (page === 'picks') {
     const { items, cities, ok } = await fetchAllEditorialCollections();
     if (!ok) {
       return {
-        html: injectContent(replaceMeta(shell, { title: 'Подборки кофеен — CoffeePeek', description: 'Подборки кофеен временно недоступны.', canonical: `${SITE_URL}/picks`, noindex: true }), renderUnavailable()),
+        html: injectContent(replaceMeta(shell, { title: 'Подборки кофеен — coffeepeek.', description: 'Подборки кофеен временно недоступны.', canonical: `${SITE_URL}/picks`, noindex: true }), renderUnavailable()),
         status: 503,
       };
     }
     const hasFilter = url.searchParams.has('city') || url.searchParams.has('citySlug');
     const canonical = `${SITE_URL}/picks`;
-    const title = 'Подборки кофеен Минска и Беларуси — CoffeePeek';
-    const description = 'Тематические и городские подборки кофеен от редакции CoffeePeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.';
+    const title = 'Подборки кофеен Минска и Беларуси — coffeepeek.';
+    const description = 'Тематические и городские подборки кофеен от редакции coffeepeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.';
     const structuredData = [
       {
         '@context': 'https://schema.org',
@@ -692,13 +694,13 @@ export async function renderPublicPage(request) {
           })),
         },
       },
-      breadcrumbSchema([{ name: 'CoffeePeek', item: `${SITE_URL}/` }, { name: 'Подборки', item: canonical }]),
+      breadcrumbSchema([{ name: 'coffeepeek.', item: `${SITE_URL}/` }, { name: 'Подборки', item: canonical }]),
     ];
     const html = injectSsrPayload(
       replaceMeta(shell, { title, description, canonical, noindex: hasFilter, structuredData }),
       { kind: 'picks', key: 'all', data: { items, cities } },
     );
-    return { html: injectContent(html, pageLayout('Подборки CoffeePeek', description, renderPicksList(items))), status: 200, noindex: hasFilter };
+    return { html: injectContent(html, pageLayout('Подборки coffeepeek', description, renderPicksList(items))), status: 200, noindex: hasFilter };
   }
   if (page === 'pick') {
     const slug = url.searchParams.get('slug') || '';
@@ -712,7 +714,7 @@ export async function renderPublicPage(request) {
       const status = result.ok ? 503 : result.status;
       const content = status === 404 ? renderNotFound() : renderUnavailable();
       return {
-        html: injectContent(replaceMeta(shell, { title: 'Подборка недоступна — CoffeePeek', description: 'Подборка CoffeePeek недоступна.', canonical: `${SITE_URL}${path}`, noindex: true }), content),
+        html: injectContent(replaceMeta(shell, { title: 'Подборка недоступна — coffeepeek.', description: 'Подборка coffeepeek недоступна.', canonical: `${SITE_URL}${path}`, noindex: true }), content),
         status,
         retryAfter: result.retryAfter,
         noindex: status === 404,
@@ -722,9 +724,9 @@ export async function renderPublicPage(request) {
       return { html: '', status: 301, location: data.canonicalPath };
     }
     const canonical = `${SITE_URL}${data.canonicalPath || path}`;
-    const title = `${data.title.trim()} — подборка кофеен | CoffeePeek`;
+    const title = `${data.title.trim()} — подборка кофеен | coffeepeek.`;
     const description = excerpt(data.description)
-      || `Подборка кофеен «${data.title}» на CoffeePeek: ${data.visibleShopCount ?? data.items.length} заведений с адресами, фото и отзывами.`;
+      || `Подборка кофеен «${data.title}» на coffeepeek: ${data.visibleShopCount ?? data.items.length} заведений с адресами, фото и отзывами.`;
     const image = resolveApiMediaUrl(data.cover?.url) || DEFAULT_IMAGE;
     const shopList = data.items.flatMap((item, index) => {
       const shopPath = entityPath({ address: item.address }, 'coffee-shops');
@@ -741,7 +743,7 @@ export async function renderPublicPage(request) {
         mainEntity: { '@type': 'ItemList', itemListElement: shopList },
       },
       breadcrumbSchema([
-        { name: 'CoffeePeek', item: `${SITE_URL}/` },
+        { name: 'coffeepeek.', item: `${SITE_URL}/` },
         { name: 'Подборки', item: `${SITE_URL}/picks` },
         { name: data.title, item: canonical },
       ]),
@@ -765,7 +767,7 @@ export async function renderPublicPage(request) {
     const canonical = `${SITE_URL}${canonicalPath}`;
     const errorPage = (status, retryAfter) => {
       const title = status === 404 ? 'Страница не найдена' : 'Каталог временно недоступен';
-      return { html: injectContent(replaceMeta(shell, { title: `${title} — CoffeePeek`, description: title, canonical, noindex: true }),
+      return { html: injectContent(replaceMeta(shell, { title: `${title} — coffeepeek.`, description: title, canonical, noindex: true }),
         status === 404 ? renderNotFound() : renderUnavailable()), status, noindex: true, retryAfter };
     };
     if (!validPage || (page === 'city' && (!city || (topic && !cityTopic)))) return errorPage(404);
@@ -795,7 +797,7 @@ export async function renderPublicPage(request) {
     const heading = isSearch ? 'Поиск кофеен и обжарщиков' : cityTopic?.heading || cityHeading || shopCatalog.heading;
     const baseTitle = isSearch ? 'Поиск кофеен и обжарщиков Минска и Беларуси'
       : cityTopic?.title || (city ? `${cityHeading} — адреса, меню и отзывы` : shopCatalog.title);
-    const title = `${baseTitle}${current > 1 ? ` — страница ${current}` : ''} | CoffeePeek`;
+    const title = `${baseTitle}${current > 1 ? ` — страница ${current}` : ''} | coffeepeek.`;
     const description = cityTopic?.description || (city ? `${cityHeading}: адреса, фото, меню и отзывы. ${city.guide}` : shopCatalog.description);
     const noindex = isSearch || hasFilter;
     const shops = data.items.flatMap(shop => {
@@ -810,7 +812,7 @@ export async function renderPublicPage(request) {
         })) },
       },
       breadcrumbSchema([
-        { name: 'CoffeePeek', item: `${SITE_URL}/` },
+        { name: 'coffeepeek.', item: `${SITE_URL}/` },
         ...(basePath !== '/shops' ? [{ name: 'Каталог кофеен', item: `${SITE_URL}/shops` }] : []),
         ...(cityTopic ? [{ name: cityHeading, item: `${SITE_URL}/cities/${city.slug}` }] : []),
         { name: heading, item: `${SITE_URL}${basePath}` },
@@ -818,7 +820,7 @@ export async function renderPublicPage(request) {
       ]),
     ];
     const shopLinks = shops.map(({ shop, path }) =>
-      `<li><a href="${escapeHtml(path)}" style="color:#EAB308">${escapeHtml(shop.name)}</a>${shop.addressLine ? ` — ${escapeHtml(shop.addressLine)}` : ''}</li>`).join('');
+      `<li><a href="${escapeHtml(path)}">${escapeHtml(shop.name)}</a>${shop.addressLine ? ` — ${escapeHtml(shop.addressLine)}` : ''}</li>`).join('');
     const body = `<nav aria-label="Разделы каталога"><a href="/shops">Каталог</a> · <a href="/picks">Подборки</a> · <a href="/roasters">Обжарщики</a> · <a href="/map">Карта кофеен</a></nav>
       ${cityTopic ? `<p>${escapeHtml(cityTopic.guide)}</p>` : ''}
       <section><h2>Адреса кофеен</h2>${shopLinks ? `<ul>${shopLinks}</ul>` : '<p>Список кофеен обновляется.</p>'}</section>
@@ -836,13 +838,13 @@ export async function renderPublicPage(request) {
     const items = result.body?.data;
     if (!result.ok || !Array.isArray(items)) {
       return {
-        html: injectContent(replaceMeta(shell, { title: 'Обжарщики кофе — CoffeePeek', description: 'Список обжарщиков временно недоступен.', canonical, noindex: true }), renderUnavailable()),
+        html: injectContent(replaceMeta(shell, { title: 'Обжарщики кофе — coffeepeek.', description: 'Список обжарщиков временно недоступен.', canonical, noindex: true }), renderUnavailable()),
         status: result.status || 503,
         retryAfter: result.retryAfter,
       };
     }
-    const title = 'Обжарщики кофе — ассортимент, кофейни и контакты | CoffeePeek';
-    const description = 'Обжарщики спешелти кофе на CoffeePeek: кофейни, где варят их зерно, особенности обжарки и контакты.';
+    const title = 'Обжарщики кофе — ассортимент, кофейни и контакты | coffeepeek.';
+    const description = 'Обжарщики спешелти кофе на coffeepeek: кофейни, где варят их зерно, особенности обжарки и контакты.';
     const listItems = items.flatMap((roaster, index) => {
       const roasterPath = entityPath(roaster, 'roasters');
       return roasterPath ? [{ '@type': 'ListItem', position: index + 1, name: roaster.name, url: `${SITE_URL}${roasterPath}` }] : [];
@@ -856,13 +858,13 @@ export async function renderPublicPage(request) {
         url: canonical,
         mainEntity: { '@type': 'ItemList', itemListElement: listItems },
       },
-      breadcrumbSchema([{ name: 'CoffeePeek', item: `${SITE_URL}/` }, { name: 'Обжарщики', item: canonical }]),
+      breadcrumbSchema([{ name: 'coffeepeek.', item: `${SITE_URL}/` }, { name: 'Обжарщики', item: canonical }]),
     ];
     const links = items.flatMap(roaster => {
       const roasterPath = entityPath(roaster, 'roasters');
-      return roasterPath ? [`<li><a href="${escapeHtml(roasterPath)}" style="color:#EAB308">${escapeHtml(roaster.name)}</a></li>`] : [];
+      return roasterPath ? [`<li><a href="${escapeHtml(roasterPath)}">${escapeHtml(roaster.name)}</a></li>`] : [];
     }).join('');
-    const body = `<nav aria-label="Разделы"><a href="/search" style="color:#EAB308">Кофейни</a> · <a href="/picks" style="color:#EAB308">Подборки</a> · <a href="/map" style="color:#EAB308">Карта</a></nav>
+    const body = `<nav aria-label="Разделы"><a href="/search">Кофейни</a> · <a href="/picks">Подборки</a> · <a href="/map">Карта</a></nav>
       <section><h2>Обжарщики кофе</h2>${links ? `<ul>${links}</ul>` : '<p>Список обжарщиков пуст.</p>'}</section>`;
     let html = replaceMeta(shell, { title, description, canonical, noindex: hasFilter, structuredData });
     if (!hasFilter) html = injectSsrPayload(html, { kind: 'roasters-list', key: 'all', data: items });
@@ -871,14 +873,14 @@ export async function renderPublicPage(request) {
   if (page === 'map') {
     const canonical = `${SITE_URL}/map`;
     const hasCoords = url.searchParams.has('lat') || url.searchParams.has('lon') || url.searchParams.has('shop') || url.searchParams.has('wave') || url.searchParams.has('city');
-    const title = 'Карта кофеен Минска и Беларуси — CoffeePeek';
-    const description = 'Интерактивная карта кофеен Минска и Беларуси на CoffeePeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.';
+    const title = 'Карта кофеен Минска и Беларуси — coffeepeek.';
+    const description = 'Интерактивная карта кофеен Минска и Беларуси на coffeepeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.';
     const structuredData = [
       { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: canonical, inLanguage: 'ru-BY' },
-      breadcrumbSchema([{ name: 'CoffeePeek', item: `${SITE_URL}/` }, { name: 'Карта кофеен', item: canonical }]),
+      breadcrumbSchema([{ name: 'coffeepeek.', item: `${SITE_URL}/` }, { name: 'Карта кофеен', item: canonical }]),
     ];
     const body = `<p>Используйте карту для поиска кофеен рядом, просмотра кофейных зон и перехода к карточкам заведений.</p>
-      <nav aria-label="Разделы"><a href="/search" style="color:#EAB308">Список кофеен</a> · <a href="/picks" style="color:#EAB308">Подборки</a> · <a href="/roasters" style="color:#EAB308">Обжарщики</a></nav>`;
+      <nav aria-label="Разделы"><a href="/search">Список кофеен</a> · <a href="/picks">Подборки</a> · <a href="/roasters">Обжарщики</a></nav>`;
     const html = replaceMeta(shell, { title, description, canonical, noindex: hasCoords, structuredData });
     return { html: injectContent(html, pageLayout('Карта кофеен', description, body)), status: 200, noindex: hasCoords };
   }
@@ -900,8 +902,8 @@ export async function renderPublicPage(request) {
       return { html: injectContent(html, status === 404 ? renderNotFound() : renderUnavailable()), status, noindex: true, retryAfter: result.retryAfter };
     }
     if (path !== canonicalPath) return { html: '', status: 301, location: canonicalPath };
-    const description = excerpt(data.description) || `Кофе «${data.name}» на CoffeePeek.`;
-    const title = `${data.name} — CoffeePeek`;
+    const description = excerpt(data.description) || `Кофе «${data.name}» на coffeepeek.`;
+    const title = `${data.name} — coffeepeek.`;
     const html = injectSsrPayload(replaceMeta(shell, {
       title, description, canonical: SITE_URL + canonicalPath, noindex: true,
     }), { kind: 'coffee', key: slug, data });
@@ -918,13 +920,13 @@ export async function renderPublicPage(request) {
     if (!result.ok || !checkIn || !isPublicCheckIn(checkIn)) {
       const status = result.ok ? checkIn ? 404 : 503 : result.status;
       const content = status === 404 ? renderCheckInNotFound() : renderUnavailable();
-      return { html: injectContent(replaceMeta(shell, { title: 'Публикация недоступна — CoffeePeek', description: 'Публикация CoffeePeek недоступна.', canonical, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
+      return { html: injectContent(replaceMeta(shell, { title: 'Публикация недоступна — coffeepeek.', description: 'Публикация coffeepeek недоступна.', canonical, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
     }
     const title = checkInTitle(checkIn);
     const description = checkInDescription(checkIn, title);
     const image = checkInImage(checkIn);
     const html = injectSsrPayload(
-      replaceMeta(shell, { title: `${title} — CoffeePeek`, description, canonical, type: 'article', noindex: true, ...image }),
+      replaceMeta(shell, { title: `${title} — coffeepeek.`, description, canonical, type: 'article', noindex: true, ...image }),
       { kind: 'check-in', id, data: checkIn },
     );
     return { html: injectContent(html, renderCheckIn(checkIn, title, description, image.image)), status: 200, noindex: true };
@@ -944,7 +946,7 @@ export async function renderPublicPage(request) {
   if (!result.ok || !data || !address || !entityPath({ address }, prefix)) {
     const status = result.ok ? 503 : result.status;
     const content = status === 404 ? renderNotFound() : renderUnavailable();
-    return { html: injectContent(replaceMeta(shell, { title: 'CoffeePeek', description: 'Публичная страница CoffeePeek', canonical: `${SITE_URL}${path}`, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
+    return { html: injectContent(replaceMeta(shell, { title: 'coffeepeek.', description: 'Публичная страница coffeepeek', canonical: `${SITE_URL}${path}`, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
   }
   if (path !== address.canonicalPath) return { html: '', status: 301, location: address.canonicalPath };
   const canonical = SITE_URL + address.canonicalPath;
@@ -966,9 +968,9 @@ export async function renderPublicPage(request) {
     return { html: injectContent(html, renderShopDetails(data)), status: 200 };
   }
   if (kind === 'roasters') {
-    const title = `${data.name || 'Обжарщик'} — обжарщик кофе, кофейни и контакты | CoffeePeek`;
+    const title = `${data.name || 'Обжарщик'} — обжарщик кофе, кофейни и контакты | coffeepeek.`;
     const about = typeof data.about === 'string' ? data.about.trim() : '';
-    const description = excerpt(about) || `Обжарщик кофе «${data.name || 'CoffeePeek'}»: кофейни, где представлено зерно, и контакты на CoffeePeek.`;
+    const description = excerpt(about) || `Обжарщик кофе «${data.name || 'coffeepeek'}»: кофейни, где представлено зерно, и контакты на coffeepeek.`;
     const website = safeWebsite(data.contact?.siteLink);
     const instagram = data.contact?.instagramLink ? safeWebsite(data.contact.instagramLink) : '';
     const sameAs = [website, instagram].filter(Boolean);
@@ -983,7 +985,7 @@ export async function renderPublicPage(request) {
         ...(sameAs.length ? { sameAs } : {}),
       },
       breadcrumbSchema([
-        { name: 'CoffeePeek', item: `${SITE_URL}/` },
+        { name: 'coffeepeek.', item: `${SITE_URL}/` },
         { name: 'Обжарщики', item: `${SITE_URL}/roasters` },
         { name: data.name || 'Обжарщик', item: canonical },
       ]),
@@ -994,13 +996,13 @@ export async function renderPublicPage(request) {
     );
     return { html: injectContent(html, pageLayout(data.name || 'Обжарщик', about, renderRoasterDetails(data))), status: 200, noStore: true };
   }
-  const title = data.userName || 'CoffeePeek';
+  const title = data.userName || 'coffeepeek';
   const about = typeof data.about === 'string' ? data.about.trim() : '';
-  const description = about || `Публичный профиль ${title} в CoffeePeek${data.checkInCount > 0 ? `: чекинов — ${data.checkInCount}` : ''}.`;
+  const description = about || `Публичный профиль ${title} в coffeepeek${data.checkInCount > 0 ? `: чекинов — ${data.checkInCount}` : ''}.`;
   const thinProfile = Boolean(data.isBlockedByViewer) || !(data.checkInCount > 1);
   const checkIns = data.isBlockedByViewer ? '' : await renderProfileCheckIns(address.slug);
   const html = injectSsrPayload(
-    replaceMeta(shell, { title: `${title} — CoffeePeek`, description, canonical, image, noindex: thinProfile }),
+    replaceMeta(shell, { title: `${title} — coffeepeek.`, description, canonical, image, noindex: thinProfile }),
     { kind: 'users', segment: address.slug, address, data },
   );
   return {

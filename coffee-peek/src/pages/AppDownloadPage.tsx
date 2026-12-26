@@ -29,14 +29,14 @@ const AppDownloadPage: React.FC<{ autoRedirect?: boolean }> = ({ autoRedirect = 
   }, [autoRedirect, data, isError]);
 
   return (
-    <div className="min-h-screen" style={{ background: c.background, color: c.textPrimary }}>
+    <div className="min-h-screen" style={{ background: c.background, color: c.text }}>
       <Header />
       <main id="main-content" className="px-5 pb-10 pt-6 text-center sm:pt-12" aria-labelledby="app-download-title">
-        <PageHead id="app-download-title" gear={['cup', 'chemex']} title="Хороший кофе. Всегда под рукой." lead="Выбери, как установить CoffeePeek." />
-        <div className="mx-auto mb-4 mt-8 hidden w-fit rounded-[28px] p-5 sm:block" style={{ background: '#FFFFFF' }}>
-          <QRCodeSVG value={APP_DOWNLOAD_URL} size={192} title="Сканируй, чтобы скачать CoffeePeek" />
+        <PageHead id="app-download-title" gear={['cup', 'chemex']} title="Хороший кофе. Всегда под рукой." lead="Выбери, как установить coffeepeek." />
+        <div className="mx-auto mb-4 mt-8 hidden w-fit rounded-card p-5 sm:block" style={{ background: '#FFFFFF' }}>
+          <QRCodeSVG value={APP_DOWNLOAD_URL} size={192} title="Сканируй, чтобы скачать coffeepeek" />
         </div>
-        <p className="mx-auto mb-8 hidden max-w-sm text-base lowercase sm:block" style={{ color: c.textSecondary }}>Наведи камеру телефона на код, и откроется магазин приложений.</p>
+        <p className="mx-auto mb-8 hidden max-w-sm text-body lowercase sm:block" style={{ color: c.textSecondary }}>Наведи камеру телефона на код, и откроется магазин приложений.</p>
         <MobileAppDownload variant="inline" className="mt-7 sm:mt-0" />
         <Link to="/" className="auth-link mt-8">На главную</Link>
       </main>

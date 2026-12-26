@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resolveEditorialCoverUrl, type PublicEditorialSummary } from '../../api/editorialCollections';
-import { brand, dark as c } from '../../design-system';
+import { dark as c } from '../../design-system';
 import { ArrowRight, MapPin } from '../Icon';
 
 function shopsCountLabel(count: number): string {
@@ -33,16 +33,16 @@ export function EditorialCollectionCard({ item }: { item: PublicEditorialSummary
           <div
             className="flex h-full w-full items-center justify-center p-6 text-center"
             style={{
-              background: 'linear-gradient(135deg, #2D241F 0%, #1A1412 65%, rgba(234, 179, 8, 0.22) 100%)',
-              color: '#FFFFFF',
+              background: 'linear-gradient(135deg, var(--color-surface) 0%, var(--color-background) 65%, color-mix(in srgb, var(--color-accent) 22%, transparent) 100%)',
+              color: 'var(--color-on-photo)',
             }}
           >
-            <span aria-hidden className="font-extended text-xl font-black tracking-tight text-white">{item.title}</span>
+            <span aria-hidden className="text-title3 tracking-tight text-white">{item.title}</span>
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           <span className="discovery-pill-glass">
-            <MapPin size={12} weight="fill" color={brand.primary} aria-hidden />
+            <MapPin size={12} weight="fill" color={c.accent} aria-hidden />
             {city}
           </span>
           <span className="discovery-pill-glass">{count}</span>
@@ -51,13 +51,13 @@ export function EditorialCollectionCard({ item }: { item: PublicEditorialSummary
 
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 [overflow-wrap:anywhere] text-lg font-extrabold leading-snug tracking-tight group-hover:underline sm:text-xl">
+          <h3 className="min-w-0 flex-1 [overflow-wrap:anywhere] text-title3 tracking-tight group-hover:underline ">
             {item.title}
           </h3>
-          <ArrowRight size={18} color={brand.primary} className="mt-1 shrink-0" aria-hidden />
+          <ArrowRight size={18} color={c.accent} className="mt-1 shrink-0" aria-hidden />
         </div>
         {item.description?.trim() && (
-          <p className="discovery-line-clamp-2 text-sm leading-relaxed" style={{ color: c.textSecondary }}>
+          <p className="discovery-line-clamp-2 text-callout leading-relaxed" style={{ color: c.textSecondary }}>
             {item.description.trim()}
           </p>
         )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { Map as MapLibreMap } from 'maplibre-gl';
@@ -14,7 +14,7 @@ import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { Shimmer } from '../components/skeletons';
 import WobbleRing from '../components/WobbleRing';
 import { useToast } from '../contexts/ToastContext';
-import { brand, dark as c } from '../design-system';
+import { dark as c } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { createMapMarkerLayer, type MapMarkerSpec } from '../map/markerTransitions';
 import {
@@ -68,8 +68,8 @@ export default function MapExplorePage() {
   const reducedMotion = usePrefersReducedMotion();
   const [searchParams] = useSearchParams();
 
-  usePageTitle('Карта кофеен Минска и Беларуси — CoffeePeek', {
-    description: 'Интерактивная карта кофеен Минска и Беларуси на CoffeePeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.',
+  usePageTitle('Карта кофеен Минска и Беларуси — coffeepeek.', {
+    description: 'Интерактивная карта кофеен Минска и Беларуси на coffeepeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.',
     canonicalPath: '/map',
   });
 
@@ -322,16 +322,9 @@ export default function MapExplorePage() {
   const searchResults = searchQuery.data?.items ?? [];
   const previewShop: DetailedCoffeeShop | undefined = selectedShopQuery.data;
 
-  const themeVars = {
-    '--map-glass-bg': 'rgba(26, 20, 18, 0.84)',
-    '--map-glass-border': '#3D2F28',
-    '--map-text': c.textPrimary,
-    '--map-muted': c.textSecondary,
-  } as CSSProperties;
-
   return (
-    <main id="main-content" className="map-explore-viewport" style={themeVars}>
-      <h1 className="sr-only">Интерактивная карта кофеен CoffeePeek</h1>
+    <main id="main-content" className="map-explore-viewport">
+      <h1 className="sr-only">Интерактивная карта кофеен coffeepeek</h1>
       <div ref={containerRef} className="map-explore-canvas" aria-label="Карта кофеен" />
 
       <div className="map-explore-topbar">
@@ -354,7 +347,7 @@ export default function MapExplorePage() {
               }}
               placeholder="Найти кофейню на карте…"
               aria-label="Найти кофейню на карте"
-              className="map-explore-glass h-11 w-full rounded-full pl-10 pr-10 text-sm font-medium focus:border-[#EAB308] focus:outline-none"
+              className="map-explore-glass h-12 w-full rounded-full pl-10 pr-10 text-callout font-medium focus:border-accent focus:outline-none"
             />
             {searchText && (
               <button
@@ -370,14 +363,14 @@ export default function MapExplorePage() {
 
             {searchFocused && searchText.trim().length >= 2 && (
               <div
-                className="map-explore-glass absolute left-0 right-0 top-12 max-h-72 overflow-y-auto rounded-2xl p-1.5"
+                className="map-explore-glass absolute left-0 right-0 top-12 max-h-72 overflow-y-auto rounded-block p-1.5"
                 role="listbox"
                 aria-label="Результаты поиска на карте"
               >
                 {searchQuery.isPending ? (
-                  <p className="px-3 py-2 text-xs" style={{ color: c.textSecondary }}>Ищем кофейни…</p>
+                  <p className="px-3 py-2 text-caption" style={{ color: c.textSecondary }}>Ищем кофейни…</p>
                 ) : searchResults.length === 0 ? (
-                  <p className="px-3 py-2 text-xs" style={{ color: c.textSecondary }}>Ничего не найдено</p>
+                  <p className="px-3 py-2 text-caption" style={{ color: c.textSecondary }}>Ничего не найдено</p>
                 ) : (
                   searchResults.map(shop => (
                     <button
@@ -387,10 +380,10 @@ export default function MapExplorePage() {
                         event.preventDefault();
                         void selectSearchResult(shop);
                       }}
-                      className="flex min-h-11 w-full flex-col items-start rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/5"
+                      className="flex min-h-11 w-full flex-col items-start rounded-photo px-3 py-2 text-left transition-colors hover:bg-white/5"
                     >
-                      <span className="text-sm font-bold">{shop.name}</span>
-                      <span className="text-xs" style={{ color: c.textSecondary }}>{shop.addressLine}</span>
+                      <span className="text-callout font-bold">{shop.name}</span>
+                      <span className="text-caption" style={{ color: c.textSecondary }}>{shop.addressLine}</span>
                     </button>
                   ))
                 )}
@@ -405,8 +398,8 @@ export default function MapExplorePage() {
             aria-pressed={waveFilter === undefined}
             aria-label="Все волны кофе"
             onClick={() => setWaveFilter(undefined)}
-            className="map-explore-glass min-h-11 shrink-0 rounded-full px-4 text-xs font-bold lowercase"
-            style={waveFilter === undefined ? { background: brand.primary, borderColor: brand.primary, color: '#1A1412' } : undefined}
+            className="map-explore-glass min-h-11 shrink-0 rounded-full px-4 text-caption font-bold lowercase"
+            style={waveFilter === undefined ? { background: c.accent, borderColor: c.accent, color: 'var(--color-on-accent)' } : undefined}
           >
             Все
           </button>
@@ -421,8 +414,8 @@ export default function MapExplorePage() {
                 aria-label={waveLabel}
                 title={waveLabel}
                 onClick={() => setWaveFilter(active ? undefined : wave)}
-                className="map-explore-glass min-h-11 min-w-11 shrink-0 rounded-full px-3.5 text-xs font-bold"
-                style={active ? { background: brand.primary, borderColor: brand.primary, color: '#1A1412' } : undefined}
+                className="map-explore-glass min-h-11 min-w-11 shrink-0 rounded-full px-3.5 text-caption font-bold"
+                style={active ? { background: c.accent, borderColor: c.accent, color: 'var(--color-on-accent)' } : undefined}
               >
                 {getCoffeeWaveRoman(wave)}
               </button>
@@ -437,13 +430,13 @@ export default function MapExplorePage() {
       </div>
 
       {mapError && (
-        <div className="map-explore-glass absolute left-1/2 top-28 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-xs font-semibold">
+        <div className="map-explore-glass absolute left-1/2 top-28 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-caption font-semibold">
           <span>Не удалось загрузить точки карты</span>
           <button
             type="button"
             onClick={() => mapRef.current && void loadViewport(mapRef.current)}
             className="underline"
-            style={{ color: brand.primary }}
+            style={{ color: c.accent }}
           >
             Повторить
           </button>
@@ -458,7 +451,7 @@ export default function MapExplorePage() {
           title="Кофейные зоны"
           onClick={() => setShowZones(value => !value)}
           className="map-explore-glass map-explore-control-btn"
-          style={showZones ? { borderColor: brand.primary, color: brand.primary } : undefined}
+          style={showZones ? { borderColor: c.accent, color: c.accent } : undefined}
         >
           <Polygon size={20} aria-hidden />
         </button>
@@ -511,7 +504,7 @@ export default function MapExplorePage() {
             </div>
           ) : selectedShopQuery.isError || !previewShop ? (
             <div className="flex items-center justify-between gap-3 p-4">
-              <p className="text-sm font-semibold">Не удалось загрузить кофейню</p>
+              <p className="text-callout font-semibold">Не удалось загрузить кофейню</p>
               <button
                 type="button"
                 aria-label="Закрыть карточку"
@@ -542,7 +535,7 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
   return (
     <div>
       <div className="relative flex gap-3 p-4 pb-3">
-        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl">
+        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-block">
           {photo ? (
             <img src={photo} alt={shop.name} className="h-full w-full object-cover" />
           ) : (
@@ -550,31 +543,31 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
           )}
         </div>
         <div className="min-w-0 flex-1 pr-8">
-          <h2 className="truncate text-lg font-extrabold tracking-tight">{shop.name}</h2>
-          <p className="mt-0.5 flex items-start gap-1 text-xs leading-snug" style={{ color: c.textSecondary }}>
-            <MapPin size={14} weight="fill" color={brand.goldWarm} className="mt-0.5 shrink-0" aria-hidden />
+          <h2 className="truncate text-title3 tracking-tight">{shop.name}</h2>
+          <p className="mt-0.5 flex items-start gap-1 text-caption leading-snug" style={{ color: c.textSecondary }}>
+            <MapPin size={14} weight="fill" color={c.accent} className="mt-0.5 shrink-0" aria-hidden />
             <span className="line-clamp-2">{shop.location?.address || 'Адрес уточняется'}</span>
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-caption font-semibold">
             {hasRating && (
               <span className="inline-flex items-center gap-1">
-                <Star size={13} weight="fill" color={brand.primary} aria-hidden />
+                <Star size={13} weight="fill" color={c.accent} aria-hidden />
                 {shop.rating.toFixed(1)}
               </span>
             )}
             {waveRoman && (
-              <span style={{ color: brand.goldWarm }} title={waveLabel ?? undefined} aria-label={waveLabel ?? undefined}>
+              <span style={{ color: c.accent }} title={waveLabel ?? undefined} aria-label={waveLabel ?? undefined}>
                 {waveRoman}
               </span>
             )}
-            {schedule.label && <span style={{ color: schedule.isOpen ? '#22C55E' : c.textSecondary }}>{schedule.label}</span>}
+            {schedule.label && <span style={{ color: schedule.isOpen ? 'var(--color-success)' : c.textSecondary }}>{schedule.label}</span>}
           </div>
         </div>
         <button
           type="button"
           aria-label="Закрыть карточку"
           onClick={onClose}
-          className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+          className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           style={{ color: c.textSecondary }}
         >
           <X size={18} aria-hidden />
@@ -584,8 +577,8 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
       <div className="flex gap-2 px-4 pb-4">
         <Link
           to={path}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold"
-          style={{ background: brand.primary, color: '#1A1412' }}
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-callout font-bold"
+          style={{ background: c.accent, color: 'var(--color-on-accent)' }}
         >
           <span>Открыть</span>
           <ArrowRight size={16} aria-hidden />
@@ -595,10 +588,10 @@ function MapShopPreview({ shop, onClose }: { shop: DetailedCoffeeShop; onClose: 
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Построить маршрут до ${shop.name}`}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold"
-          style={{ borderColor: c.border, color: c.textPrimary }}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-callout font-semibold"
+          style={{ borderColor: c.border, color: c.text }}
         >
-          <NavigationArrow size={16} weight="fill" color={brand.primary} aria-hidden />
+          <NavigationArrow size={16} weight="fill" color={c.accent} aria-hidden />
           <span>Маршрут</span>
         </a>
       </div>

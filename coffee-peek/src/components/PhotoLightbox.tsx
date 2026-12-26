@@ -100,11 +100,11 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
         className="absolute top-4 right-4 z-30 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white backdrop-blur-md transition hover:bg-white/25"
         aria-label="Закрыть"
       >
-        <X size={24} weight="bold" color="#FFFFFF" aria-hidden />
+        <X size={24} weight="bold" aria-hidden />
       </button>
 
       {urls.length > 1 && (
-        <div className="absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1.5 text-sm font-medium text-white backdrop-blur-md">
+        <div className="absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1.5 text-callout font-medium text-white backdrop-blur-md">
           {index + 1} / {urls.length}
         </div>
       )}
@@ -120,7 +120,7 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
             className="absolute left-3 top-1/2 z-30 flex h-12 w-12 shrink-0 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white backdrop-blur-md transition hover:bg-white/25 sm:left-6"
             aria-label="Предыдущее фото"
           >
-            <CaretLeft size={28} weight="bold" color="#FFFFFF" aria-hidden />
+            <CaretLeft size={28} weight="bold" aria-hidden />
           </button>
           <button
             type="button"
@@ -131,7 +131,7 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
             className="absolute right-3 top-1/2 z-30 flex h-12 w-12 shrink-0 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white backdrop-blur-md transition hover:bg-white/25 sm:right-6"
             aria-label="Следующее фото"
           >
-            <CaretRight size={28} weight="bold" color="#FFFFFF" aria-hidden />
+            <CaretRight size={28} weight="bold" aria-hidden />
           </button>
         </>
       )}

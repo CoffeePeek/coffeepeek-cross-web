@@ -27,8 +27,8 @@ const sections = [
 const PrivacyPolicyPage: React.FC = () => {
   usePageTitle('Политика конфиденциальности');
   const textClass = 'text-white';
-  const textSecondaryClass = 'text-[#A39E93]';
-  const linkClass = 'text-[#EAB308] hover:underline font-medium';
+  const textSecondaryClass = 'text-text-secondary';
+  const linkClass = 'text-accent hover:underline font-medium';
 
   return (
     <LegalPageLayout title="Политика конфиденциальности" sections={sections}>
@@ -39,13 +39,13 @@ const PrivacyPolicyPage: React.FC = () => {
 
       <div className={`space-y-6 ${textClass}`}>
         <section id="general">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             1. Общие положения
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
             Настоящая Политика конфиденциальности (далее — «Политика») определяет порядок
             обработки и защиты персональных данных пользователей {LEGAL.serviceName}: сайта{' '}
-            {LEGAL.siteUrl} и мобильных приложений CoffeePeek (далее — «Сервис»;
+            {LEGAL.siteUrl} и мобильных приложений coffeepeek (далее — «Сервис»;
             веб-версия — «Сайт») в соответствии с Законом Республики
             Беларусь от 7 мая 2021 г. № 99-З «О защите персональных данных» и иными актами
             законодательства Республики Беларусь.
@@ -62,7 +62,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="personal-data">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             2. Какие данные мы обрабатываем
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -116,7 +116,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="purposes">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             3. Цели и правовые основания обработки
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -139,7 +139,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="third-party-services">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             4. Карты, геолокация и сторонние сервисы
           </h2>
           <ul className={`list-disc list-inside space-y-2 ${textSecondaryClass} ml-4`}>
@@ -187,7 +187,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="posthog">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             4.1. Продуктовая аналитика PostHog EU
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -234,7 +234,7 @@ const PrivacyPolicyPage: React.FC = () => {
           <h3 className={`font-semibold ${textClass} mb-2`}>Связь с аккаунтом</h3>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
             До входа события относятся к аналитическому идентификатору браузера или
-            приложения. После входа используется внутренний ID аккаунта CoffeePeek.
+            приложения. После входа используется внутренний ID аккаунта coffeepeek.
             Ранее собранные с согласия события текущего гостевого использования могут
             связываться с этим аккаунтом; события с тем же ID аккаунта — сопоставляться
             между устройствами и платформами, где вы разрешили аналитику. Это данные,
@@ -253,7 +253,7 @@ const PrivacyPolicyPage: React.FC = () => {
             факт её наличия, а не само изображение.
           </p>
           <p className={`${textSecondaryClass} leading-relaxed`}>
-            Эта интеграция используется для анализа и улучшения CoffeePeek. Данные
+            Эта интеграция используется для анализа и улучшения coffeepeek. Данные
             не используются для таргетированной рекламы, измерения рекламы между
             сервисами разных компаний или передачи брокерам данных; рекламный
             идентификатор IDFA не используется. Поэтому для этой интеграции не требуется
@@ -262,12 +262,12 @@ const PrivacyPolicyPage: React.FC = () => {
               определению отслеживания Apple
             </a>.
             {' '}Отдельное согласие на продуктовую аналитику при этом требуется и
-            запрашивается в интерфейсе CoffeePeek.
+            запрашивается в интерфейсе coffeepeek.
           </p>
         </section>
 
         <section id="local-storage">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             5. Локальное хранилище браузера
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -301,11 +301,11 @@ const PrivacyPolicyPage: React.FC = () => {
             <a className={linkClass} href="#data-deletion">раздела 8.1</a>.
           </p>
           <AnalyticsConsentSettings />
-          <p className="mt-4"><a className={linkClass} href={NEWSLETTER_PREFERENCES_PATH} rel="nofollow">Настроить получение новостей CoffeePeek по почте</a></p>
+          <p className="mt-4"><a className={linkClass} href={NEWSLETTER_PREFERENCES_PATH} rel="nofollow">Настроить получение новостей coffeepeek по почте</a></p>
         </section>
 
         <section id="data-sharing">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             6. Передача данных третьим лицам
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -321,7 +321,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="retention">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             7. Сроки хранения
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -348,7 +348,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="rights">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             8. Права субъекта персональных данных
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -376,7 +376,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="data-deletion">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             8.1. Как удалить аккаунт и аналитические данные
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -424,7 +424,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="security">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             9. Безопасность
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -435,7 +435,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="children">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             10. Дети
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -447,7 +447,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="policy-changes">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             11. Изменение Политики
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -462,7 +462,7 @@ const PrivacyPolicyPage: React.FC = () => {
         </section>
 
         <section id="contacts">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             12. Контакты
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>

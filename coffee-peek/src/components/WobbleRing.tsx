@@ -3,7 +3,7 @@ import React from 'react';
 interface WobbleRingProps {
   /** Diameter in px. Defaults to 48. */
   size?: number;
-  /** Stroke colour. Defaults to #EAB308 (gold). */
+  /** Stroke colour. Defaults to var(--color-accent) (gold). */
   color?: string;
   className?: string;
 }
@@ -17,7 +17,7 @@ interface WobbleRingProps {
  */
 const WobbleRing: React.FC<WobbleRingProps> = ({
   size = 48,
-  color = '#EAB308',
+  color = 'var(--color-accent)',
   className = '',
 }) => (
   <span

@@ -111,7 +111,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     };
   }, [configured]);
 
-  const cardBorder = '#3D2F28';
+  const cardBorder = 'var(--color-border)';
   const textPrimary = '#fff';
   const blocked = disabled || busy;
 
@@ -134,7 +134,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
           border: `1px solid ${cardBorder}`,
           fontFamily: '"Manrope"',
           fontWeight: 600,
-          fontSize: 15,
+          fontSize: 'var(--text-callout)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -145,7 +145,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       >
         {busy ? (
           <>
-            <span style={{ width: 14, height: 14, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: 99, display: 'inline-block', animation: 'spin 1s linear infinite' }} />
+            <span style={{ width: 14, height: 14, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: 999, display: 'inline-block', animation: 'spin 1s linear infinite' }} />
             Входим…
           </>
         ) : (

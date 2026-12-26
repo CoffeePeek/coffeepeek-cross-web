@@ -101,35 +101,35 @@ header .discovery-pill-wrap {
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border-radius: 28px;
-  border: 1px solid var(--disc-border);
-  background: var(--disc-surface);
-  color: var(--disc-text);
-  box-shadow: var(--disc-shadow);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
   text-decoration: none;
   transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .discovery-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(234, 179, 8, 0.45);
-  box-shadow: var(--disc-shadow-hover);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .discovery-card:focus-visible {
-  outline: 2px solid var(--disc-accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
 .discovery-card-media {
   position: relative;
   overflow: hidden;
-  background: var(--disc-inset);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
 }
 
 .roaster-discovery-card {
   gap: 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-block);
   padding: 12px;
   box-shadow: none;
 }
@@ -156,14 +156,11 @@ header .discovery-pill-wrap {
   min-height: 28px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(26, 20, 18, 0.72);
-  color: #FFFFFF;
-  font-size: 12px;
+  background: var(--color-photo-badge);
+  color: var(--color-on-photo);
+  font-size: var(--text-small);
   font-weight: 700;
   line-height: 1;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .discovery-pill-row {
@@ -222,10 +219,10 @@ header .discovery-pill-wrap {
   min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid var(--disc-border);
-  background: var(--disc-surface);
-  color: var(--disc-text);
-  font-size: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-callout);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -257,7 +254,7 @@ header .discovery-pill-wrap {
 }
 
 .discovery-pill-btn:hover {
-  border-color: rgba(234, 179, 8, 0.55);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 .discovery-pill-btn:active {
@@ -265,14 +262,14 @@ header .discovery-pill-wrap {
 }
 
 .discovery-pill-btn--active {
-  border-color: var(--disc-accent);
-  background: var(--disc-accent);
-  color: #1A1412;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .discovery-pill-btn:focus-visible,
 .discovery-touch-target:focus-visible {
-  outline: 2px solid var(--disc-accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -280,8 +277,8 @@ header .discovery-pill-wrap {
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  border: 1px solid var(--disc-border);
-  background: var(--disc-inset);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
 }
 
 .discovery-segmented-tab {
@@ -294,20 +291,20 @@ header .discovery-pill-wrap {
   border-radius: 999px;
   border: 0;
   background: transparent;
-  color: var(--disc-muted);
-  font-size: 14px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-callout);
   font-weight: 700;
   cursor: pointer;
   transition: background 150ms ease, color 150ms ease;
 }
 
 .discovery-segmented-tab--active {
-  background: var(--disc-accent);
-  color: #1A1412;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .discovery-segmented-tab:focus-visible {
-  outline: 2px solid var(--disc-accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -317,8 +314,8 @@ header .discovery-pill-wrap {
   max-height: min(85dvh, 720px);
   margin: auto;
   padding: 0;
-  border-radius: 28px;
-  border: 1px solid var(--disc-border);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
@@ -334,7 +331,7 @@ header .discovery-pill-wrap {
     max-width: none;
     max-height: 90dvh;
     margin: auto 0 0;
-    border-radius: 28px 28px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
@@ -361,7 +358,7 @@ header .discovery-pill-wrap {
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  scrollbar-color: var(--disc-border) transparent;
+  scrollbar-color: var(--color-border) transparent;
   padding: 6px 2px 20px;
   margin-inline: -2px;
 }
@@ -435,7 +432,7 @@ header .discovery-pill-wrap {
   margin: 0;
   border: 1px solid;
   border-color: color-mix(in srgb, CanvasText 14%, Canvas);
-  border-radius: 20px;
+  border-radius: var(--radius-block);
   background: Canvas;
   color: CanvasText;
   box-shadow: 0 10px 24px #0002;
@@ -446,7 +443,7 @@ header .discovery-pill-wrap {
   gap: .65rem;
   text-align: start;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-photo);
   background: transparent;
   color: inherit;
   width: 100%;
@@ -459,15 +456,15 @@ header .discovery-pill-wrap {
   background: color-mix(in srgb, CanvasText 8%, Canvas);
 }
 .discovery-city-options button[aria-pressed='true'] {
-  background: color-mix(in srgb, #f8c000 28%, Canvas);
-  font-weight: 650;
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  font-weight: 600;
 }
 .discovery-city-icon {
   display: inline-grid;
   place-items: center;
   width: 1.85rem;
   height: 1.85rem;
-  border-radius: .55rem;
+  border-radius: var(--radius-badge);
   background: color-mix(in srgb, CanvasText 8%, Canvas);
 }
 
@@ -481,4 +478,4 @@ header .discovery-pill-wrap {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.discovery-city-options { background: var(--disc-surface, Canvas); color: var(--disc-text, CanvasText); border-color: var(--disc-border, GrayText); }
+.discovery-city-options { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }

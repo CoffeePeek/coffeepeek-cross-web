@@ -56,7 +56,7 @@ async function copyText(text: string): Promise<boolean> {
   finally { field?.remove(); previousFocus?.focus(); }
 }
 
-const linkClass = 'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--shop-accent)]';
+const linkClass = 'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-photo px-4 py-3 text-left text-callout leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--color-accent)]';
 
 const ContactRow: React.FC<{ link: ContactLink; analyticsEntryPoint?: ContactAnalyticsEntryPoint }> = ({ link, analyticsEntryPoint }) => (
   <a
@@ -65,11 +65,11 @@ const ContactRow: React.FC<{ link: ContactLink; analyticsEntryPoint?: ContactAna
     rel={link.external ? 'noopener noreferrer' : undefined}
     onClick={analyticsEntryPoint ? () => captureAnalyticsEvent('shop_action_clicked', { action: link.action, entry_point: analyticsEntryPoint }) : undefined}
     className={linkClass}
-    style={{ color: 'var(--shop-text)' }}
+    style={{ color: 'var(--color-text)' }}
   >
-    <AppIcon name={link.icon} size={24} className="shrink-0" color="var(--shop-accent)" />
+    <AppIcon name={link.icon} size={24} className="shrink-0" color="var(--color-accent)" />
     <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{link.label}</span>
-    <AppIcon name="chevron_right" size={18} className="shrink-0" color="var(--shop-muted)" />
+    <AppIcon name="chevron_right" size={18} className="shrink-0" color="var(--color-text-secondary)" />
   </a>
 );
 
@@ -114,24 +114,24 @@ export const ContactLinksCard: React.FC<ContactLinksCardProps> = ({
     <section ref={sectionRef} className="min-w-0" aria-label={ariaLabel}>
       {heading && (
         <h2
-          className="shop-section-heading site-heading mb-3 !text-2xl"
-          style={{ color: 'var(--shop-text)' }}
+          className="site-heading mb-3.5"
+          style={{ color: 'var(--color-text)' }}
         >
           {heading}.
         </h2>
       )}
       <div
-        className="shop-detail-card min-w-0 overflow-hidden rounded-[28px] border"
+        className="shop-detail-card min-w-0 overflow-hidden rounded-card border"
         style={{
-          borderColor: 'var(--shop-border)',
-          background: 'var(--shop-surface)',
-          color: 'var(--shop-text)',
+          borderColor: 'var(--color-border)',
+          background: 'var(--color-surface)',
+          color: 'var(--color-text)',
         }}
       >
         {phoneHref && (
           <div className="flex min-w-0 items-center pr-2">
-            <a href={phoneHref} aria-label={`Позвонить: ${phone}`} className={linkClass} style={{ color: 'var(--shop-text)' }}>
-              <AppIcon name="call" size={24} className="shrink-0" color="var(--shop-accent)" />
+            <a href={phoneHref} aria-label={`Позвонить: ${phone}`} className={linkClass} style={{ color: 'var(--color-text)' }}>
+              <AppIcon name="call" size={24} className="shrink-0" color="var(--color-accent)" />
               <span className="min-w-0 flex-1 break-words select-text">{phone}</span>
             </a>
             <button
@@ -139,15 +139,15 @@ export const ContactLinksCard: React.FC<ContactLinksCardProps> = ({
               onClick={() => void copyPhone()}
               aria-label="Скопировать номер телефона"
               title="Скопировать номер"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shop-accent)]"
-              style={{ color: 'var(--shop-muted)' }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+              style={{ color: 'var(--color-text-secondary)' }}
             >
               <AppIcon name="content_copy" size={20} />
             </button>
           </div>
         )}
         {links.map((link, index) => (
-          <div key={link.action} className={phoneHref || index ? 'border-t' : ''} style={{ borderColor: 'var(--shop-border)' }}>
+          <div key={link.action} className={phoneHref || index ? 'border-t' : ''} style={{ borderColor: 'var(--color-border)' }}>
             <ContactRow link={link} analyticsEntryPoint={analyticsEntryPoint} />
           </div>
         ))}

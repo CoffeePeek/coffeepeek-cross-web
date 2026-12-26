@@ -19,11 +19,11 @@ const Shimmer: React.FC<ShimmerProps> = ({
   return (
     <div
       aria-hidden="true"
-      className={`skeleton-shimmer ${circle ? 'rounded-full' : 'rounded-lg'} ${className}`}
+      className={`skeleton-shimmer ${circle ? 'rounded-full' : 'rounded-badge'} ${className}`}
       style={{
         width,
         height,
-        background: '#3D2F28',
+        background: 'var(--color-border)',
         flexShrink: 0,
         ...style,
       }}

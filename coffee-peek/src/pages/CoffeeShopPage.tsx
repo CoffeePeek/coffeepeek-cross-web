@@ -1,5 +1,5 @@
 import { usePublicResolution } from '../components/PublicAddressPage';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import type { DetailedCoffeeShop } from '../api/coffeeshop';
 import { ContactButtons } from '../components/coffeeshop/ContactButtons';
@@ -26,8 +26,7 @@ import { getPriceRangeTier } from '../utils/priceRange';
 import { buildShopMetadata } from '../seo/shopMetadata.mjs';
 import { checkInCountLabel, getShopMapLinks } from '../utils/shopDetail';
 import { getCoffeeWaveLabel } from '../utils/coffeeWave';
-import { themeClasses as classes } from '../utils/theme';
-import { brand, dark as c } from '../design-system';
+import { dark as c } from '../design-system';
 import { ArrowLeft, CaretRight, Info, MapPin, NavigationArrow, ShareNetwork, Star } from '../components/Icon';
 import './CoffeeShopPage.css';
 
@@ -48,7 +47,7 @@ export default function CoffeeShopPage() {
   });
   useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
   if (isLoading) return <ShopDetailSkeleton />;
-  if (error || !shop || !shopId) return <main className={`shop-detail-error ${classes.text.primary}`}>
+  if (error || !shop || !shopId) return <main className={`shop-detail-error text-text`}>
     <EmptyState heading="h1" gear="cup" title={error || 'Кофейня не найдена'}>
     {error && <button type="button" className="site-button is-quiet" onClick={() => { void legacyShop.reloadShop(); }}>Повторить загрузку</button>}
     <button type="button" className="site-button" onClick={() => navigate('/')}>На главную</button>
@@ -69,11 +68,6 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
   const directionsRef = useFeatureExposure<HTMLAnchorElement>('directions', 'shop_detail');
   const roastersRef = useFeatureExposure<HTMLDivElement>('shop_roasters', 'shop_detail', !!shop.roasters?.length);
   const shareRef = useFeatureExposure<HTMLButtonElement>('share', 'shop_detail');
-  const style = {
-    '--shop-bg': c.background, '--shop-surface': c.surface, '--shop-border': c.border,
-    '--shop-text': c.textPrimary, '--shop-muted': c.textSecondary, '--shop-accent': brand.goldWarm,
-    '--shop-inset': 'rgba(255,255,255,.045)',
-  } as CSSProperties;
   const map = getShopMapLinks(shop);
   const latitude = shop.location?.latitude, longitude = shop.location?.longitude;
   const distance = userLocation && map.hasCoordinates && typeof latitude === 'number' && typeof longitude === 'number'
@@ -103,7 +97,7 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
     try {
       const path = shop.publicAddress?.canonicalPath ?? shop.canonicalPath ?? `/coffee-shops/${encodeURIComponent(shopSlug)}`;
       const url = await prepareShareUrl(path, 'shop_detail');
-      if (await sharePublicContent({ title: shop.name, text: `Кофейня «${shop.name}» в CoffeePeek`, url }, 'shop_detail') === 'copied') showToast('Ссылка скопирована', 'success');
+      if (await sharePublicContent({ title: shop.name, text: `Кофейня «${shop.name}» в coffeepeek`, url }, 'shop_detail') === 'copied') showToast('Ссылка скопирована', 'success');
     } catch (error) {
       if ((error as { name?: string })?.name !== 'AbortError') showToast('Не удалось поделиться ссылкой', 'error');
     }
@@ -120,7 +114,7 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
             </a>
             {distance && <div className="shop-stat"><div><NavigationArrow size={18} /><strong>{distance}</strong></div><span>От вас</span></div>}
             {priceTier && <button type="button" className="shop-stat" aria-label="Узнать о стоимости капучино" onClick={() => setShowPrice(true)}>
-              <div><BynSign size={19} color={brand.goldWarm} /><strong>{priceTier === 1 ? '< 8 BYN' : priceTier === 2 ? '8 BYN' : '> 8 BYN'}</strong><Info size={15} className="shop-stat-chevron" /></div><span>Стоимость</span>
+              <div><BynSign size={19} color={c.accent} /><strong>{priceTier === 1 ? '< 8 BYN' : priceTier === 2 ? '8 BYN' : '> 8 BYN'}</strong><Info size={15} className="shop-stat-chevron" /></div><span>Стоимость</span>
             </button>}
           </div>
           <div className="shop-actions">
@@ -135,18 +129,18 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
           {map.hasCoordinates && typeof latitude === 'number' && typeof longitude === 'number' && (
             <Link
               to={`/map?lat=${latitude}&lon=${longitude}&shop=${encodeURIComponent(shopSlug)}`}
-              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold lowercase underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
-              style={{ color: brand.goldWarm }}
+              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-callout font-semibold lowercase underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              style={{ color: c.accent }}
             >
               <MapPin size={16} weight="fill" aria-hidden />
-              Показать на карте CoffeePeek
+              Показать на карте coffeepeek
             </Link>
           )}
         </div>;
   const hours = <ShopHours shop={shop} now={now} expanded={hoursExpanded} onToggle={() => setHoursExpanded(value => !value)} />;
-  const contacts = <ContactButtons shop={shop} textMain={classes.text.primary} textMuted={classes.text.secondary} cardBg={classes.bg.card} borderColor={classes.border.default} />;
+  const contacts = <ContactButtons shop={shop} textMain={'text-text'} textMuted={'text-text-secondary'} cardBg={'bg-surface'} borderColor={'border-border'} />;
   const features = <ShopFeatures shop={shop} expanded={featuresExpanded} onToggle={() => setFeaturesExpanded(value => !value)} />;
-  return <div className="shop-detail" style={style}>
+  return <div className="shop-detail">
     <div className="shop-detail-shell">
       <main className="shop-detail-layout">
         <div className="shop-primary-column">
@@ -170,7 +164,7 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
               {!!(shop.roasters?.length || shop.beans?.length || shop.equipments?.length) && <div ref={roastersRef}><ShopCoffeeDetails shop={shop} /></div>}
               {!desktop && hours}
               {shop.publicAddress?.slug && <CafeCoffeeShelfSection canonicalSlug={shop.publicAddress.slug} />}
-              <ShopMenuSection menu={shop.menu} textMain={classes.text.primary} textMuted={classes.text.secondary} cardBg={classes.bg.card} borderColor={classes.border.default} />
+              <ShopMenuSection menu={shop.menu} textMain={'text-text'} textMuted={'text-text-secondary'} cardBg={'bg-surface'} borderColor={'border-border'} />
               {!desktop && contacts}
               {!desktop && features}
               <ShopPublicCheckIns key={shopSlug} shopSlug={shopSlug} coffeeShopName={shop.name} averageRating={shop.rating} totalCount={checkInsCount} initialCheckIns={shop.checkIns} />

@@ -3,15 +3,15 @@ import Shimmer from './Shimmer';
 
 const ProfileSkeleton: React.FC = () => {
   
-  const bgClass = 'bg-[#1A1412]';
-  const cardBg = 'bg-[#2D241F]';
-  const borderColor = 'border-[#3D2F28]';
+  const bgClass = 'bg-background';
+  const cardBg = 'bg-surface';
+  const borderColor = 'border-border';
 
   return (
     <div className={`min-h-screen ${bgClass} pt-24 pb-12 px-6`}>
       <div className="max-w-4xl mx-auto">
         {/* Профиль header */}
-        <div className={`${cardBg} rounded-3xl p-8 border ${borderColor} mb-8`}>
+        <div className={`${cardBg} rounded-card p-8 border ${borderColor} mb-8`}>
           <div className="flex items-center gap-6 mb-6">
             {/* Аватар */}
             <Shimmer width="120px" height="120px" circle />
@@ -40,7 +40,7 @@ const ProfileSkeleton: React.FC = () => {
         </div>
 
         {/* Контент секции */}
-        <div className={`${cardBg} rounded-3xl p-8 border ${borderColor}`}>
+        <div className={`${cardBg} rounded-card p-8 border ${borderColor}`}>
           <Shimmer width="180px" height="28px" className="mb-6" />
           
           {/* Список элементов */}

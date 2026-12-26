@@ -26,10 +26,10 @@ const ToastComponent: React.FC<ToastProps> = ({ toast, onClose }) => {
     return () => clearTimeout(timer);
   }, [toast.id, toast.duration, onClose]);
 
-  const bgClass = 'bg-[#2D241F] border-[#3D2F28]';
+  const bgClass = 'bg-surface border-border';
 
   const textClass = 'text-white';
-  const errorIconClass = 'text-red-400';
+  const errorIconClass = 'text-error';
 
   const mascotSrc =
     type === 'success'
@@ -43,7 +43,7 @@ const ToastComponent: React.FC<ToastProps> = ({ toast, onClose }) => {
   return (
     <div
       className={`
-        ${bgClass} border rounded-xl shadow-lg p-4 mb-3 
+        ${bgClass} border rounded-photo shadow-lg p-4 mb-3 
         flex items-center gap-3 min-w-[320px] max-w-md
         animate-in slide-in-from-right fade-in duration-300
       `}
@@ -54,7 +54,7 @@ const ToastComponent: React.FC<ToastProps> = ({ toast, onClose }) => {
           <img
             src={toast.imageUrl}
             alt=""
-            className="w-20 h-20 object-contain rounded-lg"
+            className="w-20 h-20 object-contain rounded-badge"
             loading="lazy"
           />
         </div>
@@ -74,12 +74,12 @@ const ToastComponent: React.FC<ToastProps> = ({ toast, onClose }) => {
         </div>
       )}
       <div className="flex-1">
-        <p className={`${textClass} text-sm font-medium`}>{toast.message}</p>
+        <p className={`${textClass} text-callout font-medium`}>{toast.message}</p>
       </div>
       <button
         onClick={() => onClose(toast.id)}
         className={`
-          flex-shrink-0 text-[#A39E93] hover:text-white 
+          flex-shrink-0 text-text-secondary hover:text-white 
           transition-colors p-1 rounded
         `}
         aria-label="Закрыть"

@@ -27,14 +27,14 @@ const TermsOfServicePage: React.FC = () => {
   usePageTitle('Условия использования');
 
   const textClass = 'text-white';
-  const textSecondaryClass = 'text-[#A39E93]';
-  const linkClass = 'text-[#EAB308] hover:underline font-medium';
+  const textSecondaryClass = 'text-text-secondary';
+  const linkClass = 'text-accent hover:underline font-medium';
 
   return (
     <LegalPageLayout title="Условия использования" sections={sections}>
       <div className={`space-y-6 ${textClass}`}>
         <section id="general">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             1. Общие положения
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -59,12 +59,12 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="analytics-consent">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             1.1. Согласие на аналитику
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
             Принятие Условий не включает аналитику PostHog автоматически. Она работает
-            только с отдельного согласия и помогает улучшать CoffeePeek. Включить или
+            только с отдельного согласия и помогает улучшать coffeepeek. Включить или
             выключить аналитику для этого браузера можно здесь. Состав событий, обработка
             данных в PostHog EU и порядок их удаления описаны в{' '}
             <a className={linkClass} href={LEGAL_ROUTES.privacy}>Политике конфиденциальности</a>.
@@ -73,7 +73,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="age">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             2. Возраст и дееспособность
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -85,7 +85,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="account">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             3. Регистрация и аккаунт
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -104,7 +104,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="service">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             4. Описание Сервиса
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -125,7 +125,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="user-content">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             5. Пользовательский контент
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed mb-3`}>
@@ -148,7 +148,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="shop-submissions">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             6. Заявки на добавление кофеен и модерация
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -161,7 +161,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="geolocation">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             7. Геолокация и карты
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -174,7 +174,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="intellectual-property">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             8. Интеллектуальная собственность
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -187,7 +187,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="liability">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             9. Ограничение ответственности
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -202,7 +202,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="termination">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             10. Прекращение доступа и удаление аккаунта
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -218,7 +218,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="terms-changes">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             11. Изменение Условий
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -229,7 +229,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="governing-law">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             12. Применимое право и споры
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>
@@ -240,7 +240,7 @@ const TermsOfServicePage: React.FC = () => {
         </section>
 
         <section id="contacts">
-          <h2 className={`text-xl sm:text-2xl font-semibold ${textClass} mb-4`}>
+          <h2 className={`text-title3 ${textClass} mb-4`}>
             13. Контакты
           </h2>
           <p className={`${textSecondaryClass} leading-relaxed`}>

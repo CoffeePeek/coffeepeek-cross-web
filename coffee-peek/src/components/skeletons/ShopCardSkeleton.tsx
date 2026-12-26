@@ -8,8 +8,8 @@ interface ShopCardSkeletonProps {
 
 const ShopCardSkeleton: React.FC<ShopCardSkeletonProps> = ({ count = 6, variant = 'card' }) => {
 
-  const surface = '#2D241F';
-  const border = '#3D2F28';
+  const surface = 'var(--color-surface)';
+  const border = 'var(--color-border)';
 
   if (variant === 'row') {
     return (
@@ -18,27 +18,27 @@ const ShopCardSkeleton: React.FC<ShopCardSkeletonProps> = ({ count = 6, variant 
           <div key={i} style={{
             display: 'flex', alignItems: 'center', gap: 12, padding: 12,
             background: surface, border: `1px solid ${border}`,
-            borderRadius: 16,
+            borderRadius: 'var(--radius-block)',
           }}>
             {/* Square photo */}
-            <Shimmer width={84} height={84} style={{ borderRadius: 12 }} />
+            <Shimmer width={84} height={84} style={{ borderRadius: 'var(--radius-photo)' }} />
 
             {/* Text content */}
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {/* Name + rating */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Shimmer width="55%" height={16} />
-                <Shimmer width={44} height={22} style={{ borderRadius: 6 }} />
+                <Shimmer width={44} height={22} style={{ borderRadius: 'var(--radius-badge)' }} />
               </div>
               {/* Status + address */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Shimmer width={52} height={16} style={{ borderRadius: 6 }} />
+                <Shimmer width={52} height={16} style={{ borderRadius: 'var(--radius-badge)' }} />
                 <Shimmer width="38%" height={13} />
               </div>
               {/* Tags */}
               <div style={{ display: 'flex', gap: 4 }}>
-                <Shimmer width={60} height={22} style={{ borderRadius: 8 }} />
-                <Shimmer width={72} height={22} style={{ borderRadius: 8 }} />
+                <Shimmer width={60} height={22} style={{ borderRadius: 'var(--radius-badge)' }} />
+                <Shimmer width={72} height={22} style={{ borderRadius: 'var(--radius-badge)' }} />
               </div>
             </div>
           </div>
@@ -49,9 +49,9 @@ const ShopCardSkeleton: React.FC<ShopCardSkeletonProps> = ({ count = 6, variant 
 
   if (variant === 'roaster') {
     return <>{Array.from({ length: count }, (_, i) => (
-      <article key={i} aria-hidden="true" className="flex h-full min-w-0 flex-col rounded-2xl border p-4" style={{ background: surface, borderColor: border }}>
+      <article key={i} aria-hidden="true" className="flex h-full min-w-0 flex-col rounded-block border p-4" style={{ background: surface, borderColor: border }}>
         <div className="mb-3 flex h-32 shrink-0 items-start gap-3">
-          <Shimmer width={128} height={128} className="!rounded-2xl" />
+          <Shimmer width={128} height={128} className="!rounded-block" />
           <div className="min-w-0 flex-1 space-y-3">
             <Shimmer width="85%" height={28} />
             <div className="space-y-2"><Shimmer height={14} /><Shimmer height={14} /><Shimmer width="65%" height={14} /></div>
@@ -71,7 +71,7 @@ const ShopCardSkeleton: React.FC<ShopCardSkeletonProps> = ({ count = 6, variant 
       {Array.from({ length: count }).map((_, i) => (
         <article key={i} aria-hidden="true" className="flex h-full min-w-0 flex-col" style={{
           background: surface, border: `1px solid ${border}`,
-          borderRadius: 28, overflow: 'hidden',
+          borderRadius: 'var(--radius-card)', overflow: 'hidden',
         }}>
           <div className="relative aspect-[16/9] shrink-0 overflow-hidden">
             <Shimmer width="100%" height="100%" className="!rounded-none" />

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPhotoUrl, getRoasterBySlug, type RoasterDetails } from '../api/coffeeshop';
@@ -12,7 +12,7 @@ import PhotoLightbox from '../components/PhotoLightbox';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { RoasterDetailSkeleton } from '../components/skeletons';
 import { useToast } from '../contexts/ToastContext';
-import { brand, dark as colors, shadow } from '../design-system';
+import { dark as colors } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { CaretLeft, CaretRight, Coffee, MapPin, ShareNetwork, Storefront } from '../components/Icon';
@@ -53,38 +53,15 @@ export default function RoasterDetailPage() {
   useEntityDetailAnalytics('roaster', roaster ? roasterSlug : undefined);
 
   const title = roaster
-    ? `${roaster.name} — обжарщик кофе, кофейни и контакты | CoffeePeek`
+    ? `${roaster.name} — обжарщик кофе, кофейни и контакты | coffeepeek.`
     : 'Обжарщик кофе';
   const description = roaster?.about?.trim()
-    || (roaster ? `Обжарщик кофе «${roaster.name}»: сорта кофе, кофейни с зерном и контакты на CoffeePeek.` : undefined);
+    || (roaster ? `Обжарщик кофе «${roaster.name}»: сорта кофе, кофейни с зерном и контакты на coffeepeek.` : undefined);
   const canonicalPath = roaster?.publicAddress?.canonicalPath
     ?? roaster?.canonicalPath
     ?? (roasterId ? `/roasters/${encodeURIComponent(roasterId)}` : undefined);
 
   usePageTitle(title, { description, canonicalPath, noindex: isError });
-
-  const themeVars = {
-    '--profile-bg': colors.background,
-    '--profile-surface': colors.surface,
-    '--profile-border': colors.border,
-    '--profile-text': colors.textPrimary,
-    '--profile-muted': colors.textSecondary,
-    '--profile-gold': brand.primary,
-    '--profile-gold-warm': brand.goldWarm,
-    '--shop-surface': colors.surface,
-    '--shop-border': colors.border,
-    '--shop-text': colors.textPrimary,
-    '--shop-muted': colors.textSecondary,
-    '--shop-accent': brand.goldWarm,
-    '--disc-surface': colors.surface,
-    '--disc-border': colors.border,
-    '--disc-text': colors.textPrimary,
-    '--disc-muted': colors.textSecondary,
-    '--disc-accent': brand.primary,
-    '--disc-inset': 'rgba(255,255,255,0.04)',
-    '--disc-shadow': shadow.card,
-    '--disc-shadow-hover': shadow.cardHover,
-  } as CSSProperties;
 
   const onBack = () => {
     if (typeof window !== 'undefined' && typeof window.history.state?.idx === 'number' && window.history.state.idx > 0) {
@@ -98,7 +75,7 @@ export default function RoasterDetailPage() {
 
   if (isError || !roaster) {
     return (
-      <main id="main-content" className="public-profile min-h-screen" style={themeVars}>
+      <main id="main-content" className="public-profile min-h-screen">
         <div className="profile-shell mx-auto flex min-h-[60dvh] w-full flex-col items-center justify-center px-4 pb-10 pt-6 text-center sm:px-8">
           <EmptyState heading="h1" gear={errorStatus === 404 ? 'cup' : 'aeropress'} title={errorStatus === 404 ? 'Обжарщик не найден' : 'Карточка обжарщика временно недоступна'}>
             {errorStatus !== 404 && (
@@ -141,7 +118,7 @@ export default function RoasterDetailPage() {
       const url = await prepareShareUrl(targetPath, 'roaster_detail');
       const outcome = await sharePublicContent({
         title: roaster.name,
-        text: `Обжарщик «${roaster.name}» в CoffeePeek`,
+        text: `Обжарщик «${roaster.name}» в coffeepeek`,
         url,
       }, 'roaster_detail');
       if (outcome === 'copied') showToast('Ссылка на обжарщика скопирована', 'success');
@@ -151,13 +128,13 @@ export default function RoasterDetailPage() {
   };
 
   return (
-    <main id="main-content" className="public-profile min-h-screen" style={themeVars}>
+    <main id="main-content" className="public-profile min-h-screen">
       <div className="profile-shell mx-auto w-full px-4 pb-12 pt-3 sm:px-8 sm:pt-6">
         <div className="mb-5 grid grid-cols-[44px_1fr_44px] items-center gap-3">
           <button type="button" className="profile-icon-button" aria-label="Назад" onClick={onBack}>
             <CaretLeft size={23} />
           </button>
-          <p className="text-center text-lg font-bold lowercase">Обжарщик</p>
+          <p className="text-center text-title3 lowercase">Обжарщик</p>
           <button
             type="button"
             className="profile-icon-button"
@@ -199,7 +176,7 @@ export default function RoasterDetailPage() {
                 <div className="min-w-0 flex-1">
                   <h1
                     id="roaster-title"
-                    className="break-words text-[26px] font-extrabold leading-tight tracking-[-.035em] sm:text-4xl"
+                    className="break-words text-title2 tracking-tight sm:text-title1"
                   >
                     {roaster.name}
                   </h1>
@@ -217,14 +194,14 @@ export default function RoasterDetailPage() {
               </div>
 
               {roaster.about?.trim() && (
-                <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed profile-muted">
+                <p className="mt-3 whitespace-pre-line break-words text-callout leading-relaxed profile-muted">
                   {roaster.about.trim()}
                 </p>
               )}
 
               {roaster.location?.address && (
-                <p className="mt-3 flex items-start gap-2 text-sm leading-snug profile-muted">
-                  <MapPin size={17} weight="fill" color={brand.goldWarm} className="mt-0.5 shrink-0" aria-hidden />
+                <p className="mt-3 flex items-start gap-2 text-callout leading-snug profile-muted">
+                  <MapPin size={17} weight="fill" color={colors.accent} className="mt-0.5 shrink-0" aria-hidden />
                   <span>{roaster.location.address}</span>
                 </p>
               )}
@@ -234,7 +211,7 @@ export default function RoasterDetailPage() {
                   {tags.map(tag => (
                     <li
                       key={tag.slug || tag.name}
-                      className="profile-panel rounded-full border px-3 py-1 text-xs font-semibold profile-muted"
+                      className="profile-panel rounded-full border px-3 py-1 text-small font-semibold profile-muted"
                     >
                       {tag.name}
                     </li>
@@ -298,7 +275,7 @@ export default function RoasterDetailPage() {
             {activeTab === 'shops' && (
               <div id="roaster-panel-shops" role="tabpanel" aria-labelledby="roaster-tab-shops">
                 {shops.length === 0 ? (
-                  <p className="profile-panel rounded-[20px] border px-5 py-8 text-center text-sm profile-muted">
+                  <p className="profile-panel rounded-card border px-5 py-8 text-center text-callout profile-muted">
                     Пока нет привязанных кофеен
                   </p>
                 ) : (
@@ -317,7 +294,7 @@ export default function RoasterDetailPage() {
                             )}
                           </div>
                           <div className="flex items-center justify-between gap-2 p-4">
-                            <h3 className="min-w-0 flex-1 truncate text-base font-extrabold tracking-tight group-hover:underline">
+                            <h3 className="min-w-0 flex-1 truncate text-body font-bold tracking-tight group-hover:underline">
                               {shop.name}
                             </h3>
                             <CaretRight size={16} className="shrink-0 opacity-65" aria-hidden />

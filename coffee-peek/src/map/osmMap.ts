@@ -2,7 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, LngLatLike, Map as MapLibreMap } from 'maplibre-gl';
 import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { brand } from '../design-system/tokens';
+import { dark as c } from '../design-system/tokens';
 
 maplibregl.setWorkerUrl(mapLibreWorkerUrl);
 
@@ -285,7 +285,7 @@ export function renderMapZones(map: MapLibreMap, zones: MapZoneLike[]): void {
     type: 'FeatureCollection' as const,
     features: zones.map((zone) => ({
       type: 'Feature' as const,
-      properties: { id: zone.id, name: zone.name, shopCount: zone.shopCount, color: zone.color ?? brand.primary },
+      properties: { id: zone.id, name: zone.name, shopCount: zone.shopCount, color: zone.color ?? c.accent },
       geometry: { type: 'Polygon' as const, coordinates: [zonePolygon(zone)] },
     })),
   };
@@ -329,7 +329,7 @@ export function coffeeZoneLabelIcon(zone: MapZoneLike): HTMLElement {
   element.type = 'button';
   element.className = 'coffee-map-zone-label';
   element.setAttribute('aria-label', `Зона ${zone.name}, кофеен: ${zone.shopCount}. Приблизить карту`);
-  element.style.setProperty('--zone-color', zone.color ?? brand.primary);
+  element.style.setProperty('--zone-color', zone.color ?? c.accent);
   const name = document.createElement('strong');
   name.textContent = zone.name;
   const count = document.createElement('span');

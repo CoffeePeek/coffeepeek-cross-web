@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { brand, dark as colors } from '../../design-system';
+import { dark as colors } from '../../design-system';
 import { LEGAL } from '../../constants/legal';
 import { goBackOrHome } from '../../constants/legalRoutes';
 import { usePageAnchor } from '../../hooks/usePageAnchor';
@@ -49,11 +49,7 @@ export default function LegalPageLayout({ title, sections, children }: LegalPage
     </li>)}
   </ol>;
 
-  return <div className="legal-page min-h-screen" style={{
-    background: colors.background, color: colors.textPrimary,
-    '--legal-accent': brand.primary, '--legal-border': colors.border,
-    '--legal-muted': colors.textSecondary,
-  } as React.CSSProperties}>
+  return <div className="legal-page min-h-screen">
     <Header />
     <div className="legal-layout">
       <aside className="legal-sidebar">
@@ -61,7 +57,7 @@ export default function LegalPageLayout({ title, sections, children }: LegalPage
           <ArrowLeft size={18} />Назад
         </Button>
         <nav aria-label="Разделы документа" className="hidden lg:block">
-          <p className="mb-4 text-sm font-semibold">Содержание</p>
+          <p className="mb-4 text-callout font-semibold">Содержание</p>
           {contents}
         </nav>
         <details ref={mobileContents} className="legal-mobile-contents lg:hidden">
@@ -73,7 +69,7 @@ export default function LegalPageLayout({ title, sections, children }: LegalPage
       </aside>
       <main id="main-content" className="legal-document">
         <h1 className="site-title mb-4 !text-[clamp(32px,4.2vw,56px)]">{title}.</h1>
-        <p className="mb-8 text-sm" style={{ color: colors.textSecondary }}>
+        <p className="mb-8 text-callout" style={{ color: colors.textSecondary }}>
           <strong>Дата последнего обновления:</strong> {LEGAL.updatedAt}
         </p>
         {children}

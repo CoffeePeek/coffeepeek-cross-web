@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPhotoUrl } from '../api/coffeeshop';
@@ -15,7 +15,7 @@ import EmptyState from '../components/EmptyState';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { ShopDetailSkeleton } from '../components/skeletons';
 import { useToast } from '../contexts/ToastContext';
-import { brand, dark as c, shadow } from '../design-system';
+import { dark as c } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { prepareShareUrl, sharePublicContent } from '../lib/attribution';
 import { consumeSsrPageData } from '../lib/ssrHydration';
@@ -39,10 +39,10 @@ export default function PickDetailPage() {
 
   const pick = pickQuery.data;
   const pageTitle = pick
-    ? `${pick.title.trim()} — подборка кофеен | CoffeePeek`
+    ? `${pick.title.trim()} — подборка кофеен | coffeepeek.`
     : 'Подборка кофеен';
   const pageDescription = pick?.description?.trim()
-    || (pick ? `Подборка кофеен «${pick.title}» на CoffeePeek: ${pick.visibleShopCount} заведений с адресами, фото и отзывами.` : undefined);
+    || (pick ? `Подборка кофеен «${pick.title}» на coffeepeek: ${pick.visibleShopCount} заведений с адресами, фото и отзывами.` : undefined);
 
   usePageTitle(pageTitle, {
     description: pageDescription,
@@ -66,7 +66,7 @@ export default function PickDetailPage() {
       const url = await prepareShareUrl(pick.canonicalPath, 'editorial_pick');
       const outcome = await sharePublicContent({
         title: pick.title,
-        text: pick.description?.trim() || `Подборка кофеен «${pick.title}» в CoffeePeek`,
+        text: pick.description?.trim() || `Подборка кофеен «${pick.title}» в coffeepeek`,
         url,
       }, 'editorial_pick');
       if (outcome === 'copied') showToast('Ссылка на подборку скопирована', 'success');
@@ -75,19 +75,6 @@ export default function PickDetailPage() {
     }
   };
 
-  const themeVars = {
-    background: c.background,
-    color: c.textPrimary,
-    '--disc-surface': c.surface,
-    '--disc-border': c.border,
-    '--disc-text': c.textPrimary,
-    '--disc-muted': c.textSecondary,
-    '--disc-accent': brand.primary,
-    '--disc-inset': 'rgba(255,255,255,0.04)',
-    '--disc-shadow': shadow.card,
-    '--disc-shadow-hover': shadow.cardHover,
-  } as CSSProperties;
-
   if (pickQuery.isPending) {
     return <ShopDetailSkeleton />;
   }
@@ -95,7 +82,7 @@ export default function PickDetailPage() {
   if (pickQuery.isError || !pick) {
     const status = (pickQuery.error as { status?: number } | null)?.status;
     return (
-      <div className="discovery-page" style={themeVars}>
+      <div className="discovery-page">
         <main id="main-content" className="discovery-shell flex min-h-[60dvh] flex-col items-center justify-center text-center">
           <EmptyState heading="h1" gear={status === 404 ? 'cup' : 'aeropress'} title={status === 404 ? 'Подборка не найдена' : 'Подборка временно недоступна'}
             text={status === 404 ? 'Возможно, она скрыта или ссылка указана неверно.' : 'Не удалось загрузить подборку. Попробуй ещё раз.'}>
@@ -116,14 +103,14 @@ export default function PickDetailPage() {
   const coverUrl = resolveEditorialCoverUrl(pick.cover?.url || pick.cover?.thumbnailUrl);
 
   return (
-    <div className="discovery-page" style={themeVars}>
+    <div className="discovery-page">
       <main id="main-content" className="discovery-shell space-y-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Навигационная цепочка" className="flex items-center gap-2 text-sm" style={{ color: c.textSecondary }}>
+          <nav aria-label="Навигационная цепочка" className="flex items-center gap-2 text-callout" style={{ color: c.textSecondary }}>
             <Link
               to="/picks"
-              className="inline-flex min-h-11 items-center gap-1.5 font-semibold lowercase hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
-              style={{ color: c.textPrimary }}
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold lowercase hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              style={{ color: c.text }}
             >
               <ArrowLeft size={18} aria-hidden />
               Все подборки
@@ -144,10 +131,10 @@ export default function PickDetailPage() {
         </div>
 
         <header
-          className="grid gap-6 overflow-hidden rounded-[28px] border p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-8"
-          style={{ background: c.surface, borderColor: c.border, boxShadow: shadow.card }}
+          className="grid gap-6 overflow-hidden rounded-card border p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-8"
+          style={{ background: c.surface, borderColor: c.border, boxShadow: 'var(--shadow-card)' }}
         >
-          <div className="aspect-[3/2] overflow-hidden rounded-[22px]">
+          <div className="aspect-[3/2] overflow-hidden rounded-card">
             {coverUrl && !coverError ? (
               <img
                 src={coverUrl}
@@ -158,9 +145,9 @@ export default function PickDetailPage() {
             ) : (
               <div
                 className="flex h-full w-full items-center justify-center p-8 text-center"
-                style={{ background: 'linear-gradient(135deg, #2D241F 0%, #1A1412 65%, rgba(234, 179, 8, 0.25) 100%)' }}
+                style={{ background: 'linear-gradient(135deg, var(--color-surface) 0%, var(--color-background) 65%, color-mix(in srgb, var(--color-accent) 25%, transparent) 100%)' }}
               >
-                <span className="font-extended text-2xl font-black text-white">{pick.title}</span>
+                <span className="text-title3 text-white">{pick.title}</span>
               </div>
             )}
           </div>
@@ -168,14 +155,14 @@ export default function PickDetailPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold lowercase"
-                style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-small font-bold lowercase"
+                style={{ borderColor: `${c.accent}50`, background: `${c.accent}18`, color: c.accent }}
               >
                 <MapPin size={13} weight="fill" aria-hidden />
                 {pick.cityName || 'Все города'}
               </span>
               <span
-                className="rounded-full border px-3 py-1 text-xs font-semibold lowercase"
+                className="rounded-full border px-3 py-1 text-small font-semibold lowercase"
                 style={{ borderColor: c.border, color: c.textSecondary }}
               >
                 Заведений: {pick.visibleShopCount ?? pick.items.length}
@@ -187,7 +174,7 @@ export default function PickDetailPage() {
             </h1>
 
             {pick.description?.trim() && (
-              <p className="whitespace-pre-line text-base leading-relaxed" style={{ color: c.textSecondary }}>
+              <p className="whitespace-pre-line text-body leading-relaxed" style={{ color: c.textSecondary }}>
                 {pick.description.trim()}
               </p>
             )}
@@ -200,7 +187,7 @@ export default function PickDetailPage() {
           </h2>
 
           {pick.items.length === 0 ? (
-            <p className="text-sm" style={{ color: c.textSecondary }}>
+            <p className="text-callout" style={{ color: c.textSecondary }}>
               В этой подборке пока нет доступных заведений.
             </p>
           ) : (
@@ -212,7 +199,7 @@ export default function PickDetailPage() {
                 const addressText = [shop.cityName, shop.streetAddress].filter(Boolean).join(', ');
                 const cardInner = (
                   <div className="grid gap-4 p-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-5">
-                    <div className="relative aspect-[16/10] overflow-hidden rounded-[20px]">
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-card">
                       {photo ? (
                         <img src={photo} alt={shop.name} loading="lazy" className="discovery-card-photo h-full w-full object-cover" />
                       ) : (
@@ -223,7 +210,7 @@ export default function PickDetailPage() {
                       </span>
                       {shop.isOpen === true && (
                         <span className="discovery-pill-glass absolute right-2.5 top-2.5 lowercase">
-                          <span className="h-2 w-2 rounded-full bg-[#22C55E]" aria-hidden />
+                          <span className="h-2 w-2 rounded-full bg-success" aria-hidden />
                           Открыто
                         </span>
                       )}
@@ -231,37 +218,37 @@ export default function PickDetailPage() {
 
                     <div className="min-w-0 space-y-2.5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h3 className="min-w-0 flex-1 break-words text-xl font-extrabold tracking-tight group-hover:underline">
+                        <h3 className="min-w-0 flex-1 break-words text-title3 tracking-tight group-hover:underline">
                           {shop.name}
                         </h3>
                         {hasRating && (
                           <span
-                            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
-                            style={{ borderColor: c.border, color: c.textPrimary }}
+                            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-small font-bold"
+                            style={{ borderColor: c.border, color: c.text }}
                           >
-                            <Star size={14} weight="fill" color={brand.primary} aria-hidden />
+                            <Star size={14} weight="fill" color={c.accent} aria-hidden />
                             {shop.rating!.toFixed(1)} · {checkInCountLabel(shop.checkInCount ?? 0)}
                           </span>
                         )}
                       </div>
 
                       {addressText && (
-                        <p className="flex items-start gap-1.5 text-sm" style={{ color: c.textSecondary }}>
-                          <MapPin size={16} weight="fill" color={brand.goldWarm} className="mt-0.5 shrink-0" aria-hidden />
+                        <p className="flex items-start gap-1.5 text-callout" style={{ color: c.textSecondary }}>
+                          <MapPin size={16} weight="fill" color={c.accent} className="mt-0.5 shrink-0" aria-hidden />
                           <span>{addressText}</span>
                         </p>
                       )}
 
                       {shop.note?.trim() && (
                         <blockquote
-                          className="flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm leading-relaxed"
+                          className="flex items-start gap-2.5 rounded-block border px-3.5 py-3 text-callout leading-relaxed"
                           style={{
-                            borderColor: `${brand.goldWarm}40`,
-                            background: 'rgba(234, 179, 8, 0.07)',
-                            color: c.textPrimary,
+                            borderColor: `${c.accent}40`,
+                            background: 'color-mix(in srgb, var(--color-accent) 7%, transparent)',
+                            color: c.text,
                           }}
                         >
-                          <ChatCircleText size={18} color={brand.goldWarm} className="mt-0.5 shrink-0" aria-hidden />
+                          <ChatCircleText size={18} color={c.accent} className="mt-0.5 shrink-0" aria-hidden />
                           <span>{shop.note.trim()}</span>
                         </blockquote>
                       )}
@@ -293,8 +280,8 @@ export default function PickDetailPage() {
               </h2>
               <Link
                 to="/picks"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold lowercase hover:underline"
-                style={{ color: brand.primary }}
+                className="inline-flex min-h-11 items-center gap-1.5 text-callout font-semibold lowercase hover:underline"
+                style={{ color: c.accent }}
               >
                 Все подборки <ArrowRight size={16} aria-hidden />
               </Link>

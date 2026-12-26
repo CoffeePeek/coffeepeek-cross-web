@@ -145,6 +145,6 @@ export function safePurchaseUrl(value: string): string | undefined {
 export const countryFlagUrl = (code: string): string | undefined => /^[a-z]{2}$/i.test(code) ? `https://flagcdn.com/${code.toLowerCase()}.svg` : undefined;
 export async function shareCoffee(name: string, canonicalPath: string): Promise<'shared' | 'copied' | 'cancelled'> {
   const { prepareShareUrl, sharePublicContent } = await import('../lib/attribution');
-  const data = { title: name, text: `Кофе «${name}» в CoffeePeek`, url: await prepareShareUrl(canonicalPath, 'coffee_detail') };
+  const data = { title: name, text: `Кофе «${name}» в coffeepeek`, url: await prepareShareUrl(canonicalPath, 'coffee_detail') };
   return sharePublicContent(data, 'coffee_detail');
 }

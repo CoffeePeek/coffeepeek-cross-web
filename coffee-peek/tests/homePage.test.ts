@@ -32,7 +32,7 @@ test('the home page has one heading, every question and an indexable title', () 
   const html = render();
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   expect(html.match(/<details/g)).toHaveLength(landingQuestions.length);
-  expect(usePageTitle).toHaveBeenCalledWith('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы',
+  expect(usePageTitle).toHaveBeenCalledWith('coffeepeek. — кофейни Минска и Беларуси: карта, меню и отзывы',
     { description: expect.stringContaining('Минска и Беларуси') });
   for (const href of ['/feed', '/profile', '/settings', '/login', '/register']) expect(html).not.toContain(`href="${href}`);
 });

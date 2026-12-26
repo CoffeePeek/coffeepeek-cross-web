@@ -8,9 +8,9 @@ test('download buttons use store artwork and preserve accessible download links'
     ['app-store', '/download/ios', '/images/stores/app-store.svg'],
     ['apk', '/download/apk', 'APK-файл'],
   ]) {
-    const html = renderToStaticMarkup(React.createElement(DownloadButton, { channel, href, label: 'Скачать CoffeePeek' }));
+    const html = renderToStaticMarkup(React.createElement(DownloadButton, { channel, href, label: 'Скачать coffeepeek' }));
     expect(html).toContain(`href="${href}"`);
-    expect(html).toContain('aria-label="Скачать CoffeePeek"');
+    expect(html).toContain('aria-label="Скачать coffeepeek"');
     expect(html).toContain(artwork);
   }
 });

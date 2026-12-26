@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { getPhotoUrl } from '../../api/coffeeshop';
 import type { ShopCard } from '../../api/discovery';
 import { getCoffeeWaveLabel, getCoffeeWaveRoman } from '../../utils/coffeeWave';
-import { brand, dark as c } from '../../design-system';
+import { dark as c } from '../../design-system';
 import { CaretRight, MapPin, Star } from '../Icon';
 import ShopPhotoPlaceholder from '../ShopPhotoPlaceholder';
 
@@ -34,7 +34,7 @@ export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
           <div>
             {waveRoman && (
               <span
-                className="discovery-pill-glass min-w-8 justify-center rounded-xl px-2.5"
+                className="discovery-pill-glass min-w-8 justify-center rounded-photo px-2.5"
                 title={waveLabel ?? undefined}
                 aria-label={waveLabel ?? undefined}
               >
@@ -44,10 +44,10 @@ export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
           </div>
           {hasRating && (
             <span
-              className="discovery-pill-glass rounded-xl px-2.5"
+              className="discovery-pill-glass rounded-photo px-2.5"
               aria-label={`Рейтинг ${shop.rating.toFixed(1)} из 5, чекинов: ${shop.checkInCount}`}
             >
-              <Star size={14} weight="fill" color={brand.primary} aria-hidden />
+              <Star size={14} weight="fill" color={c.accent} aria-hidden />
               <span>{shop.rating.toFixed(1)}</span>
               <span className="font-medium opacity-75">({shop.checkInCount})</span>
             </span>
@@ -57,36 +57,36 @@ export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
 
       <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2.5">
-          <h3 className="min-w-0 flex-1 truncate text-lg font-extrabold leading-snug tracking-tight group-hover:underline sm:text-xl">
+          <h3 className="min-w-0 flex-1 truncate text-title3 tracking-tight group-hover:underline ">
             {shop.name}
           </h3>
           {shop.isOpen === true && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase bg-emerald-500/15 text-emerald-400">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-small font-bold lowercase bg-success/15 text-success">
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden />
               Открыто
             </span>
           )}
           {shop.isOpen === false && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase bg-white/10 text-stone-400">
-              <span className="h-2 w-2 rounded-full bg-stone-400" aria-hidden />
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-small font-bold lowercase bg-white/10 text-text-secondary">
+              <span className="h-2 w-2 rounded-full bg-text-secondary" aria-hidden />
               Закрыто
             </span>
           )}
         </div>
 
-        <p className="flex items-start gap-1.5 text-sm leading-snug" style={{ color: c.textSecondary }}>
-          <MapPin size={16} weight="fill" color={brand.goldWarm} className="mt-0.5 shrink-0" aria-hidden />
+        <p className="flex items-start gap-1.5 text-callout leading-snug" style={{ color: c.textSecondary }}>
+          <MapPin size={16} weight="fill" color={c.accent} className="mt-0.5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{shop.addressLine || 'Адрес уточняется'}</span>
         </p>
 
         {priceSample && (
-          <p className="text-xs font-semibold" style={{ color: brand.goldWarm }}>
+          <p className="text-caption font-semibold" style={{ color: c.accent }}>
             {priceSample.name}: {priceSample.price} {priceSample.currency || 'BYN'}
           </p>
         )}
 
         <div
-          className="mt-auto flex items-center justify-between gap-2 pt-1 text-xs font-medium"
+          className="mt-auto flex items-center justify-between gap-2 pt-1 text-caption font-medium"
           style={{ color: c.textSecondary }}
         >
           <span className="min-w-0 truncate">{metaLine}</span>

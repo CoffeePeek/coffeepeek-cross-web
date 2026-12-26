@@ -1,8 +1,7 @@
 @import "tailwindcss";
+@import "./src/design-system/tokens.css";
 @import "./src/manrope.css";
 @import "./src/site.css";
-@config "./tailwind.config.js";
-@source inline("bg-[#1A1412] bg-[#2D241F] bg-[#3D2F28] bg-[#EAB308] bg-[#FACC15] bg-[#1A1412]/90 bg-[#2D241F]/60 bg-[#EAB308]/10 bg-[#EAB308]/5 hover:bg-[#FACC15] hover:bg-[#3D2F28] text-[#FFFFFF] text-[#A39E93] text-[#A8A8A8] text-[#5C544F] text-[#EAB308] text-[#1A1412] hover:text-[#EAB308] hover:text-[#FFFFFF] border-[#3D2F28] border-[#4A3D35] border-[#EAB308] border-[#EAB308]/30 border-[#EAB308]/20 hover:border-[#EAB308] hover:border-[#EAB308]/30 focus:ring-[#EAB308]/10 focus:ring-[3px]");
 
 @layer base {
   html,
@@ -25,17 +24,20 @@
 /* The site is dark only */
 :root {
   color-scheme: dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #1A1412;
+  color: var(--color-text);
+  background-color: var(--color-background);
 }
 
-a {
-  font-weight: 500;
-  color: inherit;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #D4A84B;
+/* В слое base, чтобы классы на самой ссылке могли задать цвет и вес */
+@layer base {
+  a {
+    font-weight: 500;
+    color: inherit;
+    text-decoration: inherit;
+  }
+  a:hover {
+    color: var(--color-accent);
+  }
 }
 
 body {
@@ -55,12 +57,12 @@ html {
 
 @layer base {
   h1 {
-    font-size: 3.2em;
-    line-height: 1.1;
+    font-size: var(--text-title1);
+    line-height: 1.2;
   }
 
   button {
-    border-radius: 8px;
+    border-radius: var(--radius-badge);
     border: 1px solid transparent;
     padding: 0.6em 1.2em;
     font-size: 1em;
@@ -78,19 +80,7 @@ html {
   }
   button:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
-  }
-  button.logo-btn {
-    padding: 0;
-    border: none;
-    background: none;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  button.logo-btn:focus,
-  button.logo-btn:focus-visible {
-    outline: none;
-    box-shadow: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
 }
 
@@ -113,65 +103,4 @@ html {
     wobble-spin  1.6s ease-in-out infinite,
     wobble-morph 5s   ease-in-out infinite;
   flex-shrink: 0;
-}
-
-/* Dotted radial background pattern for auth/marketing pages */
-.bg-pattern {
-  background-image: radial-gradient(#2D241F 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-/* ── Magazine Stamp typography system ──────────────────────────── */
-/* Base wordmark class: Manrope Regular, tight tracking             */
-.wordmark {
-  font-family: "Manrope", sans-serif;
-  font-weight: 400;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-/* Hero / h1: ALL CAPS, Regular 400, dense line-height            */
-.hero-text {
-  font-family: "Manrope", sans-serif;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
-}
-
-/* Accent word inside hero: Regular gold                          */
-.accent-word {
-  font-weight: 400;
-  color: #EAB308;
-}
-
-/* Large numeral (ratings, stats): Regular, tabular                */
-.numeral {
-  font-family: "Manrope", sans-serif;
-  font-weight: 400;
-  letter-spacing: -0.045em;
-  line-height: 0.84;
-  font-variant-numeric: tabular-nums;
-}
-/* Hide scrollbar but keep functionality */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-/* Shimmer animation for skeleton loading */
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-.animate-shimmer {
-  animation: shimmer 2s infinite linear;
-  background-size: 1000px 100%;
 }

@@ -1,168 +1,99 @@
 /**
- * CoffeePeek Design System — единый источник токенов.
- * Используется в веб-приложении. npm run design:sync обновляет JSON и документацию.
+ * Общие токены coffeepeek. для сайта, Android и iOS: правила в docs/SHARED-DESIGN-SYSTEM.md.
+ * npm run design:sync создаёт из этого файла tokens.css (сайт), tokens.json (мобильные приложения) и таблицы в DESIGN-SYSTEM.md.
  */
 
-export const brand = {
-  primary: '#EAB308',
-  primaryHover: '#FACC15',
-  primaryDark: '#CA8A04',
-  primaryLight: '#FEF3C7',
-  goldWarm: '#D4A84B',
-  goldWarmHover: '#B68A2E',
-  goldWarmSoft: '#F8F1DD',
-} as const;
+export const name = 'coffeepeek.';
 
-export const semantic = {
-  success: '#22C55E',
-  error: '#EF4444',
-  warning: '#EAB308',
-  info: '#3B82F6',
-} as const;
-
+/** Сайт только тёмный. */
 export const dark = {
   background: '#1A1412',
   surface: '#2D241F',
-  surfaceAlt: '#2D241F',
-  card: '#2D241F',
-  input: '#1A1412',
-  badge: '#2D241F',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#A39E93',
-  textMuted: '#A8A8A8',
-  textTertiary: '#5C544F',
-  textOnPrimary: '#1A1412',
   border: '#3D2F28',
-  borderSubtle: '#3D2F28',
-  borderHover: '#4A3D35',
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  scrollbarTrack: '#1A1412',
-  scrollbarThumb: '#3D2F28',
+  text: '#FFFFFF',
+  textSecondary: '#A39E93',
+  accent: '#FACC15',
+  accentPressed: '#EAB308',
+  accentText: '#FACC15',
+  onAccent: '#1A1412',
+  success: '#22C55E',
+  successText: '#22C55E',
+  error: '#FCA5A5',
+  danger: '#B91C1C',
+  onDanger: '#FFFFFF',
+  photoBadge: '#000000AD',
+  onPhoto: '#FFFFFF',
 } as const;
 
-export const typography = {
-  fontFamily: {
-    display: 'Manrope',
-    body: 'Manrope',
-  },
-  fontWeight: {
-    ultralight: 200,
-    light: 300,
-    regular: 400,
-    medium: 500,
-    semibold: 600,
-    bold: 700,
-    extrabold: 800,
-    black: 900,
-  },
-  fontSize: {
-    xs: 12,
-    sm: 13,
-    base: 14,
-    md: 15,
-    lg: 16,
-    xl: 20,
-    '2xl': 24,
-    '3xl': 30,
-    '4xl': 36,
-    hero: 88,
-  },
-  lineHeight: {
-    tight: 0.92,
-    snug: 0.95,
-    normal: 1.15,
-    relaxed: 1.5,
-  },
-  letterSpacing: {
-    wordmark: -0.045,
-    hero: -0.01,
-    heading: -0.02,
-    label: -0.025,
-    normal: 0,
-  },
+/** Светлая тема есть только в приложениях. Золотой текст на светлом не читается, поэтому accentText темнее. */
+export const light: Record<keyof typeof dark, string> = {
+  background: '#FAFAF9',
+  surface: '#FFFFFF',
+  border: '#E7E5E4',
+  text: '#1C1917',
+  textSecondary: '#6B655F',
+  accent: '#FACC15',
+  accentPressed: '#EAB308',
+  accentText: '#8C5A00',
+  onAccent: '#1A1412',
+  success: '#22C55E',
+  successText: '#166534',
+  error: '#B91C1C',
+  danger: '#B91C1C',
+  onDanger: '#FFFFFF',
+  photoBadge: '#000000AD',
+  onPhoto: '#FFFFFF',
+};
+
+export const fontFamily = 'Manrope';
+
+/** Размер, высота строки и вес. Мельче small текста не бывает. */
+export const text = {
+  title1: { size: 34, lineHeight: 41, weight: 700 },
+  title2: { size: 28, lineHeight: 34, weight: 700 },
+  title3: { size: 22, lineHeight: 28, weight: 700 },
+  headline: { size: 17, lineHeight: 22, weight: 600 },
+  body: { size: 17, lineHeight: 24, weight: 400 },
+  callout: { size: 15, lineHeight: 20, weight: 400 },
+  caption: { size: 13, lineHeight: 18, weight: 400 },
+  small: { size: 12, lineHeight: 16, weight: 500 },
 } as const;
 
 export const spacing = {
-  0: 0,
   1: 4,
   2: 8,
   3: 12,
   4: 16,
   5: 20,
   6: 24,
-  7: 28,
   8: 32,
   10: 40,
   12: 48,
   16: 64,
-  18: 72,
 } as const;
 
-export const borderRadius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  '2xl': 24,
-  '3xl': 26,
-  '4xl': 28,
-  full: 9999,
+/** Кнопки, поля и фильтры — капсулы: pill. */
+export const radius = {
+  badge: 8,
+  photo: 12,
+  block: 16,
+  card: 24,
+  pill: 999,
 } as const;
 
-export const borderWidth = {
-  thin: 1,
-  medium: 2,
+export const size = {
+  control: 48,
+  touchTarget: 44,
+  touchTargetAndroid: 48,
 } as const;
 
-export const shadow = {
-  buttonPrimary: '0 4px 6px -4px rgba(180, 140, 75, 0.2), 0 10px 15px -3px rgba(180, 140, 75, 0.2)',
-  card: '0 3px 14px rgba(0,0,0,.08)',
-  cardHover: '0 12px 32px rgba(0,0,0,.22)',
-  dropdown: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-  focusRing: '0 0 0 3px rgba(234, 179, 8, 0.1)',
-  goldGlow: '0 4px 12px rgba(234, 179, 8, 0.18)',
+/** Есть только на сайте. */
+export const web = {
+  display: { size: 'clamp(34px, 5.4vw, 68px)', weight: 800 },
+  shadowCard: '0 3px 14px rgba(0,0,0,.08)',
+  shadowCardHover: '0 12px 32px rgba(0,0,0,.22)',
 } as const;
 
-export const opacity = {
-  disabled: 0.5,
-  primaryTint10: 0.1,
-  primaryTint20: 0.2,
-  primaryTint30: 0.3,
-  primaryTint40: 0.4,
-  primaryTint50: 0.5,
-  surfaceBackdrop: 0.88,
-  surfaceBackdropDark: 0.7,
-} as const;
-
-export const animation = {
-  durationFast: 150,
-  durationNormal: 200,
-  durationSlow: 300,
-  durationToast: 5000,
-  easingDefault: 'ease',
-  buttonPressScale: 0.98,
-} as const;
-
-export const layout = {
-  headerHeight: 64,
-  headerHeightLanding: 64,
-  maxContentWidth: 1280,
-  contentPaddingX: 16,
-  contentPaddingXDesktop: 32,
-} as const;
-
-export const tokens = {
-  brand,
-  semantic,
-  dark,
-  typography,
-  spacing,
-  borderRadius,
-  borderWidth,
-  shadow,
-  opacity,
-  animation,
-  layout,
-} as const;
+export const tokens = { name, dark, light, fontFamily, text, spacing, radius, size, web } as const;
 
 export type DesignTokens = typeof tokens;

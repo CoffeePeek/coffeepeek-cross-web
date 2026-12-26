@@ -45,7 +45,7 @@ const retiredRoutes = [
 ];
 
 const LoadingFallback = () => {
-  return <div className="flex min-h-screen items-center justify-center bg-[#1A1412]"><WobbleRing size={48} /></div>;
+  return <div className="flex min-h-screen items-center justify-center bg-background"><WobbleRing size={48} /></div>;
 };
 
 export const AppRoutes: React.FC = () => {

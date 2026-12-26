@@ -71,7 +71,7 @@ export function ShopQuickFilters({ filters, onChange }: { filters: ShopFilters; 
         </button>;
       })}
     </div>
-    {locationNotice && <p role="status" className="text-sm">{locationNotice}</p>}
+    {locationNotice && <p role="status" className="text-callout">{locationNotice}</p>}
     {appOpen && <Suspense fallback={null}><AppDownloadDialog open={appOpen} onClose={() => setAppOpen(false)} /></Suspense>}
   </>;
 }

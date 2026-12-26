@@ -41,7 +41,7 @@ test('coffee sharing uses the canonical URL, supports copying and ignores cancel
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: browser });
   try {
     expect(await shareCoffee('Brazil', '/coffees/brazil')).toBe('shared');
-    expect(share).toHaveBeenCalledWith({ title: 'Brazil', text: 'Кофе «Brazil» в CoffeePeek', url: 'https://coffeepeek.by/coffees/brazil' });
+    expect(share).toHaveBeenCalledWith({ title: 'Brazil', text: 'Кофе «Brazil» в coffeepeek', url: 'https://coffeepeek.by/coffees/brazil' });
     expect(writeText).not.toHaveBeenCalled();
     share.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
     expect(await shareCoffee('Brazil', '/coffees/brazil')).toBe('cancelled');

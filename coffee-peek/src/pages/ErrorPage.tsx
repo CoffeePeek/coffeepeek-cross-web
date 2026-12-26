@@ -65,8 +65,8 @@ const ErrorPage: React.FC<ErrorPageProps> = ({
   };
 
   return (
-    <main id="main-content" className="min-h-screen px-5 pb-10 pt-12 text-center sm:pt-20" style={{ background: c.background, color: c.textPrimary }}>
-      <h1 className="flex items-center justify-center gap-3 text-[clamp(110px,30vw,230px)] font-extrabold leading-none tracking-[-.06em] text-[#EAB308]" aria-label={String(errorCode)}>
+    <main id="main-content" className="min-h-screen px-5 pb-10 pt-12 text-center sm:pt-20" style={{ background: c.background, color: c.text }}>
+      <h1 className="flex items-center justify-center gap-3 text-[clamp(110px,30vw,230px)] font-extrabold leading-none tracking-[-.06em] text-accent" aria-label={String(errorCode)}>
         {errorCode === 404 ? <>4<Gear name="cappuccino" className="h-[.62em] w-auto" lazy={false} />4</> : errorCode}
       </h1>
       <h2 className="site-heading mt-6">{fullStop(errorContent.title)}</h2>
@@ -75,7 +75,7 @@ const ErrorPage: React.FC<ErrorPageProps> = ({
         <button type="button" className="site-button" onClick={handleGoHome}>На главную</button>
         <button type="button" className="site-button is-quiet" onClick={handleGoBack}>Назад</button>
       </div>
-      <p className="mt-8 text-sm lowercase" style={{ color: c.textSecondary }}>
+      <p className="mt-8 text-callout lowercase" style={{ color: c.textSecondary }}>
         Если проблема не уходит, <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold underline underline-offset-4">напиши нам</a>.
       </p>
     </main>

@@ -16,7 +16,7 @@ const MobileAppDownload: React.FC<MobileAppDownloadProps> = ({ variant = 'full',
   const { data, isLoading, isError, refetch } = useMobileAppDownloads();
 
   if (isLoading) {
-    return <Shimmer height={variant === 'full' ? 176 : 88} className={`rounded-2xl ${className}`} />;
+    return <Shimmer height={variant === 'full' ? 176 : 88} className={`rounded-block ${className}`} />;
   }
 
   if (isError || !data) return variant === 'inline' ? <div className={`space-y-3 ${className}`} role="status">
@@ -48,24 +48,24 @@ const MobileAppDownload: React.FC<MobileAppDownloadProps> = ({ variant = 'full',
   if (!channels.length) return null;
 
   if (variant === 'inline') return <div className={`flex flex-wrap items-start justify-center gap-3 ${className}`}>
-    {channels.every(channel => !channel.available) && <p className="w-full text-sm" role="status">Установка временно недоступна. Попробуй зайти позже.</p>}
+    {channels.every(channel => !channel.available) && <p className="w-full text-callout" role="status">Установка временно недоступна. Попробуй зайти позже.</p>}
     {channels.map(channel => <div key={channel.key} className="flex flex-col items-center gap-1">
       <DownloadButton channel={channel.key} href={channel.href} label={channel.available ? channel.label : 'App Store — скоро'} disabled={!channel.available} />
-      {!channel.available && <span className="text-xs">Скоро в App Store</span>}
+      {!channel.available && <span className="text-caption">Скоро в App Store</span>}
     </div>)}
   </div>;
 
   return (
     <div
-      className={`rounded-[18px] border p-4 ${variant === 'full' ? 'lg:p-6' : ''} ${className}`}
-      style={{ borderColor: c.border, background: 'rgba(45,36,31,0.55)' }}
+      className={`rounded-photo border p-4 ${variant === 'full' ? 'lg:p-6' : ''} ${className}`}
+      style={{ borderColor: c.border, background: 'color-mix(in srgb, var(--color-surface) 55%, transparent)' }}
     >
       {variant === 'full' && (
         <div className="mb-4">
-          <h3 className="font-extended font-bold text-[20px] tracking-[-0.01em]" style={{ color: c.textPrimary }}>
-            CoffeePeek в телефоне
+          <h3 className="font-bold text-title3 tracking-[-0.01em]" style={{ color: c.text }}>
+            coffeepeek в телефоне
           </h3>
-          <p className="mt-1 font-body text-sm" style={{ color: c.textSecondary }}>
+          <p className="mt-1 text-callout" style={{ color: c.textSecondary }}>
             Выберите удобный способ установки.
           </p>
         </div>

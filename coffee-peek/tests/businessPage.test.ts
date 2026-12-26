@@ -26,8 +26,8 @@ test.each(['кофейне', 'обжарщику', 'бизнесу'] as const)('
   const url = new URL(businessRequestHref(kind));
   expect(url.protocol).toBe('mailto:');
   expect(url.pathname).toBe(LEGAL.contactEmail);
-  expect(url.searchParams.get('subject')).toBe(`Доступ к ${kind} в CoffeePeek`);
-  for (const field of ['Название бизнеса', 'Ссылка на страницу или адрес', 'Email аккаунта CoffeePeek', 'подтвердить связь']) {
+  expect(url.searchParams.get('subject')).toBe(`Доступ к ${kind} в coffeepeek`);
+  for (const field of ['Название бизнеса', 'Ссылка на страницу или адрес', 'Email аккаунта coffeepeek', 'подтвердить связь']) {
     expect(url.searchParams.get('body')).toContain(field);
   }
 });

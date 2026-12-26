@@ -1,5 +1,5 @@
 import React from 'react';
-import { brand } from '../../design-system/tokens';
+import { dark as c } from '../../design-system/tokens';
 
 interface CoffeeBeanSignProps {
   size?: number | string;
@@ -18,7 +18,7 @@ interface CoffeeBeanSignProps {
 export const CoffeeBeanSign: React.FC<CoffeeBeanSignProps> = ({
   size = 14,
   className,
-  color = brand.primary,
+  color = c.accent,
   style,
   title = 'Кофейное зерно',
 }) => (
@@ -44,7 +44,7 @@ export const BynSign: React.FC<{
   className?: string;
   color?: string;
   style?: React.CSSProperties;
-}> = ({ size = 14, className, color = brand.primary, style }) => {
+}> = ({ size = 14, className, color = c.accent, style }) => {
   const height = size * 0.9;
   const width = Math.max(1, Math.round(height * (945 / 1170)));
   return (
@@ -76,7 +76,7 @@ export const BeanPriceMarks: React.FC<BeanPriceMarksProps> = ({
   count,
   size = 13,
   className,
-  color = brand.primary,
+  color = c.accent,
   gap = 2,
 }) => {
   const n = Math.max(0, Math.min(4, Math.floor(count)));
