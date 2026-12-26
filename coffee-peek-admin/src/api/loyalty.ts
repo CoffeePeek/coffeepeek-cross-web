@@ -4,14 +4,21 @@ import { httpClient } from './core/httpClient';
 const owner = '/api/loyalty/owner';
 
 export type LoyaltyStatus = 'Draft' | 'Active' | 'Paused' | 'Closing' | 'Closed';
+export type LoyaltyBenefitKind = 'FreeDrink' | 'DrinkDiscount' | 'PermanentDiscount';
 export type LoyaltyRules = {
   name: string;
   threshold: number;
   eligibleDrinkIds: string[];
   rewardDrinkIds: string[];
   pointIds: string[];
+  /** Used only by the old register until it is removed. The page keeps the stored values. */
   discountedAccrual: boolean;
   rewardValidityDays: number;
+  benefitKind: LoyaltyBenefitKind;
+  discountPercent: number | null;
+  stampIntervalHours: number;
+  printedQrStamps: boolean;
+  stampValidityDays: number | null;
 };
 
 type Business = { businessId: string; shopIds: string[]; pointIds: string[] };
@@ -113,7 +120,7 @@ export async function saveLoyaltyDraft(
   return normalize(response.data);
 }
 
-export async function changeLoyaltyStatus(program: LoyaltyProgram, action: 'publish' | 'resume', requestId: string) {
+export async function changeLoyaltyStatus(program: LoyaltyProgram, action: 'publish' | 'pause' | 'resume', requestId: string) {
   const { data } = await httpClient.post<ProgramDto>(`${owner}/programs/${program.programId}/${action}`, {
     businessId: program.businessId, expectedRevision: program.revision, requestId,
   });
