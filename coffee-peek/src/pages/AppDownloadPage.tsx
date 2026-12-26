@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import MobileAppDownload from '../components/mobile-app/MobileAppDownload';
 import { useTheme } from '../contexts/ThemeContext';
-import { brand, getThemeColors, light } from '../design-system';
+import { getThemeColors, light } from '../design-system';
 import { useMobileAppDownloads } from '../hooks/queries/useMobileAppDownloads';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { APP_DOWNLOAD_URL, getAutoDownloadPath } from '../utils/appDownload';
@@ -35,8 +35,7 @@ const AppDownloadPage: React.FC<{ autoRedirect?: boolean }> = ({ autoRedirect = 
       <Header />
       <main id="main-content" className="flex justify-center px-4 py-8 sm:py-12">
         <section className="w-full max-w-[480px] rounded-[28px] border px-5 py-10 text-center shadow-xl sm:px-10 sm:py-12" aria-labelledby="app-download-title" style={{ background: c.card, borderColor: c.border }}>
-          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: c.textSecondary }}>Приложение CoffeePeek</p>
-          <h1 id="app-download-title" className="mt-5 font-extended text-[32px] font-bold leading-tight tracking-tight sm:text-4xl">Хороший кофе.<br /><span style={{ color: brand.primary }}>Всегда под рукой.</span></h1>
+          <h1 id="app-download-title" className="font-extended text-[32px] font-bold leading-tight tracking-tight sm:text-4xl">Хороший кофе.<br />Всегда под рукой.</h1>
           <p className="mt-5 text-sm leading-relaxed" style={{ color: c.textSecondary }}>Выбери удобный способ установки CoffeePeek.</p>
           <div className="mx-auto my-7 hidden w-fit rounded-[24px] border p-4 sm:block" style={{ background: light.surface, borderColor: c.border }}>
             <QRCodeSVG value={APP_DOWNLOAD_URL} size={192} title="Сканируй, чтобы скачать CoffeePeek" />

@@ -7,12 +7,15 @@ import DownloadButton from './DownloadButton';
 interface AppDownloadOptionsProps {
   layout?: 'inline' | 'dialog';
   className?: string;
+  /** Status text colour when the options sit on a non-theme background. */
+  mutedColor?: string;
 }
 
 /** All installation channels stay visible; availability comes from the current release config. */
-export default function AppDownloadOptions({ layout = 'inline', className = '' }: AppDownloadOptionsProps) {
+export default function AppDownloadOptions({ layout = 'inline', className = '', mutedColor }: AppDownloadOptionsProps) {
   const { theme } = useTheme();
   const c = getThemeColors(theme);
+  const statusColor = mutedColor ?? c.textSecondary;
   const { data, isLoading, isError, refetch } = useMobileAppDownloads();
   const channels = [
     { key: 'google-play', name: 'Google Play', label: 'Скачать в Google Play', href: '/download/android',
@@ -27,12 +30,12 @@ export default function AppDownloadOptions({ layout = 'inline', className = '' }
       label={channel.available ? channel.label : `${channel.name} — пока недоступно`}
       disabled={!channel.available || isLoading || isError}
       className={layout === 'dialog' ? `!w-full !rounded-xl ${channel.key === 'apk' ? '!border-stone-500/50' : channel.key === 'google-play' ? 'max-w-[162px]' : 'max-w-[144px]'}` : ''} />
-    {!channel.available && !isLoading && !isError && <span className="text-center text-xs" style={{ color: c.textSecondary }}>Пока недоступно</span>}
+    {!channel.available && !isLoading && !isError && <span className="text-center text-xs" style={{ color: statusColor }}>Пока недоступно</span>}
   </div>;
 
   return <div className={className} aria-busy={isLoading}>
-    {isLoading && <p role="status" className="mb-3 text-sm" style={{ color: c.textSecondary }}>Загружаем способы установки…</p>}
-    {(isError || (!isLoading && !data)) && <div role="alert" className="mb-4 space-y-3 text-sm" style={{ color: c.textSecondary }}>
+    {isLoading && <p role="status" className="mb-3 text-sm" style={{ color: statusColor }}>Загружаем способы установки…</p>}
+    {(isError || (!isLoading && !data)) && <div role="alert" className="mb-4 space-y-3 text-sm" style={{ color: statusColor }}>
       <p>Не удалось загрузить способы установки.</p>
       <Button variant="secondary" className={layout === 'dialog' ? 'mx-auto' : ''} onClick={() => void refetch()}>Попробовать ещё раз</Button>
     </div>}

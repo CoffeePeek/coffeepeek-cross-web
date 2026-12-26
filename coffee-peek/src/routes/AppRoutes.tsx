@@ -2,6 +2,7 @@ import PublicAddressPage from '../components/PublicAddressPage';
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import ServerContentSwap from '../components/ServerContentSwap';
 import WobbleRing from '../components/WobbleRing';
 import { AuthenticatedLayout } from '../components/layouts/AuthenticatedLayout';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -9,6 +10,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 
 const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
+const CoffeeCallPage = lazyWithRetry(() => import('../pages/CoffeeCallPage'));
 const BusinessPage = lazyWithRetry(() => import('../pages/BusinessPage'));
 const TrackedLinkPage = lazyWithRetry(() => import('../pages/TrackedLinkPage'));
 const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
@@ -17,6 +19,7 @@ const CheckInPage = lazyWithRetry(() => import('../pages/CheckInPage'));
 const UserProfilePage = lazyWithRetry(() => import('../pages/UserProfilePage'));
 const PrivacyPolicyPage = lazyWithRetry(() => import('../pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazyWithRetry(() => import('../pages/TermsOfServicePage'));
+const LegalPage = lazyWithRetry(() => import('../pages/LegalPage'));
 const ErrorPage = lazyWithRetry(() => import('../pages/ErrorPage'));
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
 const DeleteAccountPage = lazyWithRetry(() => import('../pages/DeleteAccountPage'));
@@ -42,8 +45,10 @@ const LoadingFallback = () => {
 export const AppRoutes: React.FC = () => {
   const { pathname } = useLocation();
   return (
-    <ErrorBoundary resetKey={pathname}><Suspense fallback={<LoadingFallback />}><Routes>
+    <ErrorBoundary resetKey={pathname}><Suspense fallback={<LoadingFallback />}><ServerContentSwap /><Routes>
       <Route path="/" element={<LandingPage />} />
+      {/* Home page candidate: unlinked and noindex until it replaces LandingPage. */}
+      <Route path="/new" element={<CoffeeCallPage />} />
       <Route path="/business" element={<BusinessPage />} />
       <Route path="/l/:code" element={<TrackedLinkPage />} />
       <Route path="/coffee-shops/:shopId" element={<AuthenticatedLayout><PublicAddressPage kind="shops" param="shopId"><CoffeeShopPage /></PublicAddressPage></AuthenticatedLayout>} />
@@ -52,6 +57,7 @@ export const AppRoutes: React.FC = () => {
       <Route path="/users/:userId" element={<AuthenticatedLayout><PublicAddressPage kind="users" param="userId"><UserProfilePage /></PublicAddressPage></AuthenticatedLayout>} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route path="/terms" element={<TermsOfServicePage />} />
+      <Route path="/legal" element={<LegalPage />} />
       <Route path="/download" element={<AppDownloadPage autoRedirect={false} />} />
       <Route path={APP_DOWNLOAD_PATH} element={<AppDownloadPage />} />
       <Route path="/login" element={<LoginPage />} />

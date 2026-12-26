@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Manrope;src:url(/fonts/manrope-v23-cyrillic.woff2);font-weight:200 800}@font-face{font-family:ManropeLatin;src:url(/fonts/manrope-v23-latin.woff2);font-weight:200 800}</style><canvas id="c"></canvas><script type="module">
+const log = m => fetch('/log', { method: 'POST', body: String(m) });
+try {
+  const src = await (await fetch('/scene.glsl')).text(), jobs = await (await fetch('/jobs')).json();
+  await Promise.all([...document.fonts].map(font => font.load()));
+  const canvas = document.getElementById('c'), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_float_blend');
+  const info = gl.getExtension('WEBGL_debug_renderer_info'); await log(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const vs = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+  const show = `#version 300 es
+precision highp float;uniform sampler2D t;uniform float n;out vec4 o;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec4 c=texelFetch(t,ivec2(gl_FragCoord.xy),0)/n;vec3 k=c.a>0.?c.rgb/c.a:vec3(0);k=aces(k*.62);o=vec4(pow(k,vec3(1./2.2)),clamp(c.a,0.,1.));}`;
+  const program = fs => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(`shader: ${gl.getShaderInfoLog(h)} lost=${gl.isContextLost()} err=${gl.getError()}`); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return p; };
+  const label = document.createElement('canvas'); label.width = label.height = 1024; const x = label.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.textAlign = 'center'; x.globalCompositeOperation = 'lighter';
+  x.fillStyle = '#f00'; x.font = '800 250px Manrope, ManropeLatin'; x.fillText('кофе?', 512, 600);
+  x.fillStyle = '#0f0'; x.font = '800 190px Manrope, ManropeLatin'; x.textAlign = 'left'; x.fillText('Минск', 90, 260); x.font = '600 74px Manrope, ManropeLatin'; x.fillText('фильтр, 250 г', 96, 370); x.fillRect(96, 800, 832, 10); x.font = '800 92px Manrope, ManropeLatin'; x.fillText('CoffeePeek', 90, 930);
+  const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, label); gl.generateMipmap(gl.TEXTURE_2D);
+  const pt = program(src), sh = program(show); gl.bindVertexArray(gl.createVertexArray()); gl.activeTexture(gl.TEXTURE0);
+  for (const j of jobs) {
+    canvas.width = j.w; canvas.height = j.h; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, j.w, j.h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, j.w, j.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(pt); const u = n => gl.getUniformLocation(pt, n); gl.uniform2f(u('uRes'), j.w, j.h); gl.uniform1i(u('uObj'), j.obj); gl.uniform4f(u('uCam'), ...j.cam); gl.uniform1i(u('uLabel'), 1);
+    const N = Math.ceil(j.spp / 4), T = 256; const start = performance.now(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.enable(gl.SCISSOR_TEST);
+    // Small tiles keep every draw short, so the desktop stays responsive.
+    const px = new Float32Array(4); for (let f = 0; f < N; f++) { gl.uniform1i(u('uFrame'), f); for (let y = 0; y < j.h; y += T) { for (let x0 = 0; x0 < j.w; x0 += T) { gl.scissor(x0, y, T, T); gl.drawArrays(gl.TRIANGLES, 0, 3); } } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px); if (f % 8 === 0) await new Promise(r => setTimeout(r)); }
+    gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(sh); gl.uniform1f(gl.getUniformLocation(sh, 'n'), N); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png')); await fetch('/save/' + j.name, { method: 'POST', body: blob }); await log(`${j.name} ${(performance.now() - start) / 1000 | 0}s gl=${gl.getError()}`); gl.deleteTexture(t); gl.deleteFramebuffer(fb);
+  }
+} catch (e) { await log('ERROR ' + e.message); }
+await fetch('/done');
+</script>

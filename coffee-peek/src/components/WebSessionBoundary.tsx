@@ -15,7 +15,7 @@ const recoveryUtilities = new Set([
 ]);
 
 /** Account recovery/deletion is isolated from anonymous public viewers. */
-export default function WebSessionBoundary({ children }: { children: ReactNode }) {
+export default function WebSessionBoundary({ children, prerendered = false }: { children: ReactNode; prerendered?: boolean }) {
   const { pathname } = useLocation();
   const normalized = pathname.replace(/\/+$/, '').toLowerCase() || '/';
   const mode: 'authenticated' | 'recovery' | 'public' = authenticatedUtilities.has(normalized)
@@ -23,16 +23,20 @@ export default function WebSessionBoundary({ children }: { children: ReactNode }
     : recoveryUtilities.has(normalized)
       ? 'recovery'
       : 'public';
-  const [prepared, setPrepared] = useState<'authenticated' | 'recovery' | 'public'>();
+  // A prerendered public page hydrates in place: a fresh document has no session or cache to clear.
+  const [prepared, setPrepared] = useState<'authenticated' | 'recovery' | 'public' | undefined>(
+    prerendered && mode === 'public' ? mode : undefined,
+  );
 
   useLayoutEffect(() => {
+    if (prepared === mode) return;
     setPublicBrowsing(mode === 'public');
     TokenManager.clearTokens();
     changeCatalogSession(null, true);
     void queryClient.cancelQueries();
     queryClient.clear();
     setPrepared(mode);
-  }, [mode]);
+  }, [mode, prepared]);
 
   // Do not mount data readers until credentials and the preceding account cache are cleared.
   if (prepared !== mode) return null;

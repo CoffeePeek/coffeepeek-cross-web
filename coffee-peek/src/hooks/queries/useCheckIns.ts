@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '../../contexts/UserContext';
+import { normalizeResponseData } from '../../api/core/interceptors';
+import { readPageData } from '../../lib/pageData';
 import { getCatalogScope } from '../../lib/catalogSession';
 import { invalidateProtectedPhotos } from '../../lib/photoSession';
 import { captureAnalyticsEvent } from '../../lib/analytics';
@@ -7,7 +9,7 @@ import type { CheckInFlow } from '../../lib/checkInAnalytics';
 import {
   createCheckIn, getCheckIns, getCheckInsByDateRange, getCheckInById, getPublicCheckIns, getFeed,
   updateCheckIn, changeCheckInVisibility, deleteCheckIn, setCheckInHelpful,
-  type PublicCheckInFilters, type UpdateCheckInRequest, type CheckInVisibility,
+  type CheckInDto, type PublicCheckInFilters, type UpdateCheckInRequest, type CheckInVisibility,
 } from '../../api/coffeeshop';
 
 export const checkInKeys = { all: ['checkIns'] as const };
@@ -21,7 +23,12 @@ export function useCheckIns(page = 1, pageSize = 10, enabled = true) {
 export function useCheckIn(id?: string) {
   const { isLoading } = useUser();
   return useQuery({ queryKey: [...checkInKeys.all, 'detail', getCatalogScope(), id],
-    queryFn: () => getCheckInById(id!).then(r => r.data), enabled: !!id && !isLoading });
+    queryFn: () => getCheckInById(id!).then(r => r.data),
+    // Shown at once and still refetched: the server HTML may come from the CDN cache.
+    initialData: () => {
+      const body = readPageData('check-ins', id) as { data?: unknown } | undefined;
+      return body?.data ? normalizeResponseData<CheckInDto>(body.data) : undefined;
+    }, initialDataUpdatedAt: 0, enabled: !!id && !isLoading });
 }
 
 export function usePublicCheckIns(filters: Omit<PublicCheckInFilters, 'cursor'>, enabled = true) {

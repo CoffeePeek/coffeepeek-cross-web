@@ -41,8 +41,10 @@
     {"source": "/api/support/:path*", "destination": "https://api.coffeepeek.by/api/support/:path*"},
     { "source": "/support", "destination": "/support.html" },
     { "source": "/business", "destination": "/business.html" },
+    { "source": "/new", "destination": "/new.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/legal", "destination": "/legal.html" },
     { "source": "/download", "destination": "/download.html" },
     {"source": "/coffee-shops/new", "destination": "/api/public-page?view=removed-web-page"},
     {"source": "/roasters/new", "destination": "/api/public-page?view=removed-web-page"},
@@ -147,6 +149,12 @@
     },
     {
       "source": "/terms",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/legal",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

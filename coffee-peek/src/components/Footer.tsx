@@ -1,87 +1,54 @@
 import type { ReactNode, CSSProperties } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
+import { InstagramLogo, ThreadsLogo } from '@phosphor-icons/react';
 import { useTheme } from '../contexts/ThemeContext';
 import { brand, getThemeColors } from '../design-system';
-import { useMobileAppDownloads } from '../hooks/queries/useMobileAppDownloads';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import LogoMark from './LogoMark';
 import './Footer.css';
 
-const footerCols = [
-  {
-    title: 'CoffeePeek',
-    items: [
-      { label: 'Главная', href: '/' }, { label: 'Скачать приложение', href: '/download' },
-      { label: 'Для бизнеса', href: '/business' },
-    ],
-  },
-  {
-    title: 'Приложение',
-    items: [
-      { label: 'App Store', href: '/download/ios' },
-      { label: 'Google Play', href: '/download/android' },
-    ],
-  },
-  {
-    title: 'Контакты',
-    items: [
-      { label: 'Instagram', href: 'https://www.instagram.com/coffeepeek.by/' },
-      { label: 'Threads', href: 'https://www.threads.com/@coffeepeek.by' },
-      { label: 'Поддержка', href: '/support' },
-    ],
-  },
-  {
-    title: 'Документы',
-    items: [
-      { label: 'Условия', href: LEGAL_ROUTES.terms }, { label: 'Конфиденциальность', href: LEGAL_ROUTES.privacy },
-      { label: 'Настройки cookie', href: `${LEGAL_ROUTES.privacy}#analytics-settings` },
-    ],
-  },
+const contacts = [
+  { question: 'Есть вопрос или идея?', label: 'Напиши нам', href: '/support' },
+  { question: 'У тебя кофейня или обжарка?', label: 'CoffeePeek для бизнеса', href: '/business' },
+  { question: 'Ещё нет приложения?', label: 'Как установить', href: '/download' },
 ];
 
-function FooterLink({ href, children, className }: { href: string; children: ReactNode; className: string }) {
+const socials = [
+  { label: 'Instagram', href: 'https://www.instagram.com/coffeepeek.by/', Icon: InstagramLogo },
+  { label: 'Threads', href: 'https://www.threads.com/@coffeepeek.by', Icon: ThreadsLogo },
+];
+
+function FooterLink({ href, children, className, label }: { href: string; children: ReactNode; className?: string; label?: string }) {
   const inRouter = useInRouterContext();
-  const external = href.startsWith('https://');
-  const props = { className, target: external ? '_blank' : undefined, rel: external ? 'noopener noreferrer' : undefined };
+  const external = href.startsWith('https://') || href === LEGAL_ROUTES.index;
+  const props = { className, 'aria-label': label, target: external ? '_blank' : undefined, rel: external ? 'noopener noreferrer' : undefined };
   return inRouter
-    ? <Link to={href} reloadDocument={href.startsWith('/download/') || href === '/support'} {...props}>{children}</Link>
+    ? <Link to={href} reloadDocument={href === '/support'} {...props}>{children}</Link>
     : <a href={href} {...props}>{children}</a>;
 }
 
+/** Contacts in one card, then a bar with the name and Legal. */
 export default function Footer() {
   const { theme } = useTheme();
   const c = getThemeColors(theme);
-  const downloads = useMobileAppDownloads();
-  const stores = new Map([
-    ['/download/ios', !!(downloads.data?.ios.appStore.available && downloads.data.ios.appStore.url)],
-    ['/download/android', !!(downloads.data?.android.googlePlay.available && downloads.data.android.googlePlay.url)],
-  ]);
 
   return (
     <footer className="site-footer" style={{
       background: c.background, color: c.textPrimary,
-      '--footer-border': c.border, '--footer-muted': c.textSecondary, '--footer-accent': brand.primary,
+      '--footer-border': c.border, '--footer-text': c.textPrimary, '--footer-muted': c.textSecondary, '--footer-accent': brand.primary,
     } as CSSProperties}>
-      <div className="site-footer-inner">
+      <div className="site-footer-card">
+        {contacts.map(({ question, label, href }) => <p key={href}>{question}<FooterLink href={href}>{label}</FooterLink></p>)}
+        <div>Мы в соцсетях
+          <span>{socials.map(({ label, href, Icon }) => <FooterLink key={href} href={href} label={label}><Icon size={26} aria-hidden="true" /></FooterLink>)}</span>
+        </div>
+      </div>
+      <div className="site-footer-bar">
         <div>
           <FooterLink href="/" className="site-footer-brand">
             <LogoMark size={40} /><span>Coffee<span style={{ color: brand.primary }}>Peek</span></span>
           </FooterLink>
-          <p className="site-footer-tagline">Твой кофейный гид.</p>
-          <p className="site-footer-copyright">© 2026 CoffeePeek</p>
-        </div>
-        <div className="site-footer-columns">
-          {footerCols.map(col => <nav key={col.title} aria-label={col.title}>
-            <h2>{col.title}</h2>
-            <ul>{col.items.map(({ label, href }) => {
-              const status = stores.get(href) === false ? downloads.isPending ? 'Загрузка…' : downloads.isError ? 'Недоступно' : 'Скоро' : '';
-              return <li key={label}>
-                <FooterLink href={status ? '/download' : href} className="site-footer-link">
-                  {label}{status && <span className="site-footer-store-status">{status}</span>}
-                </FooterLink>
-              </li>;
-            })}</ul>
-          </nav>)}
+          <FooterLink href={LEGAL_ROUTES.index} className="site-footer-legal">Legal</FooterLink>
         </div>
       </div>
     </footer>

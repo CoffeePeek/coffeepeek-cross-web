@@ -14,9 +14,18 @@ if (!rootElement) {
   throw new Error("Could not find root element to mount to");
 }
 
-const root = ReactDOM.createRoot(rootElement);
-root.render(
+// Static routes ship as rendered HTML in the default dark theme (scripts/prerender-home.mjs).
+const prerendered = rootElement.hasAttribute('data-prerendered');
+const hydrate = prerendered && document.documentElement.dataset.theme !== 'light';
+if (prerendered) {
+  rootElement.removeAttribute('data-prerendered');
+  document.getElementById('app-startup')?.remove();
+}
+
+const app = (
   <React.StrictMode>
-    <App />
+    <App prerendered={hydrate} />
   </React.StrictMode>
 );
+if (hydrate) ReactDOM.hydrateRoot(rootElement, app);
+else ReactDOM.createRoot(rootElement).render(app);

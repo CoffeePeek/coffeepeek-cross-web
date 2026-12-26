@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const configuredApiUrl = loadEnv(mode, process.cwd(), '').VITE_API_URL?.trim();
   const productionApiUrl = loadEnv('production', process.cwd(), '').VITE_API_URL?.trim();
   const apiTarget = [configuredApiUrl, productionApiUrl].find(url => url && /^https?:\/\//.test(url));
@@ -45,13 +45,16 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      // Read and removed by scripts/prerender-home.mjs.
+      manifest: !isSsrBuild,
+      copyPublicDir: !isSsrBuild,
       rollupOptions: {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           support: path.resolve(__dirname, 'support.html'),
         },
         output: {
-          manualChunks: {
+          manualChunks: isSsrBuild ? undefined : {
             'vendor-router': ['react-router-dom'],
             'vendor-query': ['@tanstack/react-query'],
           },

@@ -2,7 +2,8 @@ import type { AddressKind } from '../api/publicAddresses';
 import React, { createContext, useContext, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { getBySlug } from '../api/publicAddresses';
+import { getBySlug, readAddressEnvelope } from '../api/publicAddresses';
+import { readPageData } from '../lib/pageData';
 import { normalizeResponseData } from '../api/core/interceptors';
 import WobbleRing from './WobbleRing';
 import { ShopDetailSkeleton } from './skeletons';
@@ -19,6 +20,11 @@ export default function PublicAddressPage({ kind, param, children }: { kind: Add
   const query = useQuery({
     queryKey: ['publicAddress', kind, getCatalogScope(), value],
     queryFn: ({ signal }) => getBySlug<any>(kind, value, signal),
+    // Shown at once and still refetched: the server HTML may come from the CDN cache.
+    initialData: () => {
+      const body = kind === 'roasters' ? undefined : readPageData(kind, value);
+      return body ? readAddressEnvelope<any>(kind, body) : undefined;
+    },
     enabled: !authLoading,
     staleTime: 0, gcTime: 0, retry: false, refetchOnWindowFocus: true,
   });

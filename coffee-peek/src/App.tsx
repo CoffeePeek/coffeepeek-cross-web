@@ -11,6 +11,7 @@ import Footer from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
+import { LEGAL_ROUTES } from './constants/legalRoutes';
 import { getLandingRedirect } from './utils/landingRedirect';
 import ProductAnalytics from './components/ProductAnalytics';
 import { usePageTitle } from './hooks/usePageTitle';
@@ -35,7 +36,8 @@ const AuthRedirect: React.FC = () => {
   return null;
 };
 
-const AppContent: React.FC = () => {
+const AppContent: React.FC<{ prerendered: boolean }> = ({ prerendered }) => {
+  const { pathname } = useLocation();
   const [analyticsAccepted, setAnalyticsAccepted] = useState(() => getAnalyticsConsent() === 'accepted');
 
   useEffect(() => {
@@ -54,11 +56,11 @@ const AppContent: React.FC = () => {
   return (
     <>
       <RouteMetadata />
-      <ScrollToTop />
+      <ScrollToTop prerendered={prerendered} />
       <ProductAnalytics />
       <AuthRedirect />
       <AppRoutes />
-      <Footer />
+      {pathname !== LEGAL_ROUTES.index && <Footer />}
       <CookieBanner />
       {analyticsAccepted && (
         <>
@@ -70,20 +72,25 @@ const AppContent: React.FC = () => {
   );
 };
 
-const App: React.FC = () => {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <BrowserRouter>
-            <WebSessionBoundary>
-              <ToastProvider>
-                <AppContent />
-              </ToastProvider>
-            </WebSessionBoundary>
-        </BrowserRouter>
-      </ThemeProvider>
-    </QueryClientProvider>
-  );
-};
+export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <QueryClientProvider client={queryClient}>
+    <ThemeProvider>{children}</ThemeProvider>
+  </QueryClientProvider>
+);
+
+/** Everything below the router; shared with the build-time prerender so hydration matches. */
+export const AppShell: React.FC<{ prerendered?: boolean }> = ({ prerendered = false }) => (
+  <WebSessionBoundary prerendered={prerendered}>
+    <ToastProvider>
+      <AppContent prerendered={prerendered} />
+    </ToastProvider>
+  </WebSessionBoundary>
+);
+
+const App: React.FC<{ prerendered?: boolean }> = ({ prerendered }) => (
+  <AppProviders>
+    <BrowserRouter><AppShell prerendered={prerendered} /></BrowserRouter>
+  </AppProviders>
+);
 
 export default App;

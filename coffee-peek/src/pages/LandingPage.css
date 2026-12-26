@@ -5,61 +5,173 @@
   padding-inline: 20px;
 }
 
-.landing-hero,
-.landing-feature {
-  display: grid;
-  align-items: center;
-  gap: 40px;
-  padding-block: 48px;
-}
+/* Opaque so the gold hero does not tint the bar while scrolling */
+.landing-page > header { background: var(--landing-background); }
 
-.landing-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--landing-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.landing-eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 2px;
-  flex-shrink: 0;
+/* Hero: gold is the ground, the phone runs off the bottom edge */
+.landing-hero {
+  overflow: hidden;
   background: var(--landing-accent);
+  color: var(--landing-ink);
 }
+
+.landing-hero-grid { display: grid; }
+.landing-hero-copy { padding-block: 48px 40px; }
 
 .landing-title {
-  font-size: clamp(36px, 5vw, 88px);
-  line-height: .95;
+  font-size: clamp(34px, 11.6vw, 76px);
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: -.05em;
 }
 
-.landing-heading {
-  font-size: clamp(22px, 3.4vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -.025em;
+.landing-hero-text {
+  max-width: 34em;
+  margin-block: 24px 32px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
-.landing-accent { color: var(--landing-accent); }
+.landing-stage {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 380px;
+  margin-inline: auto;
+}
+
+.landing-phone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(64%, 340px);
+  padding: 8px;
+  border-radius: 44px;
+  background: var(--landing-ink);
+}
+
+.landing-phone img { display: block; width: 100%; height: auto; border-radius: 36px; }
+
+.landing-stage-mascot {
+  position: absolute;
+  top: 24px;
+  left: -84px;
+  max-width: none;
+  transform: rotate(-14deg);
+  animation: landing-peek .7s cubic-bezier(.2, .9, .3, 1.15) .35s backwards;
+}
+
+@keyframes landing-peek {
+  from { transform: translateX(40%) rotate(0deg); }
+}
+
+/* Product sections */
+.landing-feature {
+  display: grid;
+  align-items: center;
+  gap: 48px;
+  padding-block: 64px;
+}
+
+.landing-heading {
+  font-size: clamp(30px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
 
 .landing-description {
+  max-width: 34em;
+  margin-top: 20px;
   color: var(--landing-muted);
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.6;
 }
+
+.landing-list { display: grid; gap: 12px; margin-top: 28px; }
+.landing-list li { display: flex; align-items: flex-start; gap: 12px; }
+
+.landing-screen {
+  position: relative;
+  width: 100%;
+  max-width: 370px;
+  margin-inline: auto;
+}
+
+.landing-screen-crop {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--landing-border);
+  border-radius: 28px;
+}
+
+.landing-screen-crop img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.landing-screen-mascot { position: absolute; max-width: none; }
+
+/* Crops skip the phone status bar and tab bar */
+.landing-screen-shops { padding-top: 130px; }
+.landing-screen-shops .landing-screen-crop { aspect-ratio: 480 / 825; }
+.landing-screen-shops img { object-position: 0 30%; }
+.landing-screen-shops .landing-screen-mascot { top: -28px; right: 16px; }
+
+.landing-screen-feed .landing-screen-crop { aspect-ratio: 480 / 695; }
+.landing-screen-feed img { object-position: 0 47%; }
+.landing-screen-feed .landing-screen-mascot { right: -44px; bottom: -84px; }
+
+/* Questions */
+.landing-faq { display: grid; gap: 24px; padding-block: 64px; }
+
+.landing-question { border-bottom: 1px solid var(--landing-border); }
+.landing-question summary {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 18px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.landing-question summary::-webkit-details-marker { display: none; }
+.landing-question-icon { transition: transform .15s ease; }
+.landing-question[open] .landing-question-icon { transform: rotate(45deg); }
+.landing-question p { max-width: 42em; padding: 0 36px 24px 0; color: var(--landing-muted); line-height: 1.6; }
+
+/* Install: the bean dances on the panel's top edge */
+.landing-install { position: relative; padding-block: 180px 64px; }
+.landing-install-mascot { position: absolute; top: -48px; right: 24px; }
+
+.landing-install-panel {
+  display: grid;
+  gap: 40px;
+  padding: 40px 24px;
+  border: 1px solid var(--landing-border);
+  border-radius: 28px;
+  background: var(--landing-surface);
+}
+
+.landing-install-title {
+  font-size: clamp(30px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+
+.landing-qr { display: none; }
 
 .landing-link {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: 8px;
-  color: var(--landing-accent);
+  margin-top: 20px;
   font-weight: 600;
   text-decoration: underline;
+  text-decoration-color: var(--landing-accent);
+  text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
 
@@ -69,157 +181,36 @@
   outline-offset: 4px;
   border-radius: 12px;
 }
-
-.landing-preview {
-  position: relative;
-  height: 480px;
-  width: 100%;
-  max-width: 640px;
-  margin-inline: auto;
-  min-width: 0;
-}
-
-.landing-preview-screen {
-  position: absolute;
-  top: 32px;
-  width: min(44%, 214px);
-  aspect-ratio: 9 / 19.5;
-  overflow: hidden;
-  border: 8px solid var(--landing-device);
-  outline: 1px solid var(--landing-border);
-  border-radius: calc(var(--landing-radius) + 12px);
-  background: var(--landing-device);
-  box-shadow: var(--landing-shadow);
-}
-
-.landing-preview-screen::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 1;
-  width: 36%;
-  height: 18px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: var(--landing-device);
-}
-
-.landing-app-screenshot {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--landing-radius);
-}
-
-.landing-preview-shops { left: 0; }
-.landing-preview-feed { right: 0; }
-.landing-preview-map {
-  top: 0;
-  left: 50%;
-  z-index: 1;
-  width: min(52%, 258px);
-  transform: translateX(-50%);
-}
-
-.landing-section-border { border-top: 1px solid; }
-
-.landing-map-placeholder {
-  height: 480px;
-  background: var(--landing-device);
-}
-
-.landing-coffees {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 320px));
-  justify-content: center;
-  gap: 16px;
-}
-
-.landing-empty {
-  display: flex;
-  min-height: 320px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 24px;
-  border: 1px solid var(--landing-border);
-  border-radius: var(--landing-radius);
-  color: var(--landing-muted);
-  text-align: center;
-}
-
-.landing-question summary { list-style: none; }
-.landing-question summary::-webkit-details-marker { display: none; }
-.landing-question[open] .landing-question-icon { transform: rotate(45deg); }
-
-.landing-cta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.landing-download-title {
-  font-size: clamp(32px, 4.5vw, 64px);
-  line-height: 1.05;
-  letter-spacing: -.045em;
-}
-
-.landing-download-dialog {
-  width: calc(100% - 32px);
-  max-width: 480px;
-  max-height: calc(100dvh - 32px);
-  margin: auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0;
-  border-width: 1px;
-  border-radius: var(--landing-radius);
-  box-shadow: var(--landing-shadow);
-}
-
-.landing-download-dialog::backdrop {
-  background: var(--landing-overlay);
-}
-
-body:has(.landing-download-dialog[open]) {
-  overflow: hidden;
-}
-
-@media (max-width: 639px) {
-  .landing-download-dialog {
-    width: 100%;
-    max-width: none;
-    max-height: 90dvh;
-    margin: auto 0 0;
-    border-radius: var(--landing-radius) var(--landing-radius) 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
+.landing-page .landing-hero a:focus-visible { outline-color: var(--landing-ink); }
 
 @media (min-width: 1024px) {
   .landing-container { padding-inline: 32px; }
-  .landing-hero {
-    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
-    min-height: 680px;
-    gap: 32px;
-    padding-block: 64px;
-  }
-  .landing-feature {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 64px;
-    padding-block: 80px;
-  }
-  .landing-preview { height: 560px; }
-  .landing-preview-screen { top: 48px; }
-  .landing-preview-map { top: 0; }
-  .landing-description { font-size: 17px; }
+  .landing-hero-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; min-height: 640px; }
+  .landing-hero-copy { align-self: center; padding-block: 64px; }
+  .landing-title { font-size: clamp(68px, 7vw, 100px); }
+  .landing-hero-text { margin-block: 32px 40px; font-size: 20px; }
+  .landing-stage { height: auto; margin: 0; }
+  .landing-phone { top: 64px; width: 320px; }
+  .landing-stage-mascot { top: 190px; left: -130px; }
+
+  .landing-feature { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; padding-block: 96px; }
+  .landing-feature-reverse > :first-child { order: 2; }
+  .landing-screen-feed .landing-screen-mascot { right: -110px; bottom: -44px; }
+
+  .landing-faq { grid-template-columns: 1fr 1.7fr; gap: 64px; padding-block: 96px; }
+  .landing-install { padding-block: 160px 96px; }
+  .landing-install-mascot { top: -70px; right: 100px; }
+  .landing-install-panel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 64px; }
+  .landing-qr { display: block; width: 200px; }
+  .landing-qr > div { width: 200px; padding: 16px; border-radius: 20px; background: #fff; }
+  .landing-qr p { margin-top: 16px; color: var(--landing-muted); font-size: 14px; line-height: 1.5; }
 }
 
-@media (max-width: 479px) {
-  .landing-preview { height: 400px; }
-  .landing-coffees { grid-template-columns: minmax(0, 320px); justify-content: center; }
+@media (min-width: 1280px) {
+  .landing-stage-mascot { left: -190px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-stage-mascot { animation: none; }
+  .landing-question-icon { transition: none; }
 }

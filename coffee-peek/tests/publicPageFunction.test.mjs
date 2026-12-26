@@ -10,6 +10,7 @@ const shop = { address, name: '1801 кофе', description: 'Спешелти к
   photos: [{ fullUrl: 'https://media.example/shop.jpg' }],
   menu: { currency: 'BYN', items: [{ nameRu: 'Капучино', availability: 'Present', price: 7 }] },
 };
+const visible = html => html.replace(/<script type="application\/json" id="page-data">.*?<\/script>/, '');
 async function withMock(body, run, status = 200) {
   const original = globalThis.fetch;
   const calls = [];
@@ -93,7 +94,7 @@ test('shop details are directly in data; menu, photos and structured metadata re
     const result = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
     assert.equal(result.status, 200);
     assert.match(result.html, /Капучино — 7 BYN/);
-    assert.doesNotMatch(result.html, /Неподтверждённый напиток/);
+    assert.doesNotMatch(visible(result.html), /Неподтверждённый напиток/);
     assert.match(result.html, /property="og:image"/);
     assert.match(result.html, /CafeOrCoffeeShop/);
     assert.match(result.html, /<title>CoffeePeek \| 1801 кофе — Минск, пр\. Независимости 95<\/title>/);
@@ -381,8 +382,25 @@ test('check-in unsafe image schemes fall back to default image and 200 responses
     assert.match(csp, /default-src 'self'/);
     assert.match(csp, /frame-ancestors 'none'/);
     const html = await response.text();
-    assert.doesNotMatch(html, /javascript:/i);
-    assert.doesNotMatch(html, /data:text\/html/i);
+    assert.doesNotMatch(visible(html), /javascript:/i);
+    assert.doesNotMatch(visible(html), /data:text\/html/i);
     assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/favicon\/android-chrome-512x512\.png"/);
   });
+});
+
+test('entity pages embed the fetched API response for React without letting it break out of the script', async () => {
+  const body = { isSuccess: true, data: { ...shop, description: '</script><script>alert(1)</script>' } };
+  await withMock(body, async () => {
+    const { html } = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
+    const json = html.match(/<script type="application\/json" id="page-data">(.*?)<\/script>/)[1];
+    assert.deepEqual(JSON.parse(json), { kind: 'shops', id: '1801', body });
+    assert.doesNotMatch(html, /<script>alert/);
+  });
+});
+
+test('unavailable entities embed no page data', async () => {
+  await withMock({}, async () => {
+    const { html } = await renderPublicPage(new Request('https://coffeepeek.by/api/public-page?page=shop&shopId=1801'));
+    assert.doesNotMatch(html, /page-data/);
+  }, 404);
 });

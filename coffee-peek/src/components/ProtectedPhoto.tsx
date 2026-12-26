@@ -3,8 +3,10 @@ import type { CheckInPhoto } from '../api/coffeeshop';
 import { selectCheckInPhoto, type PhotoPurpose } from '../utils/checkInPhotoVariants';
 import { useProtectedPhoto } from '../hooks/useProtectedPhoto';
 
-export default function ProtectedPhoto({ photo, purpose, alt = '', className = '', showRetry = false }: {
+export default function ProtectedPhoto({ photo, purpose, alt = '', className = '', showRetry = false, active }: {
   photo: Pick<CheckInPhoto, 'url' | 'variants'>; purpose: PhotoPurpose; alt?: string; className?: string; showRetry?: boolean;
+  /** Load on the caller's word instead of waiting for the photo itself to be on screen. */
+  active?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -24,7 +26,7 @@ export default function ProtectedPhoto({ photo, purpose, alt = '', className = '
   }, []);
   const candidate = selectCheckInPhoto({ ...photo, variants: photo.variants?.filter(variant => !decodeFailures.includes(variant.url)) }, purpose, pixels);
   const selected = candidate && !decodeFailures.includes(candidate.url) ? candidate : null;
-  const image = useProtectedPhoto(selected?.url, visible, selected?.cacheBinding);
+  const image = useProtectedPhoto(selected?.url, active ?? visible, selected?.cacheBinding);
   return <div ref={host} className={`relative ${className}`}>
     {image.src ? <img src={image.src} alt={alt} width={selected?.width} height={selected?.height}
       decoding="async" onError={() => { if (selected) setDecodeFailures(previous => [...previous, selected.url]); }} className="h-full w-full object-contain" />

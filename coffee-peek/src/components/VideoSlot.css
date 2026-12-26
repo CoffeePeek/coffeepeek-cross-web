@@ -1,0 +1,17 @@
+.video-slot { position: relative; overflow: hidden; isolation: isolate; background: #1A1412; }
+.video-slot-mock, .video-slot video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.video-slot video { object-fit: cover; }
+.video-slot[data-playing="false"] .video-slot-mock * { animation-play-state: paused; }
+
+.video-slot-note {
+  position: absolute; left: 12px; bottom: 12px; z-index: 2;
+  padding: 6px 10px; border-radius: 999px;
+  background: var(--slot-surface, #fff); color: var(--slot-text, #1A1412); font-size: 12px; line-height: 1.35;
+}
+
+.video-slot-toggle {
+  position: absolute; right: 4px; bottom: 4px; z-index: 2;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; background: radial-gradient(circle, var(--slot-surface, #fff) 15px, transparent 16px); color: var(--slot-text, #1A1412);
+}
+.video-slot-toggle:focus-visible { outline: 3px solid #EAB308; outline-offset: 2px; }

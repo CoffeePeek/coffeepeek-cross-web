@@ -1,5 +1,5 @@
 import type { AppDownloadsConfig } from '../src/api/mobileApp';
-import { APP_DOWNLOAD_PATH, APP_DOWNLOAD_URL, getAutoDownloadPath } from '../src/utils/appDownload';
+import { APP_DOWNLOAD_PATH, APP_DOWNLOAD_URL, getAutoDownloadPath, getDownloadStores } from '../src/utils/appDownload';
 
 const downloads: AppDownloadsConfig = {
   android: {
@@ -46,4 +46,13 @@ test.each([
   { available: true },
 ])('keeps Android on the installation page without automatically downloading an APK: %j', googlePlay => {
   expect(getAutoDownloadPath({ ...downloads, android: { ...downloads.android, googlePlay } }, { userAgent: 'Android' })).toBeNull();
+});
+
+test('the download button shows the own store on a phone and every open store on a computer', () => {
+  const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 };
+  const android = { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/130.0 Mobile', maxTouchPoints: 5 };
+  const computer = { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0', maxTouchPoints: 0 };
+  expect([iphone, android, computer].map(device => getDownloadStores(downloads, device))).toEqual([['ios'], ['android'], ['ios', 'android']]);
+  const noAppStore = { ...downloads, ios: { appStore: { available: false } } } as AppDownloadsConfig;
+  expect([iphone, computer].map(device => getDownloadStores(noAppStore, device))).toEqual([[], ['android']]);
 });
