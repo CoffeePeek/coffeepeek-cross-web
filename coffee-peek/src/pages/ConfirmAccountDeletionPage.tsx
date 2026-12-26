@@ -98,7 +98,7 @@ const ConfirmAccountDeletionPage: React.FC = () => {
   </AuthLayout>;
 
   if (status === 'cancelled') return <AuthLayout gear="cappuccino" title="Аккаунт сохранён">
-    <p className="auth-text">Запрос на удаление отменён. Можешь дальше пользоваться CoffeePeek.</p>
+    <p className="auth-text">Запрос на удаление отменён. Можешь дальше пользоваться coffeepeek.</p>
     <button type="button" onClick={() => navigate('/login')} className="site-button">Войти</button>
   </AuthLayout>;
 
@@ -115,7 +115,7 @@ const ConfirmAccountDeletionPage: React.FC = () => {
       {reason === 'Other' && <div>
         <label htmlFor="other-reason" className="auth-label">Другое (до 500 символов)</label>
         <textarea id="other-reason" className="auth-textarea" value={otherReason} onChange={(e) => setOtherReason(e.target.value.slice(0, 500))} rows={4} maxLength={500} placeholder="Расскажи подробнее…" />
-        <p className="mt-1.5 pr-5 text-right text-xs text-[var(--site-muted)]">{otherReason.length}/500</p>
+        <p className="mt-1.5 pr-5 text-right text-caption text-[var(--color-text-secondary)]">{otherReason.length}/500</p>
       </div>}
       {error && <p role="alert" className="auth-error">{error}</p>}
       <button type="button" disabled={isSubmitting} onClick={() => { void handleConfirm(); }} className="site-button is-danger">{isSubmitting ? 'Отправляем…' : 'Да, удалить'}</button>

@@ -27,21 +27,21 @@ const DeleteAccountRequest: React.FC = () => {
   return (
     <div className="mt-6">
       {mutation.isSuccess && (
-        <div role="status" className="mb-4 rounded-xl border border-current p-4">
+        <div role="status" className="mb-4 rounded-photo border border-current p-4">
           <h2 className="font-bold">Проверьте почту</h2>
-          <p className="mt-2 text-sm leading-relaxed">
+          <p className="mt-2 text-callout leading-relaxed">
             Письмо со ссылкой подтверждения отправлено на адрес вашего аккаунта{user?.email ? `: ${user.email}` : ''}.
             Проверьте также папку «Спам». Аккаунт пока не удалён: откройте ссылку из письма и подтвердите удаление или отмените запрос.
           </p>
-          {waiting && <p className="mt-2 text-sm">Повторная отправка через {Math.ceil((resendAt - now) / 1000)} сек.</p>}
+          {waiting && <p className="mt-2 text-callout">Повторная отправка через {Math.ceil((resendAt - now) / 1000)} сек.</p>}
         </div>
       )}
-      {mutation.isError && <p role="alert" className="mb-4 text-sm text-red-500">{getErrorMessage(mutation.error)}</p>}
+      {mutation.isError && <p role="alert" className="mb-4 text-callout text-error">{getErrorMessage(mutation.error)}</p>}
       <button
         type="button"
         disabled={mutation.isPending || waiting}
         onClick={() => { setNow(Date.now()); mutation.mutate(); }}
-        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-red-700 px-5 py-3 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-danger px-5 py-3 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {mutation.isPending && <WobbleRing size={20} />}
         {mutation.isPending ? 'Отправляем…' : mutation.isSuccess ? 'Отправить письмо повторно' : 'Запросить удаление аккаунта'}
@@ -51,23 +51,23 @@ const DeleteAccountRequest: React.FC = () => {
 };
 
 const DeleteAccountPage: React.FC = () => {
-  usePageTitle('Удаление аккаунта CoffeePeek');
+  usePageTitle('Удаление аккаунта coffeepeek');
   const { user, isLoading } = useUser();
 
   return (
-    <div className="min-h-screen" style={{ background: colors.background, color: colors.textPrimary }}><Header /><main id="main-content" className="px-5 py-8 sm:px-8 sm:py-12">
+    <div className="min-h-screen" style={{ background: colors.background, color: colors.text }}><Header /><main id="main-content" className="px-5 py-8 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-[680px]">
-        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold lowercase underline underline-offset-4">На главную</Link>
-        <h1 className="site-title mb-6 mt-4 !text-[clamp(32px,6vw,52px)]">Удаление аккаунта CoffeePeek.</h1>
-        <section className="rounded-[28px] border p-5 sm:p-8" style={{ background: colors.surface, borderColor: colors.border }}>
-          <p className="leading-relaxed">Здесь можно запросить удаление аккаунта CoffeePeek и связанных персональных данных. Устанавливать приложение не нужно.</p>
+        <Link to="/" className="inline-flex min-h-11 items-center text-callout font-bold lowercase underline underline-offset-4">На главную</Link>
+        <h1 className="site-title mb-6 mt-4 !text-[clamp(32px,6vw,52px)]">Удаление аккаунта coffeepeek.</h1>
+        <section className="rounded-card border p-5 sm:p-8" style={{ background: colors.surface, borderColor: colors.border }}>
+          <p className="leading-relaxed">Здесь можно запросить удаление аккаунта coffeepeek и связанных персональных данных. Устанавливать приложение не нужно.</p>
           <h2 className="site-heading mb-3 mt-6">Как удалить аккаунт.</h2>
           <ol className="list-decimal space-y-3 pl-5 leading-relaxed">
-            <li>Войдите в аккаунт CoffeePeek, который хотите удалить.</li>
+            <li>Войдите в аккаунт coffeepeek, который хотите удалить.</li>
             <li>Нажмите «Запросить удаление аккаунта». Мы отправим письмо на почту вашего аккаунта.</li>
             <li>Откройте ссылку из письма и подтвердите удаление. До подтверждения запрос можно отменить на той же странице.</li>
           </ol>
-          <p className="mt-5 text-sm leading-relaxed" style={{ color: colors.textSecondary }}>Удаление аккаунта необратимо. Само открытие страницы и отправка письма ничего не удаляют.</p>
+          <p className="mt-5 text-callout leading-relaxed" style={{ color: colors.textSecondary }}>Удаление аккаунта необратимо. Само открытие страницы и отправка письма ничего не удаляют.</p>
           {isLoading ? (
             <div role="status" aria-label="Проверяем вход" className="mt-6 flex justify-center"><WobbleRing size={32} /></div>
           ) : user ? <DeleteAccountRequest key={user.id} /> : (
@@ -76,10 +76,10 @@ const DeleteAccountPage: React.FC = () => {
             </Link>
           )}
         </section>
-        <section className="mt-6 space-y-3 text-sm leading-relaxed" style={{ color: colors.textSecondary }}>
-          <h2 className="site-heading" style={{ color: colors.textPrimary }}>Персональные данные.</h2>
+        <section className="mt-6 space-y-3 text-callout leading-relaxed" style={{ color: colors.textSecondary }}>
+          <h2 className="site-heading" style={{ color: colors.text }}>Персональные данные.</h2>
           <p>Запрос касается аккаунта и связанных персональных данных. Условия обработки и хранения данных, включая предусмотренные законом исключения, описаны в <Link to="/privacy" className="underline underline-offset-4">политике конфиденциальности</Link>.</p>
-          <p>Если не удаётся войти или получить письмо, напишите на <a href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent('Удаление аккаунта CoffeePeek')}`} className="underline underline-offset-4">{LEGAL.contactEmail}</a> с темой «Удаление аккаунта CoffeePeek» и укажите email аккаунта. Не отправляйте пароль.</p>
+          <p>Если не удаётся войти или получить письмо, напишите на <a href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent('Удаление аккаунта coffeepeek')}`} className="underline underline-offset-4">{LEGAL.contactEmail}</a> с темой «Удаление аккаунта coffeepeek» и укажите email аккаунта. Не отправляйте пароль.</p>
         </section>
       </div>
     </main></div>

@@ -1,26 +1,26 @@
-.site-footer { padding-top: 40px; font-size: 16px; line-height: 1.5; }
+.site-footer { padding-top: 40px; font-size: var(--text-body); line-height: 1.5; }
 .site-footer a { color: inherit; text-decoration: none; }
-.site-footer a:focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 4px; border-radius: 12px; }
+.site-footer a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: var(--radius-photo); }
 
 .site-footer-card {
   position: relative; z-index: 1; box-sizing: border-box; display: grid; gap: 20px; width: min(420px, calc(100% - 40px)); margin: 0 auto; text-align: center;
 }
 .site-footer-card p { margin: 0; }
 .site-footer-card p a {
-  display: flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; margin-inline: auto; color: var(--footer-text); font-weight: 600;
-  text-decoration: underline; text-decoration-color: var(--footer-accent); text-decoration-thickness: 2px; text-underline-offset: 6px;
+  display: flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; margin-inline: auto; color: var(--color-text); font-weight: 600;
+  text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 6px;
 }
-.site-footer-card p a:hover { color: var(--footer-accent); }
-.site-footer-card span { display: flex; justify-content: center; gap: 8px; color: var(--footer-text); }
+.site-footer-card p a:hover { color: var(--color-accent); }
+.site-footer-card span { display: flex; justify-content: center; gap: 8px; color: var(--color-text); }
 .site-footer-card span a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
-.site-footer-card span a:hover { color: var(--footer-accent); }
+.site-footer-card span a:hover { color: var(--color-accent); }
 
 .site-footer-city {
   display: block; width: 100%; height: 420px; margin-top: -110px; object-fit: cover; object-position: 50% 62%;
   -webkit-mask: linear-gradient(transparent, #000 45%, #000 78%, transparent); mask: linear-gradient(transparent, #000 45%, #000 78%, transparent);
 }
 .site-footer-bar > div { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; max-width: 1280px; margin-inline: auto; padding: 20px; }
-.site-footer-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: 20px; font-weight: 800; letter-spacing: -.025em; }
+.site-footer-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: var(--text-title3); font-weight: 800; letter-spacing: -.025em; }
 .site-footer-legal { display: flex; gap: 20px; }
 .site-footer-legal a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
 .site-footer-legal a:hover { text-decoration: underline; text-underline-offset: 6px; }

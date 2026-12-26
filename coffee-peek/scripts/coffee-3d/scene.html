@@ -15,7 +15,7 @@ void main(){vec4 c=texelFetch(t,ivec2(gl_FragCoord.xy),0)/n;vec3 k=c.a>0.?c.rgb/
   const label = document.createElement('canvas'); label.width = label.height = 1024; const x = label.getContext('2d');
   x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.textAlign = 'center'; x.globalCompositeOperation = 'lighter';
   x.fillStyle = '#f00'; x.font = '800 250px Manrope, ManropeLatin'; x.fillText('кофе?', 512, 600);
-  x.fillStyle = '#0f0'; x.font = '800 190px Manrope, ManropeLatin'; x.textAlign = 'left'; x.fillText('Минск', 90, 260); x.font = '600 74px Manrope, ManropeLatin'; x.fillText('фильтр, 250 г', 96, 370); x.fillRect(96, 800, 832, 10); x.font = '800 92px Manrope, ManropeLatin'; x.fillText('CoffeePeek', 90, 930);
+  x.fillStyle = '#0f0'; x.font = '800 190px Manrope, ManropeLatin'; x.textAlign = 'left'; x.fillText('Минск', 90, 260); x.font = '600 74px Manrope, ManropeLatin'; x.fillText('фильтр, 250 г', 96, 370); x.fillRect(96, 800, 832, 10); x.font = '800 92px Manrope, ManropeLatin'; x.fillText('coffeepeek.', 90, 930);
   const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, label); gl.generateMipmap(gl.TEXTURE_2D);
   const pt = program(src), sh = program(show); gl.bindVertexArray(gl.createVertexArray()); gl.activeTexture(gl.TEXTURE0);
   for (const j of jobs) {

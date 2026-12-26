@@ -43,20 +43,20 @@ const AuthField: React.FC<AuthFieldProps> = ({ icon, type = 'text', placeholder,
           type={type} placeholder={placeholder} value={value} onChange={onChange} autoFocus={autoFocus}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={{
-            width: '100%', height: 52, borderRadius: 999,
-            border: `1px solid ${error ? '#EF4444' : focused ? '#D4A84B' : '#3D2F28'}`,
-            background: 'var(--site-surface)',
-            boxShadow: focused ? '0 0 0 4px rgba(234,179,8,0.08)' : 'none',
+            width: '100%', height: 48, borderRadius: 999,
+            border: `1px solid ${error ? 'var(--color-error)' : focused ? 'var(--color-accent)' : 'var(--color-border)'}`,
+            background: 'var(--color-surface)',
+            boxShadow: focused ? '0 0 0 4px color-mix(in srgb, var(--color-accent) 8%, transparent)' : 'none',
             padding: `0 ${trailing ? 44 : 16}px 0 ${icon ? 46 : 16}px`,
-            fontSize: 15, fontFamily: '"Manrope"',
-            color: '#fff',
+            fontSize: 'var(--text-body)', fontFamily: '"Manrope"',
+            color: 'var(--color-text)',
             outline: 'none', boxSizing: 'border-box', transition: 'all .15s',
           }}
         />
         {trailing}
       </div>
       {error && (
-        <div role="alert" style={{ fontFamily: '"Manrope"', fontSize: 12, color: '#EF4444', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div role="alert" style={{ fontFamily: '"Manrope"', fontSize: 'var(--text-small)', color: 'var(--color-error)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
           <WarningCircle size={14} weight="fill" />{error}
         </div>
       )}
@@ -70,17 +70,17 @@ const Stepper: React.FC = () => {
     <div className="mb-4 flex min-w-0 items-center justify-center gap-0.5 min-[360px]:gap-1 sm:mb-5 sm:gap-2">
       {steps.map((s, i) => (
         <React.Fragment key={s}>
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-semibold min-[360px]:px-2 sm:px-2.5 sm:text-[11px]" style={{
-            background: i <= 1 ? 'rgba(234,179,8,0.12)' : 'rgba(255,255,255,0.04)',
-            color: i <= 1 ? '#EAB308' : '#A39E93',
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-1 text-small font-semibold min-[360px]:px-2 sm:px-2.5" style={{
+            background: i <= 1 ? 'color-mix(in srgb, var(--color-accent) 12%, transparent)' : 'rgba(255,255,255,0.04)',
+            color: i <= 1 ? 'var(--color-accent)' : 'var(--color-text-secondary)',
             fontFamily: '"Manrope"',
           }}>
-            <span style={{ width: 16, height: 16, borderRadius: 99, background: i <= 1 ? '#EAB308' : 'transparent', border: i <= 1 ? 'none' : '1px solid #3D2F28', color: '#1A1412', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700 }}>
+            <span style={{ width: 16, height: 16, borderRadius: 999, background: i <= 1 ? 'var(--color-accent)' : 'transparent', border: i <= 1 ? 'none' : '1px solid var(--color-border)', color: 'var(--color-on-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--text-small)', fontWeight: 700 }}>
               {i < 1 ? <Check size={10} weight="bold" /> : i + 1}
             </span>
             {s}
           </span>
-          {i < steps.length - 1 && <span className="h-px w-1.5 shrink-0 min-[360px]:w-2 sm:w-4" style={{ background: '#3D2F28' }} />}
+          {i < steps.length - 1 && <span className="h-px w-1.5 shrink-0 min-[360px]:w-2 sm:w-4" style={{ background: 'var(--color-border)' }} />}
         </React.Fragment>
       ))}
     </div>
@@ -172,9 +172,9 @@ const LoginPage: React.FC = () => {
     }
   };
 
-  const cardBorder = '#3D2F28';
-  const textMuted = '#A39E93';
-  const gold = '#EAB308';
+  const cardBorder = 'var(--color-border)';
+  const textMuted = 'var(--color-text-secondary)';
+  const gold = 'var(--color-accent)';
 
   const PwdToggle = (
     <button type="button" onClick={() => setShowPwd(s => !s)} aria-label={showPwd ? 'Скрыть пароль' : 'Показать пароль'}
@@ -205,19 +205,19 @@ const LoginPage: React.FC = () => {
               pointerEvents: 'auto',
               width: 'min(100%, 380px)',
               padding: '14px 16px',
-              borderRadius: 28,
-              background: '#2D241F',
-              border: '1px solid rgba(234,179,8,0.35)',
+              borderRadius: 'var(--radius-card)',
+              background: 'var(--color-surface)',
+              border: '1px solid color-mix(in srgb, var(--color-accent) 35%, transparent)',
               boxShadow: '0 16px 40px -12px rgba(0,0,0,0.55)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <WarningCircle size={20} weight="fill" color="#EAB308" style={{ flexShrink: 0, marginTop: 1 }} />
+              <WarningCircle size={20} weight="fill" color="var(--color-accent)" style={{ flexShrink: 0, marginTop: 1 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontFamily: '"Manrope"', fontWeight: 700, fontSize: 13, color: gold, lineHeight: 1.4 }}>
+                <p style={{ margin: 0, fontFamily: '"Manrope"', fontWeight: 700, fontSize: 'var(--text-caption)', color: gold, lineHeight: 1.4 }}>
                   Email не подтверждён
                 </p>
-                <p style={{ margin: '4px 0 0', fontFamily: '"Manrope"', fontSize: 13, color: '#E7E5E4', lineHeight: 1.5 }}>
+                <p style={{ margin: '4px 0 0', fontFamily: '"Manrope"', fontSize: 'var(--text-caption)', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
                   {resendState === 'sending'
                     ? 'Отправляем письмо подтверждения…'
                     : resendState === 'sent'
@@ -238,18 +238,18 @@ const LoginPage: React.FC = () => {
                     gap: 6,
                     padding: '6px 12px',
                     borderRadius: 999,
-                    border: '1px solid rgba(234,179,8,0.4)',
-                    background: 'rgba(234,179,8,0.12)',
+                    border: '1px solid color-mix(in srgb, var(--color-accent) 40%, transparent)',
+                    background: 'color-mix(in srgb, var(--color-accent) 12%, transparent)',
                     color: gold,
                     fontFamily: '"Manrope"',
                     fontWeight: 600,
-                    fontSize: 12,
+                    fontSize: 'var(--text-small)',
                     cursor: resendState === 'sending' || resendCooldown > 0 ? 'not-allowed' : 'pointer',
                     opacity: resendState === 'sending' || resendCooldown > 0 ? 0.6 : 1,
                   }}
                 >
                   {resendState === 'sending'
-                    ? <><span style={{ width: 12, height: 12, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: 99, display: 'inline-block', animation: 'spin 1s linear infinite' }} />Отправляем…</>
+                    ? <><span style={{ width: 12, height: 12, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: 999, display: 'inline-block', animation: 'spin 1s linear infinite' }} />Отправляем…</>
                     : resendCooldown > 0
                       ? <><Clock size={14} />Повторно через {resendCooldown}с</>
                       : <><ArrowClockwise size={14} />Отправить письмо повторно</>
@@ -272,8 +272,8 @@ const LoginPage: React.FC = () => {
           {passedEmail && <Stepper />}
 
           {passedEmail && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 99, background: 'rgba(34,197,94,.14)', color: '#22C55E', fontFamily: '"Manrope"', fontSize: 12, fontWeight: 700, textTransform: 'lowercase' as const }}>
-              <CheckCircle size={14} weight="fill" color="#22C55E" />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in srgb, var(--color-success) 14%, transparent)', color: 'var(--color-success)', fontFamily: '"Manrope"', fontSize: 'var(--text-small)', fontWeight: 700, textTransform: 'lowercase' as const }}>
+              <CheckCircle size={14} weight="fill" color="var(--color-success)" />
               Аккаунт найден
             </span>
           )}
@@ -288,11 +288,11 @@ const LoginPage: React.FC = () => {
               style={{
                 marginBottom: 16,
                 padding: '12px 14px',
-                borderRadius: 20,
-                background: 'rgba(234,179,8,0.09)',
-                border: '1px solid rgba(234,179,8,0.30)',
+                borderRadius: 'var(--radius-block)',
+                background: 'color-mix(in srgb, var(--color-accent) 9%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--color-accent) 30%, transparent)',
                 fontFamily: '"Manrope", sans-serif',
-                fontSize: 13,
+                fontSize: 'var(--text-caption)',
                 color: gold,
                 lineHeight: 1.5,
               }}
@@ -316,7 +316,7 @@ const LoginPage: React.FC = () => {
               onError={setError}
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: textMuted, fontSize: 11, fontFamily: '"Manrope"', marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: textMuted, fontSize: 'var(--text-small)', fontFamily: '"Manrope"', marginBottom: 14 }}>
             <div style={{ flex: 1, height: 1, background: cardBorder }} />или<div style={{ flex: 1, height: 1, background: cardBorder }} />
           </div>
 
@@ -330,7 +330,7 @@ const LoginPage: React.FC = () => {
               onChange={e => { setEmail(e.target.value); setError(null); setEmailNotConfirmed(false); setResendState('idle'); setResendCooldown(0); }}
               trailing={emailValidDebounced ? (
                 <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex' }}>
-                  <CheckCircle size={18} weight="fill" color="#22C55E" />
+                  <CheckCircle size={18} weight="fill" color="var(--color-success)" />
                 </span>
               ) : undefined}
             />

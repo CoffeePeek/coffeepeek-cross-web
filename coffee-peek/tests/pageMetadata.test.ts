@@ -51,7 +51,7 @@ afterAll(() => {
 });
 
 test.each(['/', '/picks', '/shops', '/shops/page/2', '/cities/minsk', '/cities/minsk/specialty/page/2', '/cities/minsk/metro/nemiga', '/cities/grodno/pet-friendly', '/roasters', '/map', '/business', '/support', '/privacy', '/terms', '/download'])('public page %s remains indexable with its canonical URL', pathname => {
-  updatePageMetadata('CoffeePeek', pathname);
+  updatePageMetadata('coffeepeek.', pathname);
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe(pathname === '/' ? 'https://coffeepeek.by/' : `https://coffeepeek.by${pathname}`);
 });
@@ -74,11 +74,11 @@ test('filtered discovery routes become noindex, follow with clean canonical URL'
 });
 
 test('editorial pick detail and roaster detail routes remain indexable', () => {
-  updatePageMetadata('Мова і кава — подборка кофеен | CoffeePeek', '/picks/coffeepeek-ee90e594', { canonicalPath: '/picks/coffeepeek-ee90e594' });
+  updatePageMetadata('Мова і кава — подборка кофеен | coffeepeek.', '/picks/coffeepeek-ee90e594', { canonicalPath: '/picks/coffeepeek-ee90e594' });
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/picks/coffeepeek-ee90e594');
 
-  updatePageMetadata('Roast — обжарщик кофе | CoffeePeek', '/roasters/roast', { canonicalPath: '/roasters/roast' });
+  updatePageMetadata('Roast — обжарщик кофе | coffeepeek.', '/roasters/roast', { canonicalPath: '/roasters/roast' });
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/roasters/roast');
 });
@@ -86,7 +86,7 @@ test('editorial pick detail and roaster detail routes remain indexable', () => {
 test('business metadata remains specific and indexable during route-level and page-level effects', () => {
   for (const title of ['', 'Для бизнеса — управление страницей']) {
     updatePageMetadata(title, '/business', { search: '?utm_source=test' });
-    expect(document.title).toBe('CoffeePeek | Для бизнеса — управление страницей');
+    expect(document.title).toBe('coffeepeek. | Для бизнеса — управление страницей');
     expect(matching('meta[name="description"]')[0].getAttribute('content')).toContain('Управляйте страницей своей кофейни или обжарщика');
     expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
     expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/business');
@@ -94,23 +94,23 @@ test('business metadata remains specific and indexable during route-level and pa
 });
 
 test('route-level empty title mount preserves server-rendered shop title, description, and JSON-LD until page title mounts', () => {
-  document.title = '1801 кофе — Минск, пр. Независимости 95 — меню и цены, часы работы, отзывы | CoffeePeek';
+  document.title = '1801 кофе — Минск, пр. Независимости 95 — меню и цены, часы работы, отзывы | coffeepeek.';
   add('link', { rel: 'canonical', href: 'https://coffeepeek.by/coffee-shops/1801' });
   add('meta', { name: 'description', content: 'Спешелти кофейня в центре Минска.' });
   add('script', { type: 'application/ld+json' }, '{"@type":"CafeOrCoffeeShop"}');
 
   updatePageMetadata('', '/coffee-shops/1801');
-  expect(document.title).toBe('1801 кофе — Минск, пр. Независимости 95 — меню и цены, часы работы, отзывы | CoffeePeek');
+  expect(document.title).toBe('1801 кофе — Минск, пр. Независимости 95 — меню и цены, часы работы, отзывы | coffeepeek.');
   expect(matching('meta[name="description"]')[0].getAttribute('content')).toBe('Спешелти кофейня в центре Минска.');
   expect(matching('meta[name="robots"]')[0].getAttribute('content')).toBe('index, follow');
   expect(matching('script[type="application/ld+json"]')).toHaveLength(1);
 });
 
-test('branded titles with "| CoffeePeek" or "CoffeePeek —" are not double-prefixed', () => {
-  updatePageMetadata('1801 кофе — Минск — меню, отзывы | CoffeePeek', '/coffee-shops/1801');
-  expect(document.title).toBe('1801 кофе — Минск — меню, отзывы | CoffeePeek');
-  updatePageMetadata('CoffeePeek — кофейни Минска и Беларуси', '/');
-  expect(document.title).toBe('CoffeePeek — кофейни Минска и Беларуси');
+test('branded titles with "| coffeepeek." or "coffeepeek —" are not double-prefixed', () => {
+  updatePageMetadata('1801 кофе — Минск — меню, отзывы | coffeepeek.', '/coffee-shops/1801');
+  expect(document.title).toBe('1801 кофе — Минск — меню, отзывы | coffeepeek.');
+  updatePageMetadata('coffeepeek — кофейни Минска и Беларуси', '/');
+  expect(document.title).toBe('coffeepeek — кофейни Минска и Беларуси');
 });
 
 test('home to retired or private route navigation strips previous JSON-LD and marks retired routes noindex', () => {
@@ -135,7 +135,7 @@ test('entity metadata replaces duplicate server tags and uses the resolved canon
   add('meta', { name: 'description', content: 'Old' });
   add('meta', { name: 'description', content: 'Duplicate' });
   add('script', { type: 'application/ld+json' });
-  updatePageMetadata('1801 кофе — Минск — меню, отзывы | CoffeePeek', '/shops/1801', { canonicalPath: '/coffee-shops/1801', description: 'Спешелти кофе и фильтр' });
+  updatePageMetadata('1801 кофе — Минск — меню, отзывы | coffeepeek.', '/shops/1801', { canonicalPath: '/coffee-shops/1801', description: 'Спешелти кофе и фильтр' });
   expect(matching('link[rel="canonical"]')).toHaveLength(1);
   expect(matching('link[rel="canonical"]')[0].getAttribute('href')).toBe('https://coffeepeek.by/coffee-shops/1801');
   expect(matching('meta[name="description"]')).toHaveLength(1);

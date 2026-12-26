@@ -23,11 +23,11 @@ export default function CheckInPhotos({ photos, shopName, feed = false, onPhotoO
       ? 'aspect-[8/3] grid-cols-2 grid-rows-1'
       : 'aspect-[4/3] grid-cols-2 grid-rows-2';
   return <div className="mt-4">
-    <div className={`grid gap-1 overflow-hidden rounded-xl ${layout}`}>
-      {photos.slice(0, 3).map((photo, index) => <div key={photo.id} className={`relative min-h-0 min-w-0 overflow-hidden rounded-lg ${photos.length >= 3 && index === 0 ? 'row-span-2' : ''}`}>
+    <div className={`grid gap-1 overflow-hidden rounded-photo ${layout}`}>
+      {photos.slice(0, 3).map((photo, index) => <div key={photo.id} className={`relative min-h-0 min-w-0 overflow-hidden rounded-badge ${photos.length >= 3 && index === 0 ? 'row-span-2' : ''}`}>
         <ProtectedPhoto photo={photo} purpose="feed" className="h-full w-full [&_img]:object-cover" />
-        <button type="button" onClick={() => { setSelected(index); onPhotoOpen?.(); }} aria-label={`Открыть фото ${index + 1} из ${photos.length} в чекине`} className="absolute inset-0 border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#EAB308]">
-          {index === 2 && photos.length > 3 && <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/45 text-2xl font-bold text-white">+{photos.length - 3}</span>}
+        <button type="button" onClick={() => { setSelected(index); onPhotoOpen?.(); }} aria-label={`Открыть фото ${index + 1} из ${photos.length} в чекине`} className="absolute inset-0 border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-accent">
+          {index === 2 && photos.length > 3 && <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/45 text-title3 text-white">+{photos.length - 3}</span>}
         </button>
       </div>)}
     </div>

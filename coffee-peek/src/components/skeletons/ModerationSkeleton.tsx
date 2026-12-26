@@ -3,9 +3,9 @@ import Shimmer from './Shimmer';
 
 const ModerationSkeleton: React.FC = () => {
   
-  const bgClass = 'bg-[#1A1412]';
-  const cardBg = 'bg-[#2D241F]';
-  const borderColor = 'border-[#3D2F28]';
+  const bgClass = 'bg-background';
+  const cardBg = 'bg-surface';
+  const borderColor = 'border-border';
 
   return (
     <div className={`min-h-screen ${bgClass} pt-24 pb-12 px-6`}>
@@ -17,12 +17,12 @@ const ModerationSkeleton: React.FC = () => {
         </div>
 
         {/* Фильтры */}
-        <div className={`${cardBg} rounded-2xl p-6 border ${borderColor} mb-6`}>
+        <div className={`${cardBg} rounded-block p-6 border ${borderColor} mb-6`}>
           <div className="flex flex-wrap gap-4">
-            <Shimmer width="120px" height="40px" className="rounded-xl" />
-            <Shimmer width="120px" height="40px" className="rounded-xl" />
-            <Shimmer width="120px" height="40px" className="rounded-xl" />
-            <Shimmer width="120px" height="40px" className="rounded-xl" />
+            <Shimmer width="120px" height="40px" className="rounded-photo" />
+            <Shimmer width="120px" height="40px" className="rounded-photo" />
+            <Shimmer width="120px" height="40px" className="rounded-photo" />
+            <Shimmer width="120px" height="40px" className="rounded-photo" />
           </div>
         </div>
 
@@ -31,7 +31,7 @@ const ModerationSkeleton: React.FC = () => {
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className={`${cardBg} rounded-2xl p-6 border ${borderColor}`}
+              className={`${cardBg} rounded-block p-6 border ${borderColor}`}
             >
               {/* Header карточки */}
               <div className="flex justify-between items-start mb-4">
@@ -44,7 +44,7 @@ const ModerationSkeleton: React.FC = () => {
 
               {/* Изображение */}
               <div className="mb-4">
-                <Shimmer width="100%" height="200px" className="rounded-xl" />
+                <Shimmer width="100%" height="200px" className="rounded-photo" />
               </div>
 
               {/* Детали */}
@@ -65,16 +65,16 @@ const ModerationSkeleton: React.FC = () => {
 
               {/* Теги */}
               <div className="flex flex-wrap gap-2 mb-4">
-                <Shimmer width="80px" height="24px" className="rounded-lg" />
-                <Shimmer width="100px" height="24px" className="rounded-lg" />
-                <Shimmer width="70px" height="24px" className="rounded-lg" />
+                <Shimmer width="80px" height="24px" className="rounded-badge" />
+                <Shimmer width="100px" height="24px" className="rounded-badge" />
+                <Shimmer width="70px" height="24px" className="rounded-badge" />
               </div>
 
               {/* Кнопки действий */}
               <div className="flex gap-2 pt-4 border-t" style={{ borderColor }}>
-                <Shimmer width="100px" height="40px" className="rounded-xl" />
-                <Shimmer width="100px" height="40px" className="rounded-xl" />
-                <Shimmer width="100px" height="40px" className="rounded-xl" />
+                <Shimmer width="100px" height="40px" className="rounded-photo" />
+                <Shimmer width="100px" height="40px" className="rounded-photo" />
+                <Shimmer width="100px" height="40px" className="rounded-photo" />
               </div>
             </div>
           ))}
@@ -82,9 +82,9 @@ const ModerationSkeleton: React.FC = () => {
 
         {/* Пагинация */}
         <div className="mt-8 flex justify-center gap-2">
-          <Shimmer width="100px" height="40px" className="rounded-xl" />
-          <Shimmer width="150px" height="40px" className="rounded-xl" />
-          <Shimmer width="100px" height="40px" className="rounded-xl" />
+          <Shimmer width="100px" height="40px" className="rounded-photo" />
+          <Shimmer width="150px" height="40px" className="rounded-photo" />
+          <Shimmer width="100px" height="40px" className="rounded-photo" />
         </div>
       </div>
     </div>

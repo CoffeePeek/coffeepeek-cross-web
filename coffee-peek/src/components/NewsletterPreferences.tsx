@@ -38,8 +38,8 @@ function SignedInNewsletterPreferences({ scope }: { scope: string }) {
   };
 
   return (
-    <section id="newsletter-settings" className="mt-4 scroll-mt-6 rounded-xl border border-current/15 p-4">
-      <h3 className="font-semibold">Новости CoffeePeek по почте</h3>
+    <section id="newsletter-settings" className="mt-4 scroll-mt-6 rounded-photo border border-current/15 p-4">
+      <h3 className="font-semibold">Новости coffeepeek по почте</h3>
       {preference.isError && !status ? (
         <div className="mt-2 grid gap-2">
           <p role="alert">Не удалось загрузить настройку рассылки.</p>
@@ -51,7 +51,7 @@ function SignedInNewsletterPreferences({ scope }: { scope: string }) {
             {status === 'pending_confirmation'
               ? 'Включено по умолчанию. Письма начнут приходить только после вашего согласия и подтверждения адреса.'
               : status === 'pending_email_verification' ? 'Подтвердите адрес почты, чтобы получать новости.'
-                : status === 'subscribed' ? 'Вы подписаны на новости CoffeePeek.' : 'Новости на почту не приходят.'}
+                : status === 'subscribed' ? 'Вы подписаны на новости coffeepeek.' : 'Новости на почту не приходят.'}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {(status === 'pending_confirmation' || status === 'unsubscribed') && (

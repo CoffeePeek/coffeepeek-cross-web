@@ -1,7 +1,6 @@
-import type { ReactNode, CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 import { InstagramLogo, ThreadsLogo } from '@phosphor-icons/react';
-import { brand, dark as c } from '../design-system';
 import { LEGAL_ROUTES } from '../constants/legalRoutes';
 import City from './call/City';
 import Wordmark from './Wordmark';
@@ -29,12 +28,8 @@ function FooterLink({ href, children, className, label }: { href: string; childr
 
 /** Every page ends with the evening city that opens the home page: contacts on the sky, then the name and the legal documents. */
 export default function Footer() {
-
   return (
-    <footer className="site-footer" style={{
-      background: c.background, color: c.textPrimary,
-      '--footer-text': c.textPrimary, '--footer-accent': brand.primary,
-    } as CSSProperties}>
+    <footer className="site-footer">
       <div className="site-footer-card">
         {contacts.map(({ question, label, href }) => <p key={href}>{question}<FooterLink href={href}>{label}</FooterLink></p>)}
         <div>мы в соцсетях.

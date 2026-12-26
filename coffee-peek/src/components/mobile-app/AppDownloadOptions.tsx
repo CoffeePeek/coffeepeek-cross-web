@@ -24,13 +24,13 @@ export default function AppDownloadOptions({ placement }: AppDownloadOptionsProp
       label={channel.available ? channel.label : `${channel.name} — пока недоступно`}
       placement={placement}
       disabled={!channel.available || isLoading || isError}
-      className={`!w-full !rounded-xl ${channel.key === 'apk' ? '!border-stone-500/50' : channel.key === 'google-play' ? 'max-w-[162px]' : 'max-w-[144px]'}`} />
-    {!channel.available && !isLoading && !isError && <span className="text-center text-xs" style={{ color: statusColor }}>Пока недоступно</span>}
+      className={`!w-full !rounded-photo ${channel.key === 'apk' ? '!border-border' : channel.key === 'google-play' ? 'max-w-[162px]' : 'max-w-[144px]'}`} />
+    {!channel.available && !isLoading && !isError && <span className="text-center text-caption" style={{ color: statusColor }}>Пока недоступно</span>}
   </div>;
 
   return <div aria-busy={isLoading}>
-    {isLoading && <p role="status" className="mb-3 text-sm" style={{ color: statusColor }}>Загружаем способы установки…</p>}
-    {(isError || (!isLoading && !data)) && <div role="alert" className="mb-4 space-y-3 text-sm" style={{ color: statusColor }}>
+    {isLoading && <p role="status" className="mb-3 text-callout" style={{ color: statusColor }}>Загружаем способы установки…</p>}
+    {(isError || (!isLoading && !data)) && <div role="alert" className="mb-4 space-y-3 text-callout" style={{ color: statusColor }}>
       <p>Не удалось загрузить способы установки.</p>
       <Button variant="secondary" className="mx-auto" onClick={() => void refetch()}>Попробовать ещё раз</Button>
     </div>}

@@ -54,27 +54,27 @@ export function RoasterDiscoveryCard({ roaster }: { roaster: RoasterCard }) {
   return (
     <Link ref={cardRef} to={path} className="discovery-card roaster-discovery-card group">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl"
-          style={{ background: showPhoto ? '#FFFFFF' : c.surfaceAlt }}>
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-photo"
+          style={{ background: showPhoto ? '#FFFFFF' : c.surface }}>
           {showPhoto ? <img src={photo} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailedPhoto(photo)} />
             : <Factory size={28} color={c.textSecondary} aria-hidden />}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 title={name} className="truncate text-base font-bold leading-6 group-hover:underline">{name}</h3>
-          {about && <p className="mt-0.5 line-clamp-3 text-sm leading-5" style={{ color: c.textSecondary }}>{about}</p>}
+          <h3 title={name} className="truncate text-body font-bold leading-6 group-hover:underline">{name}</h3>
+          {about && <p className="mt-0.5 line-clamp-3 text-callout leading-5" style={{ color: c.textSecondary }}>{about}</p>}
         </div>
       </div>
       <div className="mt-auto grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-2">
         <span className="flex min-w-0 items-center gap-1.5" aria-label={`Кофейни: ${shopsCount}`}>
           <Coffee size={20} color={c.textSecondary} className="shrink-0" aria-hidden />
-          <span className="text-sm font-bold tabular-nums">{shopsCount}</span>
-          <span className="truncate text-xs lowercase" style={{ color: c.textSecondary }}>Кофейни</span>
+          <span className="text-callout font-bold tabular-nums">{shopsCount}</span>
+          <span className="truncate text-caption lowercase" style={{ color: c.textSecondary }}>Кофейни</span>
         </span>
         <span aria-hidden className="h-5" style={{ background: c.border }} />
         <span className="flex min-w-0 items-center gap-1.5" aria-label={`Каталог: ${productsCount}`}>
           <CoffeeBean size={20} color={c.textSecondary} className="shrink-0" aria-hidden />
-          <span className="text-sm font-bold tabular-nums">{productsCount}</span>
-          <span className="truncate text-xs lowercase" style={{ color: c.textSecondary }}>Каталог</span>
+          <span className="text-callout font-bold tabular-nums">{productsCount}</span>
+          <span className="truncate text-caption lowercase" style={{ color: c.textSecondary }}>Каталог</span>
         </span>
       </div>
     </Link>
@@ -84,7 +84,7 @@ export function RoasterDiscoveryCard({ roaster }: { roaster: RoasterCard }) {
 export function RoasterDiscoveryCardSkeleton({ count = 6 }: { count?: number }) {
   return <>{Array.from({ length: count }, (_, index) => <div key={index} className="discovery-card roaster-discovery-card" aria-hidden>
     <div className="flex items-start gap-3">
-      <Shimmer width={64} height={64} style={{ borderRadius: 12, flexShrink: 0 }} />
+      <Shimmer width={64} height={64} style={{ borderRadius: 'var(--radius-photo)', flexShrink: 0 }} />
       <div className="min-w-0 flex-1 space-y-2"><Shimmer width="70%" height={24} /><Shimmer height={14} /><Shimmer width="85%" height={14} /></div>
     </div>
     <div className="mt-auto grid grid-cols-2 gap-4"><Shimmer height={20} /><Shimmer height={20} /></div>

@@ -33,7 +33,7 @@ export function ShopCoffeeDetails({ shop }: { shop: DetailedCoffeeShop }) {
           <span>{roaster.name}</span>
         </>;
         return roasterPath
-          ? <Link key={roaster.id} to={roasterPath} className="shop-roaster-row hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]">{content}</Link>
+          ? <Link key={roaster.id} to={roasterPath} className="shop-roaster-row hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{content}</Link>
           : <div key={roaster.id} className="shop-roaster-row">{content}</div>;
       })}</div>
     </section>}
@@ -101,7 +101,7 @@ export function ShopPriceInfo({ tier, onClose }: { tier: number; onClose: () => 
   }, []);
   if (typeof document === 'undefined') return null;
   return createPortal(<dialog ref={dialog} className="shop-price-dialog" aria-labelledby={id} onCancel={event => { event.preventDefault(); onClose(); }}
-    style={{ background: colors.surface, color: colors.textPrimary, borderColor: colors.border }}
+    style={{ background: colors.surface, color: colors.text, borderColor: colors.border }}
     onClick={event => {
       if (event.target !== event.currentTarget) return;
       const box = event.currentTarget.getBoundingClientRect();
@@ -110,7 +110,7 @@ export function ShopPriceInfo({ tier, onClose }: { tier: number; onClose: () => 
     <div className="shop-price-header"><h2 id={id}>Стоимость.</h2><button type="button" aria-label="Закрыть пояснение стоимости" onClick={onClose}><X size={22} /></button></div>
     <p className="shop-price-description" style={{ color: colors.textSecondary }}>Ориентир — цена капучино в кофейне.</p>
     <ul className="shop-price-levels">{prices.map(price => <li key={price.count} className={Math.min(tier, 3) === price.count ? 'shop-price-selected' : ''}>
-      <BeanPriceMarks count={price.count} size={17} color="#D4A84B" /><div><strong>{price.title}</strong><span style={{ color: colors.textSecondary }}>{price.hint}</span></div>
+      <BeanPriceMarks count={price.count} size={17} color="var(--color-accent)" /><div><strong>{price.title}</strong><span style={{ color: colors.textSecondary }}>{price.hint}</span></div>
       {Math.min(tier, 3) === price.count && <Check size={22} aria-label="Категория этой кофейни" />}
     </li>)}</ul>
   </dialog>, document.body);

@@ -15,7 +15,7 @@ const AnalyticsConsentSettings: React.FC = () => {
   const { user, isLoading } = useUser();
   const client = useQueryClient();
   const [consent, updateConsent] = useState<ReturnType<typeof getAnalyticsConsent>>(null);
-  const linkClass = 'text-[#EAB308] hover:underline font-medium';
+  const linkClass = 'text-accent hover:underline font-medium';
   const account = useQuery({ queryKey: ['analytics-preference', user?.id], queryFn: ({ signal }) => attributionApi.preference(signal), enabled: !!user?.id && !isLoading, staleTime: 0, gcTime: 0, retry: false });
   const update = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => attributionApi.setPreference(id, enabled),
@@ -38,9 +38,9 @@ const AnalyticsConsentSettings: React.FC = () => {
   }, []);
 
   return (
-    <div id="analytics-settings" className="mt-4 scroll-mt-6 rounded-xl border p-4 border-[#3D2F28]">
+    <div id="analytics-settings" className="mt-4 scroll-mt-6 rounded-photo border p-4 border-border">
       <h3 className="font-semibold text-white">Настройки аналитики PostHog</h3>
-      <p className="mt-2 mb-3 text-[#A39E93]" role="status">
+      <p className="mt-2 mb-3 text-text-secondary" role="status">
         {consent === 'accepted'
           ? 'Согласие для этого браузера принято. Для вошедшего пользователя также учитывается настройка аккаунта.'
           : consent === 'declined'
@@ -54,7 +54,7 @@ const AnalyticsConsentSettings: React.FC = () => {
       >
         {consent === 'accepted' ? 'Выключить аналитику и отозвать согласие' : 'Включить аналитику PostHog'}
       </Button>
-      <p className="mt-3 text-sm leading-relaxed text-[#A39E93]">
+      <p className="mt-3 text-callout leading-relaxed text-text-secondary">
         Этот выбор действует для браузера. Настройка аккаунта ниже применяется также в приложении.
         Выключение не ограничивает функции Сервиса и не удаляет
         ранее переданные события.
@@ -67,7 +67,7 @@ const AnalyticsConsentSettings: React.FC = () => {
         }} />Разрешать аналитику аккаунта</label> : <p role="status">Проверяем настройку аккаунта…</p>}
         {update.isError && <p role="alert">Не удалось сохранить настройку аккаунта. Повторите попытку.</p>}
       </div>}
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-callout">
         <a className={linkClass} href={`${LEGAL_ROUTES.privacy}#posthog`}>Какие данные собираются</a>
         <a className={linkClass} href={`${LEGAL_ROUTES.privacy}#data-deletion`}>Как удалить данные</a>
       </div>

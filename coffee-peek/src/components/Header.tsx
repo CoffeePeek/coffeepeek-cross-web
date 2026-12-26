@@ -55,7 +55,7 @@ export default function Header({ hero }: { hero?: RefObject<HTMLElement | null> 
 
   return <header ref={root} className={`site-header ${hero ? 'is-over-hero' : ''} ${!hero || past || open ? 'is-shown' : ''}`}>
     <div>
-      <Link to="/" aria-label="CoffeePeek" className="site-header-logo"><Wordmark /></Link>
+      <Link to="/" aria-label="coffeepeek." className="site-header-logo"><Wordmark /></Link>
       <nav id="site-menu" aria-label="Разделы сайта" className={open ? 'is-open' : undefined}>
         {pages.slice(0, -1).map(link)}
         {hero && sections.map(({ to, label }) => <a key={to} href={to} onClick={() => setOpen(false)}>{label}</a>)}

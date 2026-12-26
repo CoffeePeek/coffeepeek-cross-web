@@ -17,11 +17,11 @@ export default function PublicProfileCheckIns({ slug }: { slug: string }) {
       message={query.isFetchNextPageError ? 'Не удалось загрузить следующие чекины' : 'Не удалось загрузить чекины'}
       onRetry={() => { if (query.isFetchNextPageError) loadMore(); else void query.refetch(); }}
     /></div>}
-    {query.isSuccess && !checkIns.length && !query.hasNextPage && <p className="profile-panel rounded-[20px] border px-5 py-8 text-center text-sm profile-muted">Пока нет публичных чекинов</p>}
+    {query.isSuccess && !checkIns.length && !query.hasNextPage && <p className="profile-panel rounded-card border px-5 py-8 text-center text-callout profile-muted">Пока нет публичных чекинов</p>}
     <div ref={loadMoreRef} className="mt-4 min-h-px">
       {query.isFetchingNextPage ? <ProfileLoading label="Загрузка следующих чекинов…" />
         : query.hasNextPage && !query.isError && <button type="button" className="profile-pill w-full" disabled={query.isFetching} onClick={loadMore}>Загрузить ещё</button>}
     </div>
-    {query.isSuccess && checkIns.length > 0 && !query.hasNextPage && <p className="py-4 text-center text-sm profile-muted">Все публичные чекины загружены</p>}
+    {query.isSuccess && checkIns.length > 0 && !query.hasNextPage && <p className="py-4 text-center text-callout profile-muted">Все публичные чекины загружены</p>}
   </section>;
 }

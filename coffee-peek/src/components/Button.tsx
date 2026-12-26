@@ -1,5 +1,4 @@
 import React from 'react';
-import { themeClasses } from '../utils/theme';
 import WobbleRing from './WobbleRing';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -14,12 +13,12 @@ const Button: React.FC<ButtonProps> = ({
   className = '', 
   ...props 
 }) => {
-  const baseStyles = "py-2.5 px-5 rounded-full font-semibold lowercase transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308]/50 focus-visible:ring-offset-2";
+  const baseStyles = "min-h-12 py-2.5 px-6 rounded-full text-headline lowercase transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2";
   
   const variants = {
-    primary: `${themeClasses.primary.bg} ${themeClasses.text.inverse} ${themeClasses.primary.bgHover}`,
-    secondary: themeClasses.button.secondary,
-    ghost: themeClasses.button.ghost
+    primary: 'bg-accent text-on-accent hover:bg-accent-pressed',
+    secondary: 'bg-surface text-text hover:bg-border border-border',
+    ghost: 'bg-transparent text-text-secondary hover:text-text'
   };
 
   return (

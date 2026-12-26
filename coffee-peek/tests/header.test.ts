@@ -46,7 +46,7 @@ test('the application button announces its dialog and starts closed', () => {
 test('the wordmark links home on any route', () => {
   for (const route of ['/', '/coffee-shops/fixture-shop']) {
     const html = render(route);
-    expect(html.match(/<a\b[^>]*aria-label="CoffeePeek"[^>]*>/)?.[0]).toContain('href="/"');
+    expect(html.match(/<a\b[^>]*aria-label="coffeepeek."[^>]*>/)?.[0]).toContain('href="/"');
     expect(html.replace(/<[^>]+>/g, '')).toContain('coffeepeek.');
   }
 });

@@ -15,25 +15,25 @@ interface PageMetadata {
 }
 
 const descriptions: Record<string, string> = {
-  '/': 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
-  '/picks': 'Тематические и городские подборки кофеен от редакции CoffeePeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.',
-  '/search': 'Поиск кофеен и обжарщиков на CoffeePeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.',
-  '/shops': 'Поиск кофеен и обжарщиков на CoffeePeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.',
-  '/roasters': 'Обжарщики спешелти кофе на CoffeePeek: кофейни, где варят их зерно, особенности обжарки и контакты.',
-  '/map': 'Интерактивная карта кофеен Минска и Беларуси на CoffeePeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.',
-  '/privacy': 'Политика конфиденциальности сервиса CoffeePeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',
-  '/terms': 'Условия использования сервиса CoffeePeek: правила платформы, пользовательский контент и контакты.',
-  '/download': 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
-  '/support': 'Помощь с приложением CoffeePeek. Свяжитесь с нами по адресу info@coffeepeek.by.',
+  '/': 'coffeepeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
+  '/picks': 'Тематические и городские подборки кофеен от редакции coffeepeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.',
+  '/search': 'Поиск кофеен и обжарщиков на coffeepeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.',
+  '/shops': 'Поиск кофеен и обжарщиков на coffeepeek: фильтры по городу, волне кофе, способам заваривания, цене и удобствам, адреса и отзывы.',
+  '/roasters': 'Обжарщики спешелти кофе на coffeepeek: кофейни, где варят их зерно, особенности обжарки и контакты.',
+  '/map': 'Интерактивная карта кофеен Минска и Беларуси на coffeepeek: кофейные зоны, волны кофе, адреса, часы работы и отзывы посетителей.',
+  '/privacy': 'Политика конфиденциальности сервиса coffeepeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',
+  '/terms': 'Условия использования сервиса coffeepeek: правила платформы, пользовательский контент и контакты.',
+  '/download': 'Скачайте мобильное приложение coffeepeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
+  '/support': 'Помощь с приложением coffeepeek. Свяжитесь с нами по адресу info@coffeepeek.by.',
 };
 
-const BRANDED_TITLE = /(?:[|—]\s*CoffeePeek\s*$|^CoffeePeek\b)/;
+const BRANDED_TITLE = /(?:[|—]\s*coffeepeek\.\s*$|^coffeepeek\b)/i;
 const DISCOVERY_FILTER_KEYS = [...shopCatalog.filterKeys, 'lat', 'lon', 'shop'];
 
 export function updatePageMetadata(title: string, pathname: string, { description, canonicalPath, search = '', noindex = false }: PageMetadata = {}): void {
   const trimmedTitle = title.trim();
-  const fullTitle = pathname === '/business' ? `CoffeePeek | ${business.title}`
-    : trimmedTitle ? (BRANDED_TITLE.test(trimmedTitle) ? trimmedTitle : `CoffeePeek | ${trimmedTitle}`) : 'CoffeePeek';
+  const fullTitle = pathname === '/business' ? `coffeepeek. | ${business.title}`
+    : trimmedTitle ? (BRANDED_TITLE.test(trimmedTitle) ? trimmedTitle : `coffeepeek. | ${trimmedTitle}`) : 'coffeepeek.';
   const rawPath = canonicalPath ?? pathname;
   const resolvedPath = ((canonicalAliases as Record<string, string>)[rawPath] ?? rawPath).replace(/\/$/, '') || '/';
   const canonical = LEGAL.siteUrl + resolvedPath;
@@ -52,7 +52,7 @@ export function updatePageMetadata(title: string, pathname: string, { descriptio
   const pageDescription = description?.trim()
     || (pathname === '/business' ? business.description : undefined)
     || descriptions[pathname]
-    || `${trimmedTitle || 'Кофейни Минска и Беларуси'} на CoffeePeek.`;
+    || `${trimmedTitle || 'Кофейни Минска и Беларуси'} на coffeepeek.`;
   const previous = document.head.querySelector('link[rel="canonical"]')?.getAttribute('href');
   if (excludeFromIndex || previous !== canonical) {
     document.head.querySelectorAll('script[type="application/ld+json"]').forEach(element => element.remove());

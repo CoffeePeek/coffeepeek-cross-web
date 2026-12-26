@@ -211,7 +211,7 @@ export function buildShopMetadata(shop, canonical) {
     menuAvailable ? (menuHasPrices ? 'меню и цены' : 'меню') : 'адрес',
     hasRating ? 'отзывы' : (hours.length ? 'часы работы' : ''),
   ].filter(Boolean);
-  const title = `${heading} — ${intentParts.join(', ')} | CoffeePeek`;
+  const title = `${heading} — ${intentParts.join(', ')} | coffeepeek.`;
 
   const details = [
     images.length ? 'фото' : '',
@@ -228,7 +228,7 @@ export function buildShopMetadata(shop, canonical) {
     hasRating ? `Оценка посетителей: ${ratingFormatter.format(rating)} из 5.` : '',
     priceLabel ? `Капучино: ${priceLabel}.` : '',
     tagNames.length ? `Особенности: ${tagNames.join(', ')}.` : '',
-    details.length ? `${listFormatter.format(details).replace(/^./u, first => first.toUpperCase())} на CoffeePeek.` : '',
+    details.length ? `${listFormatter.format(details).replace(/^./u, first => first.toUpperCase())} на coffeepeek.` : '',
   ].filter(Boolean).join(' ');
   const customDescription = text(shop.description);
   const description = customDescription
@@ -283,7 +283,7 @@ export function buildShopMetadata(shop, canonical) {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'CoffeePeek', item: 'https://coffeepeek.by/' },
+      { '@type': 'ListItem', position: 1, name: 'coffeepeek.', item: 'https://coffeepeek.by/' },
       { '@type': 'ListItem', position: 2, name: heading, item: canonical },
     ],
   } : undefined;

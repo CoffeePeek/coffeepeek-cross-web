@@ -1,6 +1,5 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, BookmarkSimple, Coffee, MapTrifold, PaperPlaneTilt, Storefront, type Icon } from '@phosphor-icons/react';
-import { brand, dark as c } from '../design-system';
 import { useAttributionReady } from '../hooks/useAttributionReady';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { landingQuestions } from '../content/landingQuestions';
@@ -53,8 +52,8 @@ function Phone({ icon: StepIcon, title, text, label, clip, children }: { icon: I
 
 export default function HomePage() {
   useAttributionReady();
-  usePageTitle('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы', {
-    description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
+  usePageTitle('coffeepeek. — кофейни Минска и Беларуси: карта, меню и отзывы', {
+    description: 'coffeepeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
   });
   const hero = useRef<HTMLElement>(null);
   const story = useRef<HTMLOListElement>(null);
@@ -67,11 +66,7 @@ export default function HomePage() {
     list.scrollBy({ left: direction * (card.offsetWidth + parseFloat(getComputedStyle(list).columnGap)), behavior: still ? 'auto' : 'smooth' });
   };
 
-  return <div className="call-page" style={{
-    '--call-background': c.background, '--call-surface': c.surface, '--call-border': c.border,
-    '--call-text': c.textPrimary, '--call-muted': c.textSecondary, '--call-ink': c.textOnPrimary,
-    '--call-accent': brand.primary, '--call-accent-hover': brand.primaryHover,
-  } as CSSProperties}>
+  return <div className="call-page">
     <Header hero={hero} />
     <main id="main-content">
       <section ref={hero} className="call-hero" aria-labelledby="call-title">
@@ -82,7 +77,7 @@ export default function HomePage() {
         <div className="call-hero-copy">
           <h1 id="call-title">
             <img src="/images/call/word-1280.webp" srcSet="/images/call/word-720.webp 720w, /images/call/word-1280.webp 1280w"
-              sizes="(max-width: 767px) 335px, 640px" alt="CoffeePeek" width={1280} height={728} fetchPriority="high" draggable={false} />
+              sizes="(max-width: 767px) 335px, 640px" alt="coffeepeek." width={1280} height={728} fetchPriority="high" draggable={false} />
           </h1>
           <p>спешелти кофе рядом.</p>
           <AppDownloadButton className="call-button" />

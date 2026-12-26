@@ -38,17 +38,17 @@ export default function AppDownloadDialog({ open, onClose, placement }: AppDownl
       const bounds = event.currentTarget.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
     }}
-    className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[420px] overflow-y-auto rounded-[28px] border p-0 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
-    style={{ background: c.card, color: c.textPrimary, borderColor: c.border }}>
+    className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[420px] overflow-y-auto rounded-card border p-0 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+    style={{ background: c.surface, color: c.text, borderColor: c.border }}>
     <div className="relative px-5 pb-6 pt-7 sm:px-7 sm:pb-7">
       <button type="button" aria-label="Закрыть окно приложения" onClick={onClose}
-        className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full p-0 transition-colors hover:bg-stone-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full p-0 transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         style={{ color: c.textSecondary }}><X size={22} className="shrink-0" /></button>
       <div className="text-center">
         <h2 id="app-download-dialog-title" className="site-heading px-8">Кофе всегда рядом.</h2>
-        <p id="app-download-dialog-description" className="mx-auto mt-3 max-w-[290px] text-sm lowercase leading-relaxed" style={{ color: c.textSecondary }}>Сканируй QR-код или выбери удобный способ установки.</p>
-        <div className="mx-auto my-6 w-fit rounded-[20px] border p-4" style={{ background: '#FFFFFF', borderColor: c.border }}>
-          <QRCodeSVG value={APP_DOWNLOAD_URL} size={176} level="M" title="Скачать приложение CoffeePeek" />
+        <p id="app-download-dialog-description" className="mx-auto mt-3 max-w-[290px] text-callout lowercase leading-relaxed" style={{ color: c.textSecondary }}>Сканируй QR-код или выбери удобный способ установки.</p>
+        <div className="mx-auto my-6 w-fit rounded-block border p-4" style={{ background: '#FFFFFF', borderColor: c.border }}>
+          <QRCodeSVG value={APP_DOWNLOAD_URL} size={176} level="M" title="Скачать приложение coffeepeek" />
         </div>
       </div>
       <AppDownloadOptions placement={placement} />

@@ -14,15 +14,15 @@ const ListSkeleton: React.FC<ListSkeletonProps> = ({
   showAvatar = true 
 }) => {
   
-  const cardBg = 'bg-[#2D241F]';
-  const borderColor = 'border-[#3D2F28]';
+  const cardBg = 'bg-surface';
+  const borderColor = 'border-border';
 
   return (
     <>
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className={`${cardBg} p-4 rounded-2xl border ${borderColor} mb-4`}
+          className={`${cardBg} p-4 rounded-block border ${borderColor} mb-4`}
         >
           <div className="flex items-center gap-4">
             {showAvatar && (

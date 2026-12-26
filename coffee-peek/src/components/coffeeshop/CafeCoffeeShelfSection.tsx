@@ -20,15 +20,15 @@ export function CafeCoffeeShelfSection({ canonicalSlug }: { canonicalSlug: strin
     <section ref={exposureRef} aria-labelledby={headingId} className="min-w-0">
       <h2 id={headingId} className="shop-section-heading">Зерно на полке.</h2>
       <div className="shop-detail-card min-w-0 p-4 sm:p-5">
-        <p className="text-sm" style={{ color: 'var(--shop-muted)' }}>Пачки в наличии в этой кофейне</p>
-        <ul className="mt-2 divide-y divide-[var(--shop-border)]" role="list">
+        <p className="text-callout" style={{ color: 'var(--color-text-secondary)' }}>Пачки в наличии в этой кофейне</p>
+        <ul className="mt-2 divide-y divide-[var(--color-border)]" role="list">
           {items.map(({ coffeeSlug, coffeeName, roasterName, weightGrams }) => (
             <li key={`${coffeeSlug}:${weightGrams}`} className="flex min-h-11 items-center gap-3 py-2">
               <span className="min-w-0 flex-1 break-words">
                 <span className="block font-semibold">{coffeeName}</span>
-                <span className="block text-sm" style={{ color: 'var(--shop-muted)' }}>{roasterName}</span>
+                <span className="block text-callout" style={{ color: 'var(--color-text-secondary)' }}>{roasterName}</span>
               </span>
-              <span className="shrink-0 text-sm tabular-nums">{weightGrams} г</span>
+              <span className="shrink-0 text-callout tabular-nums">{weightGrams} г</span>
             </li>
           ))}
         </ul>

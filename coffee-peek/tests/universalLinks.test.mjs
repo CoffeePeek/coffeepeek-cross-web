@@ -6,7 +6,7 @@ const endpoint = '/.well-known/apple-app-site-association';
 const association = JSON.parse(await readFile(new URL(`../public${endpoint}`, import.meta.url), 'utf8'));
 const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
-test('released public content links belong to the signed CoffeePeek iOS app', () => {
+test('released public content links belong to the signed coffeepeek iOS app', () => {
   assert.equal(association.applinks.details.length, 1);
   const [details] = association.applinks.details;
   assert.deepEqual(details.appIDs, ['JJ7867S6PS.com.coffeepeek']);

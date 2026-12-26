@@ -5,7 +5,6 @@
   --shelf-rim: rgb(218 204 178 / 18%);
   --shelf-card: rgb(255 250 235 / 9%);
   --shelf-contact-shadow: rgb(0 0 0 / 60%);
-  --shelf-price: #f0c46d;
   display: grid;
   gap: 1.15rem;
   container-type: inline-size;
@@ -31,13 +30,13 @@
   z-index: -1;
   border: 1px solid var(--shelf-rim);
   border-top-color: var(--shelf-highlight);
-  border-radius: 2rem;
+  border-radius: 999px;
   background: linear-gradient(180deg, var(--shelf-highlight), var(--shelf-glass) 44%, var(--shelf-glass));
   box-shadow: 0 .25rem .55rem -.25rem var(--shelf-contact-shadow);
 }
 
 .roaster-shelf__slot { min-width: 0; }
-.roaster-shelf__slot > a { display: block; height: 100%; color: inherit; border-radius: .65rem; }
+.roaster-shelf__slot > a { display: block; height: 100%; color: inherit; border-radius: var(--radius-photo); }
 .roaster-shelf__slot > a:hover .roaster-shelf__name { text-decoration: underline; }
 .roaster-shelf__slot > a:focus-visible, .roaster-shelf button:focus-visible, .roaster-shelf__empty a:focus-visible {
   outline: 2px solid currentColor;
@@ -67,10 +66,10 @@
   width: min(94%, calc(var(--shelf-height) - .5rem));
   height: calc(var(--shelf-height) - .55rem);
   overflow: hidden;
-  border-radius: .75rem .75rem .45rem .45rem;
-  border: 1px solid var(--profile-border);
+  border-radius: var(--radius-photo) var(--radius-photo) var(--radius-badge) var(--radius-badge);
+  border: 1px solid var(--color-border);
   background: var(--shelf-card);
-  color: var(--profile-muted);
+  color: var(--color-text-secondary);
 }
 .roaster-shelf__card img { object-position: center; padding: .25rem; }
 .roaster-shelf__caption { display: grid; gap: .16rem; padding: .7rem .1rem .15rem; text-align: center; min-width: 0; }
@@ -80,14 +79,14 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.roaster-shelf__name { -webkit-line-clamp: 2; font-size: clamp(.76rem, 2.8vw, .91rem); font-weight: 750; line-height: 1.2; }
-.roaster-shelf__subtitle { -webkit-line-clamp: 1; font-size: .73rem; color: var(--profile-muted); }
+.roaster-shelf__name { -webkit-line-clamp: 2; font-size: var(--text-caption); font-weight: 700; line-height: 1.2; }
+.roaster-shelf__subtitle { -webkit-line-clamp: 1; font-size: var(--text-small); color: var(--color-text-secondary); }
 .roaster-shelf__price > span { display: inline-block; }
 @container (max-width: 22rem) {
   .roaster-shelf__price > span { display: block; }
   .roaster-shelf__price .roaster-shelf__price-separator { display: none; }
 }
-.roaster-shelf__price { color: var(--shelf-price); font-size: .75rem; font-weight: 700; overflow-wrap: anywhere; }
+.roaster-shelf__price { color: var(--color-accent); font-size: var(--text-small); font-weight: 700; overflow-wrap: anywhere; }
 .roaster-shelf__reveal { display: grid; min-height: 3.75rem; isolation: isolate; }
 .roaster-shelf__preview, .roaster-shelf__action { grid-area: 1 / 1; }
 .roaster-shelf__preview {
@@ -105,13 +104,13 @@
   text-align: center;
 }
 .roaster-shelf__action { z-index: 1; }
-.roaster-shelf__action p, .roaster-shelf__notice { padding-inline: .5rem; border-radius: .5rem; background: var(--profile-bg); font-size: .84rem; }
-.roaster-shelf__empty { padding: 1.5rem 1rem; border: 1px solid var(--profile-border); border-radius: 1.25rem; color: var(--profile-muted); }
-.roaster-shelf .discovery-pill-btn { min-height: 44px; background: var(--profile-surface); box-shadow: 0 .2rem .7rem -.45rem var(--shelf-contact-shadow); }
+.roaster-shelf__action p, .roaster-shelf__notice { padding-inline: .5rem; border-radius: var(--radius-badge); background: var(--color-background); font-size: var(--text-caption); }
+.roaster-shelf__empty { padding: 1.5rem 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); color: var(--color-text-secondary); }
+.roaster-shelf .discovery-pill-btn { min-height: 44px; background: var(--color-surface); box-shadow: 0 .2rem .7rem -.45rem var(--shelf-contact-shadow); }
 .roaster-shelf__spinner {
   width: .9rem;
   height: .9rem;
-  border: 2px solid var(--profile-border);
+  border: 2px solid var(--color-border);
   border-top-color: currentColor;
   border-radius: 50%;
   animation: shelf-turn .7s linear infinite;

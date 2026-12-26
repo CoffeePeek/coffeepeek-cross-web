@@ -35,7 +35,7 @@ ${preloads.join('\n')}
     .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
     .replace('</head>', () => head)
     .replace(/<body>[\s\S]*<\/body>/, () =>
-      `<body><div id="root" data-prerendered>${page}</div><div id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка" style="width:48px;height:48px;border-width:3px;border-top-color:#EAB308;border-right-color:#EAB308"></span></div></body>`);
+      `<body><div id="root" data-prerendered>${page}</div><div id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка" style="width:48px;height:48px;border-width:3px;border-top-color:var(--color-accent);border-right-color:var(--color-accent)"></span></div></body>`);
   if (!result.includes('<div id="root" data-prerendered>')) throw new Error(`Could not inject the prerendered ${path}`);
   return result;
 }
@@ -54,18 +54,18 @@ await save('index.html', renderHomePage(shell), '/', 'HomePage',
   'imagesrcset="/images/call/word-720.webp 720w, /images/call/word-1280.webp 1280w" imagesizes="(max-width: 767px) 335px, 640px"');
 await save('business.html', renderBusinessPage(shell), '/business', 'BusinessPage', 'href="/images/drinks/cappuccino.jpg"');
 await save('privacy.html', renderStaticSeoPage(shell, {
-  title: 'CoffeePeek | Политика конфиденциальности',
-  description: 'Политика конфиденциальности сервиса CoffeePeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',
+  title: 'coffeepeek. | Политика конфиденциальности',
+  description: 'Политика конфиденциальности сервиса coffeepeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',
   path: '/privacy',
 }), '/privacy', 'PrivacyPolicyPage');
 await save('terms.html', renderStaticSeoPage(shell, {
-  title: 'CoffeePeek | Условия использования',
-  description: 'Условия использования сервиса CoffeePeek: правила платформы, пользовательский контент и контакты.',
+  title: 'coffeepeek. | Условия использования',
+  description: 'Условия использования сервиса coffeepeek: правила платформы, пользовательский контент и контакты.',
   path: '/terms',
 }), '/terms', 'TermsOfServicePage');
 await save('download.html', renderStaticSeoPage(shell, {
-  title: 'CoffeePeek | Скачать приложение для iOS и Android',
-  description: 'Скачайте мобильное приложение CoffeePeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
+  title: 'coffeepeek. | Скачать приложение для iOS и Android',
+  description: 'Скачайте мобильное приложение coffeepeek для iOS и Android: карта кофеен Минска и Беларуси, адреса, часы работы, отзывы и чекины.',
   path: '/download',
 }), '/download', 'AppDownloadPage');
 await rm(new URL('.vite', output), { recursive: true });

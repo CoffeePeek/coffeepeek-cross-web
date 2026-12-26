@@ -1,5 +1,5 @@
 import { CityLandmarkIcon } from '../components/discovery/CityLandmarkIcon';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getCities } from '../api/coffeeshop';
@@ -14,7 +14,7 @@ import EmptyState from '../components/EmptyState';
 import PageHead from '../components/PageHead';
 import { MobileAppDownload } from '../components/mobile-app';
 import { ShopCardSkeleton } from '../components/skeletons';
-import { brand, dark as c, shadow } from '../design-system';
+import { dark as c } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { consumeSsrPageData } from '../lib/ssrHydration';
 import { ArrowRight } from '../components/Icon';
@@ -29,8 +29,8 @@ export default function PicksPage() {
   const selectedCity = (searchParams.get('city') || searchParams.get('citySlug') || '').trim().toLowerCase();
   const [ssrData] = useState(() => consumeSsrPageData<PicksSsrPayload>('picks', 'all'));
 
-  usePageTitle('Подборки кофеен Минска и Беларуси — CoffeePeek', {
-    description: 'Тематические и городские подборки кофеен от редакции CoffeePeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.',
+  usePageTitle('Подборки кофеен Минска и Беларуси — coffeepeek.', {
+    description: 'Тематические и городские подборки кофеен от редакции coffeepeek: спешелти, авторские маршруты, уютные места для работы и кофейные открытия.',
     canonicalPath: '/picks',
   });
 
@@ -75,23 +75,10 @@ export default function PicksPage() {
     setSearchParams(next, { replace: false });
   };
 
-  const themeVars = {
-    background: c.background,
-    color: c.textPrimary,
-    '--disc-surface': c.surface,
-    '--disc-border': c.border,
-    '--disc-text': c.textPrimary,
-    '--disc-muted': c.textSecondary,
-    '--disc-accent': brand.primary,
-    '--disc-inset': 'rgba(255,255,255,0.04)',
-    '--disc-shadow': shadow.card,
-    '--disc-shadow-hover': shadow.cardHover,
-  } as CSSProperties;
-
   const items = picksQuery.data ?? [];
 
   return (
-    <div className="discovery-page" style={themeVars}>
+    <div className="discovery-page">
       <main id="main-content" className="discovery-shell space-y-8">
         <header className="space-y-4">
           <PageHead gear={['chemex', 'cup']} title="Подборки кофеен" lead="Проверенные маршруты и коллекции в Минске и других городах." />
@@ -126,7 +113,7 @@ export default function PicksPage() {
 
         {picksQuery.isPending ? (
           <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <span className="sr-only">Загружаем подборки CoffeePeek</span>
+            <span className="sr-only">Загружаем подборки coffeepeek</span>
             <ShopCardSkeleton count={3} />
           </div>
         ) : picksQuery.isError && !items.length ? (
@@ -161,8 +148,8 @@ export default function PicksPage() {
 
         <section
           aria-labelledby="picks-app-cta"
-          className="rounded-[28px] border px-6 py-8 sm:px-10 sm:py-10"
-          style={{ background: c.background, color: c.textPrimary, borderColor: c.border }}
+          className="rounded-card border px-6 py-8 sm:px-10 sm:py-10"
+          style={{ background: c.background, color: c.text, borderColor: c.border }}
         >
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl space-y-2">
@@ -174,8 +161,8 @@ export default function PicksPage() {
               </p>
               <Link
                 to="/download"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold lowercase underline-offset-4 hover:underline"
-                style={{ color: brand.primary }}
+                className="inline-flex min-h-11 items-center gap-1.5 text-callout font-semibold lowercase underline-offset-4 hover:underline"
+                style={{ color: c.accent }}
               >
                 Все способы установки <ArrowRight size={16} aria-hidden />
               </Link>

@@ -6,7 +6,7 @@ import business from '../src/content/business.json' with { type: 'json' };
 import canonicalAliases from '../src/seo/canonicalAliases.json' with { type: 'json' };
 import vercelConfig from '../vercel.json' with { type: 'json' };
 
-const shell = '<html><head><title>CoffeePeek</title></head><body><div id="root"></div></body></html>';
+const shell = '<html><head><title>coffeepeek.</title></head><body><div id="root"></div></body></html>';
 const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
 const shop = {
   address, name: '1801 кофе', description: 'Спешелти кофейня', rating: 4.9, checkInCount: 20,
@@ -48,7 +48,7 @@ test('home is an indexable informational landing with discovery links, geo-focus
   assert.match(html, /name="robots" content="index, follow"/);
   assert.match(html, /"@type":"WebSite"/);
   assert.match(html, /"@type":"FAQPage"/);
-  assert.match(html, /Что такое CoffeePeek\?/);
+  assert.match(html, /Что такое coffeepeek\?/);
   for (const path of ['/shops', '/cities/minsk', '/cities/minsk/specialty', '/search', '/picks', '/map', '/roasters', '/business', '/download', '/support', '/privacy', '/terms']) {
     assert.ok(html.includes(`href="${path}"`), path);
   }
@@ -59,10 +59,10 @@ test('static SEO prerender pages ship readable server-rendered body content and 
   const html = renderStaticSeoPage(
     shell.replace('</head>', '<meta name="robots" content="noindex, follow"></head>'),
     {
-      title: 'CoffeePeek | Политика конфиденциальности',
+      title: 'coffeepeek. | Политика конфиденциальности',
       description: 'Описание политики.',
       path: '/privacy',
-      heading: 'Политика конфиденциальности CoffeePeek',
+      heading: 'Политика конфиденциальности coffeepeek',
       intro: 'Краткое введение.',
       body: '<p>Текст раздела</p>',
     },
@@ -71,7 +71,7 @@ test('static SEO prerender pages ship readable server-rendered body content and 
   assert.doesNotMatch(html, /noindex/);
   assert.match(html, /rel="canonical" href="https:\/\/coffeepeek\.by\/privacy"/);
   assert.match(html, /id="server-rendered-content"/);
-  assert.match(html, /<h1[^>]*>Политика конфиденциальности CoffeePeek<\/h1>/);
+  assert.match(html, /<h1[^>]*>Политика конфиденциальности coffeepeek<\/h1>/);
   assert.match(html, /Текст раздела/);
 });
 
@@ -88,7 +88,7 @@ test('newsletter utility has an explicit private SPA rewrite while privacy remai
 
 test('business ships meaningful indexable HTML, FAQPage schema, access instructions and support contact without JavaScript', () => {
   const html = renderBusinessPage(shell.replace('</head>', '<meta name="robots" content="noindex, follow"><link rel="canonical" href="https://coffeepeek.by/"></head>'));
-  assert.ok(html.includes(`<title>CoffeePeek | ${business.title}</title>`));
+  assert.ok(html.includes(`<title>coffeepeek. | ${business.title}</title>`));
   assert.ok(html.includes(`<meta name="description" content="${business.description}">`));
   assert.match(html, /name="robots" content="index, follow"/);
   assert.match(html, /"@type":"FAQPage"/);
@@ -167,7 +167,7 @@ test('picks list SSR merges global and city editorial collections, preserves sor
     const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=picks'));
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert.match(html, /<title>Подборки кофеен Минска и Беларуси — CoffeePeek<\/title>/);
+    assert.match(html, /<title>Подборки кофеен Минска и Беларуси — coffeepeek\.<\/title>/);
     assert.match(html, /href="\/picks\/minsk-first"/);
     assert.match(html, /href="\/picks\/mova"/);
     assert.ok(html.indexOf('Первый кофе в Минске') < html.indexOf('Мова і кава'));
@@ -198,7 +198,7 @@ test('editorial pick detail SSR resolves API-relative cover image, curator note,
     const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=pick&slug=mova&path=/picks/mova'));
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert.match(html, /<title>Мова і кава — подборка кофеен \| CoffeePeek<\/title>/);
+    assert.match(html, /<title>Мова і кава — подборка кофеен \| coffeepeek\.<\/title>/);
     assert.match(html, /property="og:image" content="https:\/\/api\.coffeepeek\.by\/api\/v1\/editorial-collections\/mova\/cover\/p1\?variant=card"/);
     assert.match(html, /href="\/coffee-shops\/mroya"/);
     assert.match(html, /Душевный фильтр и разговор по-белорусски\./);
@@ -278,13 +278,13 @@ test('search is noindex, and roasters, roaster detail and map preserve their SSR
     const roasterHtml = await roasterDetailRes.text();
     assert.match(roasterHtml, /href="\/coffees\/guji">Гуджи/);
     assert.doesNotMatch(roasterHtml, /href="\/coffees\/next-bag"/);
-    assert.match(roasterHtml, /<title>Roast — обжарщик кофе, кофейни и контакты \| CoffeePeek<\/title>/);
+    assert.match(roasterHtml, /<title>Roast — обжарщик кофе, кофейни и контакты \| coffeepeek\.<\/title>/);
     assert.match(roasterHtml, /href="\/coffee-shops\/1801"/);
     assert.match(roasterHtml, /"@type":"Organization"/);
 
     const mapRes = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=map'));
     assert.equal(mapRes.status, 200);
-    assert.match(await mapRes.text(), /Карта кофеен Минска и Беларуси — CoffeePeek/);
+    assert.match(await mapRes.text(), /Карта кофеен Минска и Беларуси — coffeepeek/);
   });
 });
 
@@ -310,7 +310,7 @@ test('shop details are directly in data; menu, photos and structured metadata re
     assert.match(result.html, /href="\/roasters\/roast"/);
     assert.match(result.html, /property="og:image"/);
     assert.match(result.html, /CafeOrCoffeeShop/);
-    assert.match(result.html, /<title>1801 кофе — Минск, пр\. Независимости 95 — меню и цены, отзывы \| CoffeePeek<\/title>/);
+    assert.match(result.html, /<title>1801 кофе — Минск, пр\. Независимости 95 — меню и цены, отзывы \| coffeepeek\.<\/title>/);
     assert.match(result.html, /meta name="description" content="[^"]*Оценка посетителей: 4,9 из 5/);
     assert.match(result.html, /<h2>Часы работы<\/h2>/);
     assert.match(result.html, /<time datetime="08:00">08:00<\/time>–<time datetime="23:00">23:00<\/time>/);
@@ -475,7 +475,7 @@ test('public profile with content is indexable and reads only its own public pos
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
     const html = await response.text();
     assert.match(html, /name="robots" content="noindex, follow"/);
-    assert.match(html, /meta name="description" content="Публичный профиль EmptyUser в CoffeePeek\."/);
+    assert.match(html, /meta name="description" content="Публичный профиль EmptyUser в coffeepeek\."/);
   });
 });
 
@@ -549,7 +549,7 @@ test('shop check-in keeps OpenGraph previews and followable shop links while mar
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
     assert.deepEqual(calls.map(call => call.url), [`https://api.coffeepeek.by/api/v1/check-ins/${checkInId}`]);
     assert.match(head, /name="robots" content="noindex, follow"/);
-    assert.match(head, /<title>Maria — чекин в кофейне «Memories» — CoffeePeek<\/title>/);
+    assert.match(head, /<title>Maria — чекин в кофейне «Memories» — coffeepeek\.<\/title>/);
     assert.match(head, /property="og:description" content="Пробовала тут воронку. Пока мой фаворит"/);
     assert.match(head, /property="og:type" content="article"/);
     assert.match(head, new RegExp(`<link rel="canonical" href="https://coffeepeek.by/check-ins/${checkInId}">`));
@@ -569,7 +569,7 @@ test('home check-in without text or photos describes the brew and uses the fallb
   await withMock({ isSuccess: true, data: home }, async () => {
     const { html, status } = await renderPublicPage(checkInRequest());
     assert.equal(status, 200);
-    assert.match(html, /<title>Кофе дома — Андрэй — CoffeePeek<\/title>/);
+    assert.match(html, /<title>Кофе дома — Андрэй — coffeepeek\.<\/title>/);
     assert.match(html, /property="og:description" content="Кофе дома — Андрэй. Зерно: Перу Valle Sagrado. Напиток: капучино х2. Оценка: 5 из 5."/);
     assert.match(html, /property="og:image" content="https:\/\/coffeepeek\.by\/images\/social\/coffeepeek-share-v1\.jpg"/);
     assert.doesNotMatch(html, /coffee-shops/);

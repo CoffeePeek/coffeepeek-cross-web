@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getBrewMethods, getCities, getShopTags } from '../api/coffeeshop';
@@ -11,7 +11,7 @@ import '../components/discovery/Discovery.css';
 import EmptyState from '../components/EmptyState';
 import PageHead from '../components/PageHead';
 import { ShopCardSkeleton } from '../components/skeletons';
-import { brand, dark as c, shadow } from '../design-system';
+import { dark as c } from '../design-system';
 import { useLoadMoreOnScroll } from '../hooks/useLoadMoreOnScroll';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { captureAnalyticsEvent } from '../lib/analytics';
@@ -167,12 +167,12 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const cityDescription = selectedCity ? `Кофейни ${selectedCity.genitive}: адреса, фото, меню и отзывы. ${selectedCity.guide}` : undefined;
   const catalogTitle = cityTopic?.title || (selectedCity ? `${heading} — адреса, меню и отзывы` : shopCatalog.title);
   const title = activeTab === 'roasters'
-    ? 'Обжарщики кофе — ассортимент, кофейни и контакты | CoffeePeek'
+    ? 'Обжарщики кофе — ассортимент, кофейни и контакты | coffeepeek.'
     : isCatalog
-      ? `${catalogTitle}${pageNumber > 1 ? ` — страница ${pageNumber}` : ''} | CoffeePeek`
-      : 'Поиск кофеен и обжарщиков Минска и Беларуси | CoffeePeek';
+      ? `${catalogTitle}${pageNumber > 1 ? ` — страница ${pageNumber}` : ''} | coffeepeek.`
+      : 'Поиск кофеен и обжарщиков Минска и Беларуси | coffeepeek.';
   const description = activeTab === 'roasters'
-    ? 'Обжарщики спешелти кофе на CoffeePeek: кофейни, где варят их зерно, особенности обжарки и контакты.'
+    ? 'Обжарщики спешелти кофе на coffeepeek: кофейни, где варят их зерно, особенности обжарки и контакты.'
     : cityTopic?.description || cityDescription || shopCatalog.description;
 
   useEffect(() => {
@@ -328,19 +328,6 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const shopTags = tagsQuery.data ?? [];
   const brewMethods = brewMethodsQuery.data ?? [];
 
-  const themeVars = {
-    background: c.background,
-    color: c.textPrimary,
-    '--disc-surface': c.surface,
-    '--disc-border': c.border,
-    '--disc-text': c.textPrimary,
-    '--disc-muted': c.textSecondary,
-    '--disc-accent': brand.primary,
-    '--disc-inset': 'rgba(255,255,255,0.04)',
-    '--disc-shadow': shadow.card,
-    '--disc-shadow-hover': shadow.cardHover,
-  } as CSSProperties;
-
   const shopItems = useMemo(() => {
     const pages = shopsQuery.data?.pages ?? [];
     const seen = new Set<string>();
@@ -359,7 +346,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
   const compactSearch = activeTab === 'shops' && basePath === '/search';
 
   return (
-    <div className="discovery-page" style={themeVars}>
+    <div className="discovery-page">
       <main id="main-content" className={compactSearch ? 'discovery-shell discovery-search-shell' : 'discovery-shell space-y-6'}>
         <header className={compactSearch ? 'discovery-search-header' : 'space-y-5'}>
           <PageHead
@@ -408,8 +395,8 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                 placeholder={activeTab === 'roasters' ? 'Найти обжарщика по названию…' : 'Кофейня, адрес или зерно…'}
                 aria-label={activeTab === 'roasters' ? 'Поиск обжарщиков' : 'Поиск кофеен'}
                 maxLength={100}
-                className="h-12 w-full rounded-full border border-[var(--disc-border)] pl-12 pr-12 text-base transition-colors focus:border-[var(--disc-accent)] focus:outline-none focus:ring-2 focus:ring-[#EAB308]/20"
-                style={{ background: c.surface, color: c.textPrimary }}
+                className="h-12 w-full rounded-full border border-[var(--color-border)] pl-12 pr-12 text-body transition-colors focus:border-[var(--color-accent)] focus:outline-none focus:ring-2 focus:ring-accent/20"
+                style={{ background: c.surface, color: c.text }}
               />
               {input && (
                 <button
@@ -424,7 +411,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                       setSearchParams(next, { replace: false });
                     }
                   }}
-                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   style={{ color: c.textSecondary }}
                 >
                   <X size={18} aria-hidden />
@@ -459,13 +446,13 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
               <ShopQuickFilters filters={shopFilters} onChange={next => updateShops(q, next)} />
 
               {(activeFiltersCount > 0 || q) && (
-                <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+                <div className="flex flex-wrap items-center justify-center gap-2 text-caption font-semibold">
                   {shopFilters.city && (
                     <button
                       type="button"
                       onClick={() => updateShops(q, { ...shopFilters, city: undefined })}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 lowercase"
-                      style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
+                      style={{ borderColor: `${c.accent}50`, background: `${c.accent}18`, color: c.accent }}
                     >
                       <span>{cities.find(city => city.id === shopFilters.city)?.name ?? shopFilters.city}</span>
                       <X size={13} aria-hidden />
@@ -478,7 +465,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                       title={getCoffeeWaveLabel(shopFilters.coffeeWave) ?? undefined}
                       onClick={() => updateShops(q, { ...shopFilters, coffeeWave: undefined })}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 lowercase"
-                      style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
+                      style={{ borderColor: `${c.accent}50`, background: `${c.accent}18`, color: c.accent }}
                     >
                       <span className="normal-case">{getCoffeeWaveRoman(shopFilters.coffeeWave)}</span>
                       <X size={13} aria-hidden />
@@ -489,7 +476,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                       type="button"
                       onClick={() => updateShops(q, { ...shopFilters, priceRange: undefined })}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 lowercase"
-                      style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
+                      style={{ borderColor: `${c.accent}50`, background: `${c.accent}18`, color: c.accent }}
                     >
                       <span>{PRICE_OPTIONS.find(item => item.value === shopFilters.priceRange)?.label}</span>
                       <X size={13} aria-hidden />
@@ -506,7 +493,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                         )
                       }
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 lowercase"
-                      style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
+                      style={{ borderColor: `${c.accent}50`, background: `${c.accent}18`, color: c.accent }}
                     >
                       <span>{brewMethods.find(method => method.slug === code || method.id === code)?.name ?? code}</span>
                       <X size={13} aria-hidden />
@@ -518,7 +505,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
                       type="button"
                       onClick={() => toggleQuickTag(slug)}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 lowercase"
-                      style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
+                      style={{ borderColor: `${c.accent}50`, background: `${c.accent}18`, color: c.accent }}
                     >
                       <span>{shopTags.find(tag => tag.slug === slug)?.name ?? slug}</span>
                       <X size={13} aria-hidden />
@@ -570,7 +557,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           )}
           {metroLinks.length > 0 && (
             <nav aria-label="Кофейни у метро" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
-              <span className="shrink-0 text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>У метро:</span>
+              <span className="shrink-0 text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>У метро:</span>
               {metroLinks.map(topic => (
                 <a className="discovery-pill-btn shrink-0" key={topic.path} href={topic.path} aria-current={topic === cityTopic ? 'page' : undefined}>{topic.label}</a>
               ))}
@@ -616,7 +603,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             <section aria-label="Результаты поиска кофеен" className={compactSearch ? 'space-y-3' : 'space-y-6'}>
               <div
                 aria-live="polite"
-                className={compactSearch && isDefaultShopsView ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-2 text-sm lowercase'}
+                className={compactSearch && isDefaultShopsView ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-2 text-callout lowercase'}
                 style={{ color: c.textSecondary }}
               >
                 <span>Найдено кофеен: {totalShops}</span>
@@ -640,7 +627,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
 
               {shopsQuery.isFetchNextPageError && (
                 <div className="flex flex-col items-center gap-3 pt-2 text-center">
-                  <p className="text-sm" style={{ color: c.textSecondary }}>
+                  <p className="text-callout" style={{ color: c.textSecondary }}>
                     Не удалось загрузить следующие кофейни
                   </p>
                   <button
@@ -694,7 +681,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           </EmptyState>
         ) : (
           <section aria-label="Список обжарщиков" className="space-y-4">
-            <p className="text-sm lowercase" style={{ color: c.textSecondary }}>
+            <p className="text-callout lowercase" style={{ color: c.textSecondary }}>
               Найдено обжарщиков: {filteredRoasters.length}
             </p>
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
@@ -717,11 +704,11 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
         onClick={event => {
           if (event.target === event.currentTarget) setSheetOpen(false);
         }}
-        style={{ background: c.surface, color: c.textPrimary, borderColor: c.border }}
+        style={{ background: c.surface, color: c.text, borderColor: c.border }}
         className="discovery-sheet-dialog"
       >
         <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: c.border }}>
-          <h2 id={dialogTitleId} className="text-xl font-extrabold lowercase tracking-tight">
+          <h2 id={dialogTitleId} className="text-title3 lowercase tracking-tight">
             Фильтры кофеен.
           </h2>
           <button
@@ -729,7 +716,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
             aria-label="Закрыть фильтры"
             onClick={() => setSheetOpen(false)}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border p-0"
-            style={{ borderColor: c.border, color: c.textPrimary }}
+            style={{ borderColor: c.border, color: c.text }}
           >
             <X size={20} aria-hidden />
           </button>
@@ -737,7 +724,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
 
         <div className="max-h-[60dvh] space-y-6 overflow-y-auto px-5 py-5">
           <div className="space-y-2">
-            <label htmlFor="sheet-city-select" className="block text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>
+            <label htmlFor="sheet-city-select" className="block text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>
               Город
             </label>
             <CityPicker
@@ -745,13 +732,13 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
               cities={cities}
               value={draftFilters.city ?? ''}
               onChange={city => setDraftFilters(prev => ({ ...prev, city: city || undefined }))}
-              className="min-h-11 w-full rounded-full border px-4 text-sm font-semibold"
-              style={{ background: c.input, borderColor: c.border, color: c.textPrimary }}
+              className="min-h-11 w-full rounded-full border px-4 text-callout font-semibold"
+              style={{ background: c.background, borderColor: c.border, color: c.text }}
             />
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>Статус</p>
+            <p className="text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>Статус</p>
             <button
               type="button"
               aria-pressed={Boolean(draftFilters.isOpen)}
@@ -763,7 +750,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>Кофейная волна</p>
+            <p className="text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>Кофейная волна</p>
             <div className="discovery-pill-wrap">
               {COFFEE_WAVES.map(wave => {
                 const active = draftFilters.coffeeWave === wave;
@@ -786,7 +773,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>Формат заведения</p>
+            <p className="text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>Формат заведения</p>
             <div className="discovery-pill-wrap">
               {SHOP_TYPES.map(item => {
                 const active = draftFilters.type === item.value;
@@ -806,7 +793,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>Цена капучино</p>
+            <p className="text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>Цена капучино</p>
             <div className="discovery-pill-wrap">
               {PRICE_OPTIONS.map(item => {
                 const active = draftFilters.priceRange === item.value;
@@ -827,7 +814,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
 
           {brewMethods.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>Способы заваривания</p>
+              <p className="text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>Способы заваривания</p>
               <div className="discovery-pill-wrap">
                 {brewMethods.map(method => {
                   const code = method.slug || method.id;
@@ -850,7 +837,7 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
 
           {shopTags.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold lowercase" style={{ color: c.textSecondary }}>Особенности</p>
+              <p className="text-callout font-semibold lowercase" style={{ color: c.textSecondary }}>Особенности</p>
               <div className="discovery-pill-wrap">
                 {shopTags.map(tag => {
                   const active = Boolean(draftFilters.tags?.includes(tag.slug));

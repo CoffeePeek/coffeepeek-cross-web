@@ -8,8 +8,8 @@ export default function CheckInDrinkPhoto({ url, variants, alt, thumbnail = fals
   if (!url) return fallback || null;
   return <div className={thumbnail ? 'relative flex shrink-0 items-center justify-center' : 'relative mt-3'} style={thumbnail ? { width: thumbnailSize, height: thumbnailSize } : { height: 288 }}>
     <ProtectedPhoto key={url} photo={{ url, variants }} purpose={thumbnail ? 'thumb' : 'feed'} alt={alt}
-      className={`h-full w-full ${crop ? 'overflow-hidden rounded-xl [&_img]:object-cover' : ''}`} />
-    {preview && <button type="button" aria-label={`Посмотреть фото напитка: ${alt}`} onClick={() => { setOpen(true); onOpen?.(); }} className="absolute inset-0 rounded-xl border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]" />}
+      className={`h-full w-full ${crop ? 'overflow-hidden rounded-photo [&_img]:object-cover' : ''}`} />
+    {preview && <button type="button" aria-label={`Посмотреть фото напитка: ${alt}`} onClick={() => { setOpen(true); onOpen?.(); }} className="absolute inset-0 rounded-photo border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />}
     {open && preview && <CheckInPhotoViewer photos={[{ url, variants }]} title={alt} onClose={() => setOpen(false)} />}
   </div>;
 }

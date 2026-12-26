@@ -2,7 +2,7 @@
 export const LEGAL = {
   updatedAt: '15.10.2026',
   siteUrl: 'https://coffeepeek.by',
-  serviceName: 'CoffeePeek',
+  serviceName: 'coffeepeek',
   /**
    * Contact for PD requests and terms.
    * Product UI already tells users transactional mail is from this address —
@@ -11,7 +11,7 @@ export const LEGAL = {
   contactEmail: 'info@coffeepeek.by',
   /** Operator under Law of the Republic of Belarus No. 99-Z. */
   operatorDisplayName:
-    'физическое лицо Стефаненко Арсений Игоревич, оператор сервиса CoffeePeek (сайт coffeepeek.by)',
+    'физическое лицо Стефаненко Арсений Игоревич, оператор сервиса coffeepeek (сайт coffeepeek.by)',
   operatorLegalDetails: '',
   operatorAddress: '',
   /** Infrastructure used for transparency / cross-border processing disclosure. */
