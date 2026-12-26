@@ -10,7 +10,7 @@ const render = (src?: string) => renderToStaticMarkup(React.createElement(VideoS
 test('without footage the slot shows a mockup with its shooting note', () => {
   const html = render();
   expect(html).toContain('/still.jpg');
-  expect(html).toContain('title="Бариста, 6 секунд.">Макет<');
+  expect(html).toContain('title="Бариста, 6 секунд.">макет<');
   expect(html).not.toContain('<video');
 });
 
@@ -19,6 +19,6 @@ test('footage replaces the note, stays silent and does not download before it is
   expect(html).toContain('src="/videos/morning.mp4"');
   expect(html).toContain('preload="none"');
   expect(html).toContain('muted=""');
-  expect(html).not.toContain('Макет');
+  expect(html).not.toContain('макет');
   expect(html).toContain('aria-label="Остановить видео: Утро"');
 });

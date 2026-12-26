@@ -10,26 +10,26 @@
 .call-page section { padding: 64px 20px; }
 .call-page :is(button, a, summary):focus-visible { outline: 2px solid var(--call-accent); outline-offset: 4px; border-radius: 12px; }
 
-/* Menu button over the hero, a bar after it */
+/* Phones: a menu button over the hero, a bar after it. Desktop: links and download always, a background after the hero */
 .call-header { position: fixed; inset: 0 0 auto; z-index: 1100; padding-top: env(safe-area-inset-top); pointer-events: none; }
 .call-header::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-bottom: 1px solid var(--call-border);
   background: color-mix(in srgb, var(--call-background) 92%, transparent); backdrop-filter: blur(24px);
   transform: translateY(-101%); transition: transform .35s ease;
 }
-.call-header > div { display: flex; align-items: center; justify-content: space-between; max-width: 1280px; height: 64px; margin-inline: auto; padding-inline: 16px; }
-.call-header > div > a { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 16px; font-weight: 700; letter-spacing: -.025em; visibility: hidden; opacity: 0; transform: translateY(-20px); transition: transform .35s ease, opacity .35s ease, visibility .35s; }
-.call-header b { color: var(--call-accent); font-weight: inherit; }
-.call-header button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--call-border); border-radius: 50%; background: var(--call-surface); pointer-events: auto; transition: background .2s ease, border-color .2s ease; }
+.call-header > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; max-width: 1280px; margin-inline: auto; padding: 8px 16px; }
+.call-header .call-logo { display: flex; align-items: center; min-height: 48px; font-size: 20px; font-weight: 800; letter-spacing: -.025em; visibility: hidden; opacity: 0; transform: translateY(-20px); transition: transform .35s ease, opacity .35s ease, visibility .35s; }
+.call-header button { display: grid; margin-left: auto; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--call-border); border-radius: 50%; background: var(--call-surface); pointer-events: auto; transition: background .2s ease, border-color .2s ease; }
 .call-page .call-header button:focus-visible { border-radius: 50%; }
-.call-header nav { display: grid; max-width: 1280px; margin-inline: auto; padding: 8px 16px 24px; text-align: left; pointer-events: auto; }
-.call-header nav[hidden] { display: none; }
+.call-header nav { display: grid; order: 1; flex: 0 0 100%; padding: 8px 0 16px; text-align: left; pointer-events: auto; }
+.call-header nav:not(.is-open) { display: none; }
 .call-header nav a { display: flex; align-items: center; min-height: 52px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .call-header nav a:hover { color: var(--call-accent); }
 .call-header.is-shown { pointer-events: auto; }
 .call-header.is-shown::before { transform: none; }
-.call-header.is-shown > div > a { visibility: visible; opacity: 1; transform: none; }
+.call-header.is-shown .call-logo { visibility: visible; opacity: 1; transform: none; }
 .call-header.is-shown button { border-color: transparent; background: transparent; }
+.call-header-download { display: none; }
 .call-page [id] { scroll-margin-top: 64px; }
 @media (prefers-reduced-motion: no-preference) { html:has(.call-page) { scroll-behavior: smooth; } }
 
@@ -110,7 +110,7 @@
 .call-numbers { display: grid; justify-items: center; min-height: 420px; }
 .call-numbers > img { width: 190px; height: auto; margin-bottom: 24px; }
 .call-page .call-numbers h2 { max-width: 9em; font-size: clamp(44px, 8vw, 104px); letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-.call-numbers ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; max-width: 960px; margin-top: 32px; color: var(--call-muted); font-size: 18px; }
+.call-numbers ul { text-transform: lowercase; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; max-width: 960px; margin-top: 32px; color: var(--call-muted); font-size: 18px; }
 .call-numbers b { color: var(--call-text); font-weight: 700; }
 
 /* Screens */
@@ -162,8 +162,7 @@
 .call-shop-photos img { width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
 
 /* Live check-ins */
-.call-feed h2 { max-width: 14em; margin: 0 auto 12px; }
-.call-feed > p { margin-bottom: 40px; padding-inline: 20px; color: var(--call-muted); font-size: 17px; }
+.call-feed h2 { max-width: 14em; margin-inline: auto; }
 .call-feed-loading > div { height: 412px; }
 .call-feed-loading { display: flex; gap: 20px; overflow: hidden; }
 .call-checkin { display: flex; flex: none; flex-direction: column; gap: 12px; width: 280px; padding: 12px 12px 16px; border: 1px solid var(--call-border); border-radius: 28px; background: var(--call-surface); text-align: left; }
@@ -188,8 +187,8 @@
 .call-about h2 { margin: 24px 0 32px; }
 .call-about-text { display: grid; gap: 20px; max-width: 34em; font-size: 19px; line-height: 1.55; text-wrap: balance; }
 
-/* Questions: same pattern as the landing page */
-.call-faq { display: grid; gap: 24px; max-width: 1280px; margin-inline: auto; text-align: left; }
+/* Questions: same pattern and text as the landing page, in this page's lower case */
+.call-faq { text-transform: lowercase; display: grid; gap: 24px; max-width: 1280px; margin-inline: auto; text-align: left; }
 .call-faq details { border-bottom: 1px solid var(--call-border); }
 .call-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding-block: 18px; font-size: 18px; font-weight: 600; cursor: pointer; list-style: none; }
 .call-faq summary::-webkit-details-marker { display: none; }
@@ -211,20 +210,26 @@
   .call-places { min-height: 200px; }
 }
 @media (min-width: 1024px) {
-  .call-header > div, .call-header nav { padding-inline: 32px; }
-  .call-header > div > a { font-size: 20px; }
-  .call-header nav { display: flex; gap: 32px; }
-  .call-header nav a { min-height: 48px; font-size: 18px; }
+  .call-header > div { flex-wrap: nowrap; gap: 24px; padding-inline: 32px; }
+  .call-header .call-logo { visibility: visible; opacity: 1; transform: none; font-size: 22px; pointer-events: auto; }
+  .call-header nav, .call-header nav:not(.is-open) { display: flex; order: 0; flex: none; gap: clamp(16px, 2vw, 28px); padding: 0; }
+  .call-header nav a { min-height: 48px; font-size: 16px; font-weight: 600; }
+  .call-header button { display: none; }
+  .call-header-download { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 20px; border: 1px solid var(--call-border); border-radius: 12px; background: var(--call-surface); font-weight: 600; pointer-events: auto; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+  .call-header-download svg { display: none; }
+  .is-shown .call-header-download, .call-header-download:hover { border-color: transparent; background: var(--call-accent); color: var(--call-ink); }
+  .is-shown .call-header-download:hover { background: var(--call-accent-hover); }
   .call-page section { padding: 96px 32px; }
+  .call-page .call-hero { padding-bottom: 140px; }
   .call-hero h1 img { width: clamp(440px, 44vw, 640px); }
   .call-hero-copy > p { font-size: 24px; }
-  .is-cup { width: clamp(130px, 12vw, 180px); top: 8%; left: 6%; }
-  .is-chemex { width: clamp(120px, 11vw, 165px); top: 10%; right: 8%; }
+  .is-cup { width: clamp(130px, 12vw, 180px); top: 11%; left: 6%; }
+  .is-chemex { width: clamp(120px, 11vw, 165px); top: 12%; right: 8%; }
   .is-cezve { width: clamp(180px, 17vw, 250px); top: 50%; left: 3%; }
   .is-v60 { width: clamp(150px, 13vw, 200px); top: 46%; right: 4%; }
-  .is-bean-1 { width: 68px; top: 5%; left: 49%; }
+  .is-bean-1 { width: clamp(42px, 4.2vw, 60px); top: 9%; left: 37%; }
   .is-bean-2 { width: 46px; top: 41%; left: 4%; }
-  .call-moods h2, .call-feed h2, .call-feed > p, .call-places, .call-story-head { padding-inline: 32px; }
+  .call-moods h2, .call-feed h2, .call-places, .call-story-head { padding-inline: 32px; }
   .call-collection { width: 260px; height: 340px; }
   .call-story ol { gap: 40px; }
   .call-story ol > li { flex-basis: 310px; }
@@ -240,8 +245,8 @@
 }
 @media (min-width: 1280px) {
   .call-floater:is(.is-moka, .is-aeropress, .is-bag, .is-bean-3) { display: block; }
-  .is-moka { width: 8vw; max-width: 128px; top: 3%; left: 18.5%; --tilt: 9deg; }
-  .is-aeropress { width: 5vw; max-width: 74px; top: 6%; right: 21.5%; --tilt: -16deg; }
+  .is-moka { width: 8vw; max-width: 128px; top: 9%; left: 18.5%; --tilt: 9deg; }
+  .is-aeropress { width: 5vw; max-width: 74px; top: 10%; right: 21.5%; --tilt: -16deg; }
   .is-bag { width: 8vw; max-width: 118px; top: 45%; right: 19%; --tilt: 8deg; --delay: -3s; }
   .is-bean-3 { width: 52px; top: 38%; right: 3%; --tilt: 64deg; }
 }

@@ -8,6 +8,7 @@ import { landingQuestions } from '../content/landingQuestions';
 import { AppIcon } from '../components/icons';
 import AppDownloadButton from '../components/mobile-app/AppDownloadButton';
 import VideoSlot from '../components/VideoSlot';
+import City from '../components/call/City';
 import CallHeader from '../components/call/CallHeader';
 import CallCollections from '../components/call/CallCollections';
 import CallNumbers from '../components/call/CallNumbers';
@@ -23,15 +24,6 @@ const gear = {
 function Gear({ name, lazy = true }: { name: keyof typeof gear; lazy?: boolean }) {
   const [width, height] = gear[name];
   return <img src={`/images/call/3d/${name}.webp`} alt="" width={width} height={height} loading={lazy ? 'lazy' : undefined} decoding="async" draggable={false} />;
-}
-
-/** A photo of the Gates of Minsk by Egor Kunovsky (Unsplash License), graded by scripts/minsk-photo. */
-function City() {
-  const { theme } = useTheme();
-  return <picture>
-    <source media="(max-width: 767px)" srcSet={`/images/call/minsk-${theme}-mobile.webp`} width={900} height={1400} />
-    <img className="call-city" src={`/images/call/minsk-${theme}.webp`} alt="" width={2400} height={1400} fetchPriority="high" />
-  </picture>;
 }
 
 function Bubble({ mine = false, children }: { mine?: boolean; children: ReactNode }) {
@@ -96,16 +88,16 @@ export default function CoffeeCallPage() {
     <CallHeader hero={hero} />
     <main id="main-content">
       <section ref={hero} className="call-hero" aria-labelledby="call-title">
-        <City />
+        <City className="call-city" />
         <div aria-hidden="true">
           {floaters.map(({ name, content }) => <div key={name} className={`call-floater is-${name}`}>{content}</div>)}
         </div>
         <div className="call-hero-copy">
           <h1 id="call-title">
-            <img src="/images/call/coffeepeek-1280.webp" srcSet="/images/call/coffeepeek-720.webp 720w, /images/call/coffeepeek-1280.webp 1280w"
-              sizes="(max-width: 767px) 335px, 640px" alt="CoffeePeek" width={1280} height={663} fetchPriority="high" draggable={false} />
+            <img src="/images/call/word-1280.webp" srcSet="/images/call/word-720.webp 720w, /images/call/word-1280.webp 1280w"
+              sizes="(max-width: 767px) 335px, 640px" alt="CoffeePeek" width={1280} height={728} fetchPriority="high" draggable={false} />
           </h1>
-          <p>Спешелти кофе рядом</p>
+          <p>спешелти кофе рядом.</p>
           <AppDownloadButton className="call-button" />
         </div>
       </section>
@@ -115,21 +107,21 @@ export default function CoffeeCallPage() {
 
       <section id="features" className="call-story" aria-labelledby="story-title">
         <div className="call-story-head">
-          <h2 id="story-title">От «кофе?» до «надо повторить»</h2>
+          <h2 id="story-title">находи лучшие места.</h2>
           <div>
             <button type="button" onClick={() => step(-1)} aria-label="Предыдущий экран"><ArrowLeft size={20} /></button>
             <button type="button" onClick={() => step(1)} aria-label="Следующий экран"><ArrowRight size={20} /></button>
           </div>
         </div>
         <ol ref={story} tabIndex={0} aria-label="Экраны приложения">
-          <Phone icon={Coffee} title="Выбери" text="Подборки, новые места и обжарщики города." label="Поиск кофеен" shot="Запись экрана: поиск, фильтры «Рядом» и «Открыто».">
+          <Phone icon={Coffee} title="выбери." text="подборки, новые места и обжарщики города." label="Поиск кофеен" shot="Запись экрана: поиск, фильтры «Рядом» и «Открыто».">
             <Screen name="shops" />
           </Phone>
-          <Phone icon={MapTrifold} title="Найди" text="Все кофейни вокруг на одной карте." label="Карта кофеен" shot="Запись экрана: карта, нажатие на кофейню.">
+          <Phone icon={MapTrifold} title="найди." text="все кофейни вокруг на одной карте." label="Карта кофеен" shot="Запись экрана: карта, нажатие на кофейню.">
             <Screen name="map" />
             <i className="call-tap" />
           </Phone>
-          <Phone icon={Storefront} title="Загляни" text="Фото, часы и оценки ещё до визита." label="Страница кофейни" shot="Запись экрана: страница кофейни, фото и отзывы.">
+          <Phone icon={Storefront} title="загляни." text="фото, часы и оценки ещё до визита." label="Страница кофейни" shot="Запись экрана: страница кофейни, фото и отзывы.">
             <div className="call-shop">
               <img src="/images/call/cafe-small.webp" alt="" width={168} height={155} loading="lazy" />
               <div>
@@ -143,7 +135,7 @@ export default function CoffeeCallPage() {
               </div>
             </div>
           </Phone>
-          <Phone icon={PaperPlaneTilt} title="Позови" text="Ссылка откроется даже без приложения." label="Отправка кофейни в чат" shot="Запись экрана: «Поделиться», чат, ответ друга.">
+          <Phone icon={PaperPlaneTilt} title="позови." text="ссылка откроется даже без приложения." label="Отправка кофейни в чат" shot="Запись экрана: «Поделиться», чат, ответ друга.">
             <div className="call-phone-chat">
               <Bubble mine>кофе?</Bubble>
               <Bubble mine><PlaceCard /></Bubble>
@@ -151,7 +143,7 @@ export default function CoffeeCallPage() {
               <Bubble>буду через 15 минут</Bubble>
             </div>
           </Phone>
-          <Phone icon={BookmarkSimple} title="Запомни" text="Отметь визит, и любимый фильтр не потеряется." label="Чекины в ленте" shot="Запись экрана: новый чекин и лента друзей.">
+          <Phone icon={BookmarkSimple} title="запомни." text="отметь визит, и любимый фильтр не потеряется." label="Чекины в ленте" shot="Запись экрана: новый чекин и лента друзей.">
             <Screen name="feed" className="call-pan" />
           </Phone>
         </ol>
@@ -162,17 +154,17 @@ export default function CoffeeCallPage() {
       <section id="about" className="call-about" aria-labelledby="about-title">
         <div aria-hidden="true"><Gear name="chemex" /><Gear name="bag" /><Gear name="portafilter" /><Gear name="bean" /></div>
         <Gear name="library" />
-        <h2 id="about-title">О нас</h2>
+        <h2 id="about-title">о нас.</h2>
         <div className="call-about-text">
-          <p>Мы из Минска. Идея CoffeePeek появилась в 2023 году, когда её автор работал бариста и искал своих: тех, с кем можно говорить о кофе часами.</p>
-          <p>Где сейчас лучший флэт-уайт? Кто стоит за баром? Что за зерно в помоле, какое меню, на каком оборудовании готовят? Куда точно стоит зайти?</p>
-          <p>Хотелось одного места, где на это ответят. Где можно показать свою пачку, рассказать про свой кофе и поделиться тем, что знаешь.</p>
-          <p>Такого места не нашлось, поэтому мы делаем его сами.</p>
+          <p>мы из минска. идея coffeepeek появилась в 2023 году, когда её автор работал бариста и искал своих: тех, с кем можно говорить о кофе часами.</p>
+          <p>где сейчас лучший флэт-уайт? кто стоит за баром? что за зерно в помоле, какое меню, на каком оборудовании готовят? куда точно стоит зайти?</p>
+          <p>хотелось одного места, где на это ответят. где можно показать свою пачку, рассказать про свой кофе и поделиться тем, что знаешь.</p>
+          <p>такого места не нашлось, поэтому мы делаем его сами.</p>
         </div>
       </section>
 
       <section id="faq" className="call-faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Частые вопросы</h2>
+        <h2 id="faq-title">частые вопросы.</h2>
         <div>{landingQuestions.map(question => <details key={question.title}>
           <summary>{question.title}<AppIcon name="add" size={20} className="shrink-0" /></summary>
           <p>{question.answer}</p>

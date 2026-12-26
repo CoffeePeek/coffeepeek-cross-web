@@ -20,7 +20,7 @@ export default function CallNumbers() {
   return <section ref={root} className="call-numbers" aria-labelledby={data && 'numbers-title'} aria-busy={!data}>
     <img src="/images/call/3d/cappuccino.webp" alt="" width={520} height={380} loading="lazy" decoding="async" draggable={false} />
     {data && <>
-      <h2 id="numbers-title">{numbersLabel(data.total, data.cities.length)}</h2>
+      <h2 id="numbers-title">{numbersLabel(data.total, data.cities.length)}.</h2>
       <ul>{data.cities.map(({ name, shops }) => <li key={name}>{name} <b>{shops}</b></li>)}</ul>
     </>}
   </section>;

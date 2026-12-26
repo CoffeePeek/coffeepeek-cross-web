@@ -42,6 +42,34 @@ float word(vec3 p){ float d=1e5; const int G[10]=int[10](0,1,2,2,3,3,4,3,3,5);
   const float X[10]=float[10](-4.14,-2.17,-.41,1.18,2.76,4.34,-3.06,-1.06,.98,3.00); const float Y[10]=float[10](1.42,1.36,1.46,1.40,1.45,1.38,-1.20,-1.30,-1.22,-1.30); const float A[10]=float[10](.10,-.06,.05,-.08,.06,-.09,.08,-.05,.07,-.08);
   for(int i=0;i<10;i++){ float s=i<6?1.:1.24; vec3 q=(p-vec3(X[i],Y[i],i<6?0.:.25))/s; float b=length(q)-1.45; if(b*s>d) continue; if(b>.25){ d=min(d,b*s+.1); continue; } q.xy*=rot(A[i]); q.xz*=rot(A[(i+3)%10]*1.6); d=min(d,letter(G[i],q)*s); }
   return d; }
+/* lower-case balloon letters: 0 c, 1 o, 2 f, 3 e, 4 p, 5 k, 6 full stop. G is the hit point in its letter's own space, GI the letter's place in the name */
+vec3 G; int GI;
+float ring(vec2 p,float r,float mid,float open){ p*=rot(mid); return arc(p,vec2(r),open); }
+float small(int g,vec3 p){ const float K=.13; vec2 q=p.xy; float bulge=.022*cos(q.x*2.1)*cos(q.y*1.9); float d;
+  #define T(x,w) (length(vec2(x,p.z*.90))-(w)-bulge)
+  if(g==0) d=T(ring(q,.68,0.,.78),.30);
+  else if(g==1) d=T(ring(q,.68,0.,0.),.30);
+  else if(g==2){ d=T(seg(q,vec2(-.14,-.68),vec2(-.14,.80)),.29); d=smin(d,T(ring(q-vec2(.25,.80),.39,1.35,1.72),.27),K); d=smin(d,T(seg(q,vec2(-.52,.26),vec2(.34,.26)),.235),K); }
+  else if(g==3){ d=T(ring(q,.70,.46,.40),.275); d=smin(d,T(seg(q,vec2(-.62,-.06),vec2(.66,-.06)),.20),.09); }
+  else if(g==4){ d=T(seg(q,vec2(-.66,.66),vec2(-.66,-1.22)),.29); d=smin(d,T(ring(q,.68,0.,0.),.285),K); }
+  else if(g==5){ d=T(seg(q,vec2(-.52,-.68),vec2(-.52,1.16)),.29); d=smin(d,T(seg(q,vec2(-.36,-.04),vec2(.46,.62)),.27),K); d=smin(d,T(seg(q,vec2(-.10,.10),vec2(.54,-.68)),.28),K); }
+  else d=length(q)<9.?length(p-vec3(0,-.60,0))-.37:1e3;
+  #undef T
+  return d; }
+float drip(vec3 q,int i){ float k=float(i)*2.4; return .12-.30*pow(.5+.5*sin(q.x*7.4+k),1.7)-.16*pow(.5+.5*sin(q.x*3.1+k*1.7),2.)+.03*sin(q.x*2.+k); }
+vec2 cafe(vec3 p);
+vec2 name(vec3 p){ vec2 r=vec2(1e5,0); int st=uObj-12; vec3 bg; int bi=0;
+  const int L[11]=int[11](0,1,2,2,3,3,4,3,3,5,6);
+  const float X[11]=float[11](-4.12,-2.14,-.42,.94,2.50,4.36,-3.62,-1.46,.66,2.70,4.32);
+  const float Y[11]=float[11](1.46,1.40,1.50,1.44,1.48,1.40,-1.14,-1.20,-1.12,-1.18,-1.16); const float A[11]=float[11](.08,-.05,.05,-.07,.06,-.08,.05,-.05,.06,-.06,0.);
+  for(int i=0;i<11;i++){ float s=i<6?1.:1.20; vec3 q=(p-vec3(X[i],Y[i],i<6?0.:.28))/s; float b=length(q)-1.95; if(b*s>r.x) continue; if(b>.25){ if(b*s+.1<r.x) r=vec2(b*s+.1,0.); continue; }
+    q.xy*=rot(A[i]); q.xz*=rot(A[(i+3)%11]*1.4); vec2 h;
+    if(st==3&&i==1){ vec3 c=q*mat3(1,0,0,0,1,0,0,0,1); c.yz*=rot(-1.36); c.xz*=rot(-.62); h=cafe(c/1.10); h.x*=1.10; if(h.x*s<r.x){ r=vec2(h.x*s,h.y); bg=c/1.10; bi=i; } continue; }
+    if(st==0&&i==10){ /* the full stop is a green bean */ vec3 c=(q-vec3(.02,-.56,.1)); c.xy*=rot(.9); c/=.46; float w=length(c/vec3(1.,.76,.6)); float d=(w-1.)*w/length(c/vec3(1.,.58,.36)+1e-5); d+=.16*exp(-abs(c.y-.06*sin(c.x*2.6))/.07)*smoothstep(0.,.14,c.z); h=vec2(d*.46*.4,24); }
+    else { float d=small(L[i],q); if(st==2){ d-=.05*smoothstep(-.03,.05,q.y-drip(q,i)); d*=.8; } h=vec2(d,st==0?23.:st==1?(i==10?15.:25.):st==2?26.:27.); }
+    if(h.x*s<r.x){ r=vec2(h.x*s,h.y); bg=q; bi=i; }
+    if(st<2&&(i==7||i==8)){ /* eyes in the double e */ vec3 e=q-vec3(0.,.33,.20); float d=length(e)-.335; if(d*s<r.x){ r=vec2(d*s,28); bg=e; bi=i; } } }
+  G=bg; GI=bi; return r; }
 vec2 mObj(vec3 p){
   vec2 q=vec2(length(p.xz),p.y); vec2 r=vec2(1e5,0);
   if(uObj==0){ /* bean: domed back, flatter face, lips rolling into a deep crease */
@@ -91,16 +119,20 @@ vec2 mObj(vec3 p){
     d=smin(d,cap(p,vec3(0,-.2,0),vec3(0,-.42,0),.13,.11),.1); d=smin(d,cap(p,vec3(0,-.38,0),vec3(-.0,-.55,.24),.08,.07),.06); d=smin(d,cap(p,vec3(0,-.38,0),vec3(-.0,-.55,-.24),.08,.07),.06);
     d=smin(d,cap(p,vec3(.62,-.02,0),vec3(1.1,-.05,0),.1,.09),.06); r=vec2(d*.9,9); r=U(r,vec2(cap(p,vec3(1.12,-.05,0),vec3(2.2,-.16,0),.12,.165)*.95,8)); r=U(r,vec2(length(vec3(p.x-1.13,p.y+.05,p.z))-.13,15));
     r=U(r,vec2((frus(q,.6,.6,-.1,.14,.02)-.03*noise(p*26.))*.7,6)); }
-  else if(uObj==9){ /* cappuccino in a glazed café cup */
-    float f=bowl(q); float d=smax(abs(f+.042)-.042,q.y-.44,.075); d=smin(d,rect(q-vec2(.36,-.545),vec2(.05,.05),.03),.07);
-    vec3 h=p-vec3(.985,.10,0); h.xy*=rot(-.12); float ring=abs(rect(h.xy,vec2(.255,.265),.21)); float ear=rect(vec2(ring,h.z),vec2(.04,.082),.036); ear=max(ear,-(f+.05)); d=smin(d,ear,.07); r=vec2(d*.8,21);
-    r=U(r,vec2(max(f+.075,q.y-.315-.02*smoothstep(.62,.8,q.x))*.8,19));
-    float s=min(seg(q,vec2(0,-.63),vec2(.50,-.63)),seg(q,vec2(.98,-.55),vec2(1.36,-.40))); s=smin(s,seg(q,vec2(.50,-.63),vec2(.98,-.55)),.05); s=smin(s-.034,rect(q-vec2(.62,-.70),vec2(.03,.04),.02),.05); s=smin(s,length(q-vec2(1.36,-.40))-.044,.03); r=U(r,vec2(s,22)); }
+  else if(uObj>=12) r=name(p);
+  else if(uObj==9) r=cafe(p);
   else if(uObj==11){ /* COFFEE / PEEK in foil balloons */ r=vec2(word(p)*.8,23); }
   else if(uObj==10){ /* library: rhombicuboctahedron disco ball */
     vec3 a=abs(p); float d=max(max(a.x,max(a.y,a.z)),max(max(a.x+a.y,a.y+a.z),a.x+a.z)*.70711)-1.; d=max(d,(a.x+a.y+a.z)*.57735-1.056); r=vec2(d-.015,20); }
   return r;
 }
+/* cappuccino in a glazed café cup */
+vec2 cafe(vec3 p){ vec2 q=vec2(length(p.xz),p.y); vec2 r=vec2(1e5,0);
+    float f=bowl(q); float d=smax(abs(f+.042)-.042,q.y-.44,.075); d=smin(d,rect(q-vec2(.36,-.545),vec2(.05,.05),.03),.07);
+    vec3 h=p-vec3(.985,.10,0); h.xy*=rot(-.12); float ring=abs(rect(h.xy,vec2(.255,.265),.21)); float ear=rect(vec2(ring,h.z),vec2(.04,.082),.036); ear=max(ear,-(f+.05)); d=smin(d,ear,.07); r=vec2(d*.8,21);
+    r=U(r,vec2(max(f+.075,q.y-.315-.02*smoothstep(.62,.8,q.x))*.8,19));
+    if(uObj>=12) return r;
+    float s=min(seg(q,vec2(0,-.63),vec2(.50,-.63)),seg(q,vec2(.98,-.55),vec2(1.36,-.40))); s=smin(s,seg(q,vec2(.50,-.63),vec2(.98,-.55)),.05); s=smin(s-.034,rect(q-vec2(.62,-.70),vec2(.03,.04),.02),.05); s=smin(s,length(q-vec2(1.36,-.40))-.044,.03); r=U(r,vec2(s,22));  return r; }
 vec2 map(vec3 p){ return mObj(p); }
 vec3 nrm(vec3 p,float e){ vec2 k=vec2(1,-1); return normalize(k.xyy*map(p+k.xyy*e).x+k.yyx*map(p+k.yyx*e).x+k.yxy*map(p+k.yxy*e).x+k.xxx*map(p+k.xxx*e).x); }
 
@@ -108,10 +140,10 @@ mat3 C;
 vec3 dusk(vec3 d){ /* what the balloons reflect: an evening sky over a dark skyline */
   d.xy*=rot(.10); float y=d.y+.05*(noise(d*4.+3.)-.5); vec3 c;
   if(y>-.04){ c=mix(vec3(2.1,1.15,.42),vec3(.62,.34,.18),smoothstep(-.04,.26,y)); c=mix(c,vec3(.30,.20,.16),smoothstep(.22,.48,y)); c=mix(c,vec3(1.45,1.32,1.18),smoothstep(.45,.80,y+.18*(noise(d*3.)-.5))); }
-  else { c=mix(vec3(.085,.048,.028),vec3(.24,.125,.055),smoothstep(-.08,-.42,y)); c=mix(c,vec3(1.35,.78,.26),smoothstep(-.42,-.86,y)); }
+  else { c=mix(vec3(.085,.048,.028),vec3(.24,.125,.055),smoothstep(-.08,-.42,y)); if(uObj==12) c=max(c,vec3(.34,.185,.07)); c=mix(c,vec3(1.35,.78,.26),smoothstep(-.42,-.86,y)); }
   c+=vec3(7.,6.6,6.)*smoothstep(.90,.95,dot(d,normalize(vec3(-.55,.68,.52)))); c+=vec3(3.6,3.2,2.7)*smoothstep(.955,.975,dot(d,normalize(vec3(.62,.50,.55))));
   return c; }
-vec3 env(vec3 d){ d=transpose(C)*d; if(uObj==11) return dusk(d); /* camera space studio */
+vec3 env(vec3 d){ d=transpose(C)*d; if(uObj==11||uObj==12) return dusk(d); /* camera space studio */
   vec3 c=mix(vec3(.09,.06,.045),vec3(.34,.32,.31),smoothstep(-.7,.8,d.y));
   float k=smoothstep(.62,.72,dot(d,normalize(vec3(-.65,.75,.55)))); c+=k*vec3(5.6,5.2,4.6);
   float s=smoothstep(.1,.02,abs(dot(d,normalize(vec3(.78,0,.62)))-.0+0.)-.02)*0.; c+=s;
@@ -121,7 +153,7 @@ vec3 env(vec3 d){ d=transpose(C)*d; if(uObj==11) return dusk(d); /* camera space
   c+=vec3(.42,.40,.38)*smoothstep(.2,1.,d.z); return c; }
 struct M{ vec3 a; float ro; float me; float sp; vec3 em; };
 vec3 wood(vec3 p){ float g=noise(vec3(p.x*2.,p.y*14.,p.z*14.)+noise(p*3.)*2.); return mix(vec3(.23,.095,.035),vec3(.5,.25,.1),g); }
-M mat(float id,vec3 p,vec3 n){ M m=M(vec3(.8),.5,0.,.04,vec3(0)); float a=atan(p.x,p.z);
+M mat(float id,vec3 p,vec3 n){ if(uObj>=12){ map(p); if(id<23.||id==28.) p=G; } M m=M(vec3(.8),.5,0.,.04,vec3(0)); float a=atan(p.x,p.z);
   if(id==1.){ float g=noise(p*vec3(4.,11.,7.)),f=noise(p*vec3(16.,40.,30.)); float dy=abs(p.y-crease(p.x)); float in_=smoothstep(.050,.012,dy+.03*(f-.5))*smoothstep(.02,.12,p.z)*smoothstep(1.,.8,abs(p.x));
     m.a=mix(vec3(.044,.0155,.0062),vec3(.098,.037,.0145),g*.75+f*.25); m.a=mix(m.a,mix(vec3(.22,.115,.05),vec3(.42,.26,.135),f),in_*.85); m.ro=.42; m.sp=.032; }
   else if(id==2.){ m.a=vec3(.86,.83,.78); m.ro=.55; }
@@ -148,6 +180,11 @@ M mat(float id,vec3 p,vec3 n){ M m=M(vec3(.8),.5,0.,.04,vec3(0)); float a=atan(p
   else if(id==20.){ /* facets split into small mirror triangles */ vec3 t=normalize(cross(n,abs(n.y)>.9?vec3(1,0,0):vec3(0,1,0))),b=cross(n,t); vec2 u=vec2(dot(p,t),dot(p,b))*4.83; vec2 f=fract(u),i=floor(u); float side=step(f.x+f.y,1.); float ln=min(min(min(f.x,1.-f.x),min(f.y,1.-f.y)),abs(f.x+f.y-1.)*.7); float h=h1(i+side*17.+floor(n.xy*9.)); m.me=1.; m.a=ln<.035?vec3(.06,.04,.03):mix(vec3(.95,.72,.34),vec3(.95,.9,.82),h); m.ro=ln<.035?.5:.05; m.sp=h; }
   else if(id==21.){ vec2 q=vec2(length(p.xz),p.y); bool in_=bowl(q)<-.030&&p.y>-.4; m.a=in_?vec3(.88,.85,.80):vec3(.80,.385,.018); m.ro=.16; m.sp=.045; }
   else if(id==23.){ m.a=vec3(.96,.94,.91); m.me=1.; m.ro=.05; }
+  else if(id==24.){ m.a=mix(vec3(.22,.30,.06),vec3(.36,.44,.12),noise(p*6.)); m.ro=.3; m.sp=.05; }
+  else if(id==25.){ m.a=vec3(.165,.215,.042); m.ro=.10; m.sp=.055; }
+  else if(id==26.){ float k=smoothstep(-.008,.012,G.y-drip(G,GI)); m.a=mix(mix(vec3(.40,.165,.045),vec3(.50,.23,.075),noise(p*3.)),vec3(.88,.82,.72),k); m.ro=mix(.10,.16,k); m.sp=.05; }
+  else if(id==27.){ m.a=vec3(.83,.42,.010); m.ro=.08; m.sp=.055; }
+  else if(id==28.){ /* eye: white, brown iris, pupil and a glint */ vec3 e=normalize(p); vec3 look=normalize(vec3(-.16,-.10,1.)); float k=acos(clamp(dot(e,look),-1.,1.)); m.a=vec3(.90,.88,.84); m.a=mix(m.a,vec3(.10,.038,.012),smoothstep(.74,.70,k)); m.a=mix(m.a,vec3(.006),smoothstep(.50,.46,k)); if(acos(dot(e,normalize(vec3(-.36,.22,1.))))<.15) m.em=vec3(1.7); m.ro=.04; m.sp=.05; }
   else if(id==22.){ m.a=vec3(.80,.385,.018); m.ro=.18; m.sp=.045; }
   return m; }
 bool march(vec3 ro,vec3 rd,float tm,out float t,out float id){ t=0.; for(int i=0;i<420;i++){ vec3 p=ro+rd*t; vec2 h=map(p); float d=abs(h.x); if(d<.0006&&h.y>0.){ id=h.y; return true; } t+=max(d,.0004)*.92; if(t>tm) break; } return false; }

@@ -60,7 +60,7 @@ const AppContent: React.FC<{ prerendered: boolean }> = ({ prerendered }) => {
       <ProductAnalytics />
       <AuthRedirect />
       <AppRoutes />
-      {pathname !== LEGAL_ROUTES.index && <Footer />}
+      {pathname !== LEGAL_ROUTES.index && <Footer city={pathname === '/new'} />}
       <CookieBanner />
       {analyticsAccepted && (
         <>

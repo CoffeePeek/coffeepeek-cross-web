@@ -59,8 +59,7 @@ export default function CallCheckIns() {
   if (isError || data && items.length < 4) return null;
 
   return <section ref={root} className="call-feed" aria-labelledby="feed-title">
-    <h2 id="feed-title">Город вкуснее, когда знаешь места</h2>
-    <p>Свежие чекины из приложения.</p>
+    <h2 id="feed-title">кофеманы, которым есть что рассказать.</h2>
     {data ? <div ref={list}><EndlessRow label="Свежие чекины" items={items} itemKey={item => item.id} speed={36}
       render={(item, copy) => <CheckIn item={item} copy={copy} active={upcoming.has(item.id)} />} /></div>
       : <div className="call-feed-loading" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div key={index} className="call-checkin" />)}</div>}

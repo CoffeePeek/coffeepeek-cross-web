@@ -23,6 +23,6 @@ export default function AppDownloadButton({ className }: { className?: string })
 
   return <Link to={APP_DOWNLOAD_PATH} className={className} aria-label={available.length === 1 ? stores[available[0]].label : 'Скачать приложение'}
     onClick={() => captureAnalyticsEvent('app_download_clicked', { channel: 'auto' })}>
-    Скачать{available.map(store => { const { Icon } = stores[store]; return <Icon key={store} size={22} weight="fill" aria-hidden="true" />; })}
+    скачать{available.map(store => { const { Icon } = stores[store]; return <Icon key={store} size={22} weight="fill" aria-hidden="true" />; })}
   </Link>;
 }

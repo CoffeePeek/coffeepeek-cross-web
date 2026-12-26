@@ -22,6 +22,8 @@ test('same footer renders the contact card, the name and one legal link in the a
   ]);
   for (const name of ['Instagram', 'Threads']) expect(html).toContain(`aria-label="${name}"`);
   expect(html).not.toContain('mailto:');
+  expect(html).not.toContain('<picture');
+  expect(html.replace(/<[^>]+>/g, '')).toContain('coffeepeek.');
   (Link as unknown as jest.Mock).mockClear();
   const supportHtml = renderToStaticMarkup(React.createElement(Footer));
   expect(supportHtml.replace(/<[^>]+>/g, '')).toBe(html.replace(/<[^>]+>/g, ''));
@@ -37,4 +39,10 @@ test('app links keep client navigation except support; Legal and social links op
   for (const to of ['/legal', 'https://www.instagram.com/coffeepeek.by/', 'https://www.threads.com/@coffeepeek.by']) {
     expect(links).toContainEqual(expect.objectContaining({ to, target: '_blank', rel: 'noopener noreferrer' }));
   }
+});
+
+test('on /new the card stands on the photo of the city', () => {
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, {}, React.createElement(Footer, { city: true })));
+  expect(html).toContain('site-footer is-city');
+  expect(html).toMatch(/<img[^>]*src="\/images\/call\/minsk-dark\.webp"[^>]*alt=""[^>]*loading="lazy"/);
 });

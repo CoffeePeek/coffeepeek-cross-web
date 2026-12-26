@@ -9,14 +9,14 @@ import { pickCovers, placesLabel } from '../../utils/callPage';
 import EndlessRow from '../EndlessRow';
 
 const collections: { title: string; icon: Icon; filters: ShopFilters }[] = [
-  { title: 'Утром по пути', icon: Footprints, filters: { tags: ['to-go'] } },
-  { title: 'С ноутбуком', icon: Laptop, filters: { tags: ['laptop-friendly'] } },
-  { title: 'На завтрак', icon: Egg, filters: { tags: ['breakfasts'] } },
-  { title: 'Посидеть на улице', icon: Sun, filters: { tags: ['outside-seating'] } },
-  { title: 'Вместе с собакой', icon: PawPrint, filters: { tags: ['pet-friendly'] } },
-  { title: 'Сами обжаривают', icon: Factory, filters: { tags: ['roastery'] } },
-  { title: 'За десертом', icon: Cake, filters: { tags: ['confectionery'] } },
-  { title: 'Новые места', icon: Sparkle, filters: { isNew: true } },
+  { title: 'утром по пути', icon: Footprints, filters: { tags: ['to-go'] } },
+  { title: 'с ноутбуком', icon: Laptop, filters: { tags: ['laptop-friendly'] } },
+  { title: 'на завтрак', icon: Egg, filters: { tags: ['breakfasts'] } },
+  { title: 'посидеть на улице', icon: Sun, filters: { tags: ['outside-seating'] } },
+  { title: 'вместе с собакой', icon: PawPrint, filters: { tags: ['pet-friendly'] } },
+  { title: 'сами обжаривают', icon: Factory, filters: { tags: ['roastery'] } },
+  { title: 'за десертом', icon: Cake, filters: { tags: ['confectionery'] } },
+  { title: 'новые места', icon: Sparkle, filters: { isNew: true } },
 ];
 
 export default function CallCollections() {
@@ -32,16 +32,16 @@ export default function CallCollections() {
   const shops = results[selected].data?.items.filter(shop => shop.coverPhoto?.urls?.card).slice(0, 3) ?? [];
 
   return <section ref={root} className="call-moods" aria-labelledby="moods-title">
-    <h2 id="moods-title">Какой кофе сегодня?</h2>
+    <h2 id="moods-title">какой кофе сегодня?</h2>
     <EndlessRow label="Подборки кофеен Минска" items={cards} itemKey={card => card.title} render={({ title, icon: CardIcon, index, cover, total }, copy) =>
       <button type="button" className="call-collection" aria-pressed={index === selected} tabIndex={copy ? -1 : undefined} onClick={() => setSelected(index)}>
         {cover && <img src={cover} alt="" width={260} height={340} loading="lazy" decoding="async" />}
         <CardIcon size={28} weight="fill" />
         <strong>{title}</strong>
-        <span>{total ? placesLabel(total) : 'Минск'}</span>
+        <span>{total ? placesLabel(total) : 'минск'}</span>
       </button>} />
     <div className="call-places" aria-live="polite">
-      <h3><current.icon size={24} weight="fill" aria-hidden="true" />{current.title}</h3>
+      <h3><current.icon size={24} weight="fill" aria-hidden="true" />{current.title}.</h3>
       <ul>{shops.map(shop => <li key={shop.address.slug}>
         <Link to={shop.address.canonicalPath}>
           <img src={shop.coverPhoto!.urls!.card} alt="" width={72} height={72} loading="lazy" />
