@@ -144,7 +144,7 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
           draggable={false}
         />}
       </div>
-      {onOriginal && <button type="button" className="absolute bottom-5 left-1/2 z-30 min-h-11 -translate-x-1/2 rounded-xl bg-black/70 px-4 text-white" onClick={() => onOriginal(index)}>Открыть оригинал</button>}
+      {onOriginal && <button type="button" className="absolute bottom-5 left-1/2 z-30 min-h-11 -translate-x-1/2 rounded-full bg-black/70 px-5 lowercase text-white" onClick={() => onOriginal(index)}>Открыть оригинал</button>}
     </dialog>,
     document.body
   );

@@ -425,7 +425,7 @@ export default function MapExplorePage() {
             aria-pressed={waveFilter === undefined}
             aria-label="Все волны кофе"
             onClick={() => setWaveFilter(undefined)}
-            className="map-explore-glass min-h-11 shrink-0 rounded-full px-4 text-xs font-bold"
+            className="map-explore-glass min-h-11 shrink-0 rounded-full px-4 text-xs font-bold lowercase"
             style={waveFilter === undefined ? { background: brand.primary, borderColor: brand.primary, color: '#1A1412' } : undefined}
           >
             Все

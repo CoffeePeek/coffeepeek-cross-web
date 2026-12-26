@@ -77,7 +77,7 @@ test.each([false, true])('the app offer appears once with its benefit (desktop: 
   jest.mocked(useDesktopShopLayout).mockReturnValue(desktop);
   const html = render();
   expect(html.match(/Сохранить в приложении/g)).toHaveLength(1);
-  expect(html).toContain('Добавьте её в избранное в приложении CoffeePeek');
+  expect(html).toContain('Добавь её в избранное');
 });
 
 test('public cafe exposes mobile content and guest actions without account controls or retired links', () => {
@@ -103,7 +103,7 @@ test('missing public content stays absent and unknown rating is not rendered as 
     isNew: false, priceRange: '', type: undefined, isOpen: null, location: {}, schedules: [],
     roasters: [], beans: [], equipments: [], tags: [], brewMethods: [], shopContact: null, menu: null });
   expect(html).toContain('Пока нет оценок, 0 чекинов');
-  expect(html).toContain('Оставьте здесь первый чекин');
+  expect(html).toContain('Оставь здесь первый чекин');
   for (const title of ['О кофейне', 'Обжарщики', 'Оборудование', 'Часы работы', 'Меню кофейни', 'Контакты кофейни', 'Особенности', 'Новая кофейня', 'Узнать о стоимости']) expect(html).not.toContain(title);
   expect(html).not.toContain('<strong>0.0</strong>');
   expect(html).not.toContain('destination=0,0');
@@ -130,7 +130,7 @@ test('desktop groups practical information into one sidebar without duplicating 
   expect(html.match(/class="shop-route-button"/g)).toHaveLength(1);
   expect(html.match(/aria-label="Узнать о стоимости капучино"/g)).toHaveLength(1);
   expect(html.match(/aria-label="Контакты кофейни"/g)).toHaveLength(1);
-  expect(html.match(/>Часы работы<\/h2>/g)).toHaveLength(1);
+  expect(html.match(/>Часы работы\.<\/h2>/g)).toHaveLength(1);
   expect(html.indexOf('Меню кофейни')).toBeLessThan(html.indexOf('<aside'));
 });
 
@@ -163,7 +163,7 @@ test('shop and feed failures provide retry states instead of a misleading empty 
   const failedFeed = render({ ...baseShop, checkIns: [] }, { queryError: true });
   expect(failedFeed).toContain('Не удалось загрузить публичные чекины.');
   expect(failedFeed).toContain('Повторить загрузку');
-  expect(failedFeed).not.toContain('Оставьте здесь первый чекин');
+  expect(failedFeed).not.toContain('Оставь здесь первый чекин');
 });
 
 test('public café shelf shows branch-only packaging without retired product links or pricing', () => {

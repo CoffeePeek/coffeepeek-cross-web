@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { X } from '../Icon';
 import { useTheme } from '../../contexts/ThemeContext';
-import { brand, getThemeColors, light } from '../../design-system';
+import { getThemeColors, light } from '../../design-system';
 import { APP_DOWNLOAD_URL } from '../../utils/appDownload';
 import AppDownloadOptions from './AppDownloadOptions';
 
@@ -48,14 +48,13 @@ export default function AppDownloadDialog({ open, onClose, placement }: AppDownl
         className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full p-0 transition-colors hover:bg-stone-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         style={{ color: c.textSecondary }}><X size={22} className="shrink-0" /></button>
       <div className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: brand.primary }}>CoffeePeek</p>
-        <h2 id="app-download-dialog-title" className="mt-3 px-5 font-display text-2xl font-extrabold tracking-tight">Кофе всегда рядом</h2>
-        <p id="app-download-dialog-description" className="mx-auto mt-3 max-w-[290px] text-sm leading-relaxed" style={{ color: c.textSecondary }}>Сканируй QR-код или выбери удобный способ установки.</p>
+        <h2 id="app-download-dialog-title" className="site-heading px-8">Кофе всегда рядом.</h2>
+        <p id="app-download-dialog-description" className="mx-auto mt-3 max-w-[290px] text-sm lowercase leading-relaxed" style={{ color: c.textSecondary }}>Сканируй QR-код или выбери удобный способ установки.</p>
         <div className="mx-auto my-6 w-fit rounded-[20px] border p-4" style={{ background: light.surface, borderColor: c.border }}>
           <QRCodeSVG value={APP_DOWNLOAD_URL} size={176} level="M" title="Скачать приложение CoffeePeek" />
         </div>
       </div>
-      <AppDownloadOptions layout="dialog" placement={placement} />
+      <AppDownloadOptions placement={placement} />
     </div>
   </dialog>, document.body);
 }

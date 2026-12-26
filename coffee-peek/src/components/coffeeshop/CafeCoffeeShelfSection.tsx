@@ -18,7 +18,7 @@ export function CafeCoffeeShelfSection({ canonicalSlug }: { canonicalSlug: strin
   if (!items.length) return null;
   return (
     <section ref={exposureRef} aria-labelledby={headingId} className="min-w-0">
-      <h2 id={headingId} className="shop-section-heading">Зерно на полке</h2>
+      <h2 id={headingId} className="shop-section-heading">Зерно на полке.</h2>
       <div className="shop-detail-card min-w-0 p-4 sm:p-5">
         <p className="text-sm" style={{ color: 'var(--shop-muted)' }}>Пачки в наличии в этой кофейне</p>
         <ul className="mt-2 divide-y divide-[var(--shop-border)]" role="list">

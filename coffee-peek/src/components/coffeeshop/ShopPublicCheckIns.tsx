@@ -28,7 +28,7 @@ export function ShopPublicCheckIns({ shopSlug, coffeeShopName, averageRating, to
     if (query.isFetchNextPageError) loadMore();
     else void query.refetch();
   };
-  const buttonClass = `min-h-12 w-full rounded-2xl border px-5 py-3 text-sm font-semibold transition-colors hover:border-[#EAB308] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EAB308] disabled:opacity-60 ${classes.bg.card} ${classes.border.default} ${classes.text.primary}`;
+  const buttonClass = `min-h-12 w-full rounded-full border px-5 py-3 text-base font-semibold lowercase transition-colors hover:border-[#EAB308] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EAB308] disabled:opacity-60 ${classes.bg.card} ${classes.border.default} ${classes.text.primary}`;
 
   return <CheckInsSection checkIns={checkIns} isLoading={query.isPending && !checkIns.length}
     coffeeShopName={coffeeShopName} averageRating={averageRating} totalCount={totalCount}
@@ -47,6 +47,6 @@ export function ShopPublicCheckIns({ shopSlug, coffeeShopName, averageRating, to
         ? <p role="status" className={`py-3 text-center text-sm ${classes.text.secondary}`}>Загрузка чекинов…</p>
         : query.hasNextPage && !query.isError && <button type="button" className={buttonClass} disabled={query.isFetching} onClick={loadMore}>Загрузить ещё</button>}
     </div>
-    {query.isSuccess && checkIns.length > 0 && !query.hasNextPage && <p className={`py-3 text-center text-xs ${classes.text.secondary}`}>Все публичные чекины загружены</p>}
+    {query.isSuccess && checkIns.length > 0 && !query.hasNextPage && <p className={`py-3 text-center text-xs ${classes.text.secondary}`}>это все чекины.</p>}
   </CheckInsSection>;
 }

@@ -74,7 +74,7 @@ test('next-page progress keeps the previous cards visible', () => {
   expect(html).toContain('Первый чекин');
   expect(html).toContain('role="status"');
   expect(html).toContain('Загрузка чекинов…');
-  expect(html).not.toContain('Все публичные чекины загружены');
+  expect(html).not.toContain('это все чекины.');
 });
 
 test.each([true, false])('failed page preserves cards and retries the failed request (next: %s)', next => {
@@ -107,13 +107,13 @@ test('failed first request never claims the shop has no check-ins', () => {
 
 test('empty and completed feeds show their own state without a load-more action', () => {
   query.hasNextPage = false;
-  expect(render()).toContain('Все публичные чекины загружены');
+  expect(render()).toContain('это все чекины.');
   expect(render()).not.toContain('Загрузить ещё');
   query.data.pages = [{ items: [] }];
   const html = render({ totalCount: 0 });
-  expect(html).toContain('Оставьте здесь первый чекин');
+  expect(html).toContain('Оставь здесь первый чекин');
   expect(html).toContain('data-placement="shop_check_ins"');
-  expect(html).not.toContain('Все публичные чекины загружены');
+  expect(html).not.toContain('это все чекины.');
 });
 
 test('changing the shop uses a different feed and does not carry previous cards', () => {

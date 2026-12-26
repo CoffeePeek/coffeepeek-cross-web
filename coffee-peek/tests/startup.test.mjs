@@ -26,12 +26,13 @@ function start(storageFails = false) {
   return { classes, context };
 }
 
-test('server HTML keeps readable content and the shared loader; only JavaScript clients hide the server layout', () => {
+test('server HTML stays visible instead of the empty root until React replaces it', () => {
   const html = renderHomePage(shell);
   assert.match(html, /id="server-rendered-content"/);
-  assert.match(html, /id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка"/);
+  assert.ok(html.indexOf('id="server-rendered-content"') < html.indexOf('<div id="root"></div>'));
   assert.match(shell, /#app-startup\s*\{\s*display: none/);
-  assert.match(shell, /\.app-js #server-rendered-content \{ display: none; \}/);
+  assert.match(shell, /#server-rendered-content ~ #root \{ display: none; \}/);
+  assert.doesNotMatch(shell, /\.app-js #server-rendered-content/);
   assert.match(shell, /\.app-js #app-startup \{ display: flex; \}/);
   assert.doesNotMatch(shell.match(/<html[^>]*>/)[0], /app-js/);
   assert(start().classes.has('app-js'));

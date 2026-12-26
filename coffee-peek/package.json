@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --strictPort",
-    "build": "vite build && node scripts/prerender-home.mjs",
+    "build": "vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender-home.mjs",
     "preview": "vite preview",
+    "preview:local": "VITE_API_URL=/backend npm run build && node scripts/serve-local.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "jest --runInBand",
     "test:ssr": "node --test tests/*.test.mjs",

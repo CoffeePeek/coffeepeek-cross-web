@@ -15,7 +15,7 @@ export function ShopDescription({ description }: { description?: string }) {
   if (!description?.trim()) return null;
   const long = description.length > 240 || description.split('\n').length > 3;
   return <section>
-    <h2 className="shop-section-heading">О кофейне</h2>
+    <h2 className="shop-section-heading">О кофейне.</h2>
     <div className="shop-detail-card shop-description">
       <p id={id} className={long && !expanded ? 'shop-description-preview' : ''}>{description}</p>
       {long && <button type="button" className="shop-text-button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>{expanded ? 'Свернуть' : 'Читать дальше'}<CaretDown size={16} className={expanded ? 'rotate-180' : ''} /></button>}
@@ -25,7 +25,7 @@ export function ShopDescription({ description }: { description?: string }) {
 
 export function ShopCoffeeDetails({ shop }: { shop: DetailedCoffeeShop }) {
   return <div className="shop-coffee-details">
-    {!!shop.roasters?.length && <section className="shop-roasters-section"><h2 className="shop-section-heading">Обжарщики</h2>
+    {!!shop.roasters?.length && <section className="shop-roasters-section"><h2 className="shop-section-heading">Обжарщики.</h2>
       <div className="shop-detail-card shop-roasters">{shop.roasters.map(roaster => {
         const photo = roaster.coverPhoto ? getPhotoUrl(roaster.coverPhoto, 'thumbnail') : roaster.photoUrl;
         const roasterPath = roaster.publicAddress?.canonicalPath || (roaster.id ? `/roasters/${encodeURIComponent(roaster.id)}` : '');
@@ -39,7 +39,7 @@ export function ShopCoffeeDetails({ shop }: { shop: DetailedCoffeeShop }) {
       })}</div>
     </section>}
     {([['Зёрна', shop.beans], ['Оборудование', shop.equipments]] as const).map(([title, items]) => items?.length ? <section key={title}>
-      <h2 className="shop-section-heading">{title}</h2>
+      <h2 className="shop-section-heading">{title}.</h2>
       <ul className="shop-detail-card shop-catalog-chips">{items.map(item => <li key={item.id}>{item.name}</li>)}</ul>
     </section> : null)}
   </div>;
@@ -51,7 +51,7 @@ export function ShopHours({ shop, now, expanded, onToggle }: { shop: DetailedCof
   const hasDays = schedule.schedules.length > 0 || schedule.closedDays.length > 0;
   if (!hasDays && schedule.isOpen === undefined) return null;
   return <section className="shop-hours">
-    <h2 className="shop-section-heading">Часы работы</h2>
+    <h2 className="shop-section-heading">Часы работы.</h2>
     <div className="shop-detail-card">
       {hasDays ? <button type="button" className="shop-hours-toggle" aria-expanded={expanded} aria-controls={id} onClick={onToggle}>
         <Clock size={24} aria-hidden /><span>{schedule.label}</span><CaretDown size={18} className={expanded ? 'rotate-180' : ''} />
@@ -75,7 +75,7 @@ export function ShopFeatures({ shop, expanded, onToggle }: { shop: DetailedCoffe
   ];
   if (!features.length) return null;
   return <section>
-    <h2 className="shop-section-heading">Особенности</h2>
+    <h2 className="shop-section-heading">Особенности.</h2>
     <div className="shop-detail-card shop-features-card">
       <ul id={id} className="shop-features">{(expanded ? features : features.slice(0, 5)).map(feature => <li key={feature.key}><AppIcon name={feature.icon} size={28} /><span>{feature.name}</span></li>)}</ul>
       {features.length > 5 && <button type="button" className="shop-features-toggle" aria-expanded={expanded} aria-controls={id} onClick={onToggle}>{expanded ? 'Свернуть' : `Показать все (${features.length})`}<CaretDown size={17} className={expanded ? 'rotate-180' : ''} /></button>}
@@ -110,7 +110,7 @@ export function ShopPriceInfo({ tier, onClose }: { tier: number; onClose: () => 
       const box = event.currentTarget.getBoundingClientRect();
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
     }}>
-    <div className="shop-price-header"><h2 id={id}>Стоимость</h2><button type="button" aria-label="Закрыть пояснение стоимости" onClick={onClose}><X size={22} /></button></div>
+    <div className="shop-price-header"><h2 id={id}>Стоимость.</h2><button type="button" aria-label="Закрыть пояснение стоимости" onClick={onClose}><X size={22} /></button></div>
     <p className="shop-price-description" style={{ color: colors.textSecondary }}>Ориентир — цена капучино в кофейне.</p>
     <ul className="shop-price-levels">{prices.map(price => <li key={price.count} className={Math.min(tier, 3) === price.count ? 'shop-price-selected' : ''}>
       <BeanPriceMarks count={price.count} size={17} color="#D4A84B" /><div><strong>{price.title}</strong><span style={{ color: colors.textSecondary }}>{price.hint}</span></div>

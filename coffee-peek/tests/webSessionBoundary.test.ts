@@ -120,4 +120,15 @@ describe('WebSessionBoundary route isolation', () => {
     expect(rootEl.type).toBe(GuestUserProvider);
     expect(containsChild(rootEl.props.children, child)).toBe(true);
   });
+
+  test.each([['/', GuestUserProvider], ['/login', null]])(
+    'a prerendered document renders %s immediately only when it is public',
+    (pathname, provider) => {
+      jest.mocked(useLocation).mockReturnValue({ pathname, search: '', hash: '', state: null, key: 'test' });
+      jest.spyOn(React, 'useState').mockImplementation(((initial: unknown) => [initial, jest.fn()]) as unknown as typeof React.useState);
+      jest.spyOn(React, 'useLayoutEffect').mockImplementation(() => undefined);
+      const tree = WebSessionBoundary({ children: 'child', prerendered: true }) as React.ReactElement | null;
+      expect(tree?.type ?? null).toBe(provider);
+    }
+  );
 });

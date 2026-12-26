@@ -8,6 +8,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { dark, light } from '../design-system/tokens';
 import { LEGAL } from '../constants/legal';
 import { getErrorMessage } from '../utils/errorHandler';
+import Header from '../components/Header';
 import WobbleRing from '../components/WobbleRing';
 
 const DeleteAccountRequest: React.FC = () => {
@@ -57,13 +58,13 @@ const DeleteAccountPage: React.FC = () => {
   const colors = theme === 'dark' ? dark : light;
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8 sm:py-12" style={{ background: colors.background, color: colors.textPrimary }}>
+    <div className="min-h-screen" style={{ background: colors.background, color: colors.textPrimary }}><Header /><main id="main-content" className="px-5 py-8 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-[680px]">
-        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">На главную</Link>
-        <h1 className="mb-6 mt-4 text-3xl font-extrabold">Удаление аккаунта CoffeePeek</h1>
-        <section className="rounded-3xl border p-5 sm:p-8" style={{ background: colors.surface, borderColor: colors.border }}>
+        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold lowercase underline underline-offset-4">На главную</Link>
+        <h1 className="site-title mb-6 mt-4 !text-[clamp(32px,6vw,52px)]">Удаление аккаунта CoffeePeek.</h1>
+        <section className="rounded-[28px] border p-5 sm:p-8" style={{ background: colors.surface, borderColor: colors.border }}>
           <p className="leading-relaxed">Здесь можно запросить удаление аккаунта CoffeePeek и связанных персональных данных. Устанавливать приложение не нужно.</p>
-          <h2 className="mb-3 mt-6 text-xl font-bold">Как удалить аккаунт</h2>
+          <h2 className="site-heading mb-3 mt-6">Как удалить аккаунт.</h2>
           <ol className="list-decimal space-y-3 pl-5 leading-relaxed">
             <li>Войдите в аккаунт CoffeePeek, который хотите удалить.</li>
             <li>Нажмите «Запросить удаление аккаунта». Мы отправим письмо на почту вашего аккаунта.</li>
@@ -73,18 +74,18 @@ const DeleteAccountPage: React.FC = () => {
           {isLoading ? (
             <div role="status" aria-label="Проверяем вход" className="mt-6 flex justify-center"><WobbleRing size={32} /></div>
           ) : user ? <DeleteAccountRequest key={user.id} /> : (
-            <Link to="/login" state={{ from: { pathname: '/profile/delete' } }} className="mt-6 flex min-h-12 items-center justify-center rounded-full bg-yellow-500 px-5 py-3 text-center font-bold !text-stone-900 hover:bg-yellow-400">
+            <Link to="/login" state={{ from: { pathname: '/profile/delete' } }} className="site-button mt-6">
               Войти для удаления аккаунта
             </Link>
           )}
         </section>
         <section className="mt-6 space-y-3 text-sm leading-relaxed" style={{ color: colors.textSecondary }}>
-          <h2 className="text-lg font-bold" style={{ color: colors.textPrimary }}>Персональные данные</h2>
+          <h2 className="site-heading" style={{ color: colors.textPrimary }}>Персональные данные.</h2>
           <p>Запрос касается аккаунта и связанных персональных данных. Условия обработки и хранения данных, включая предусмотренные законом исключения, описаны в <Link to="/privacy" className="underline underline-offset-4">политике конфиденциальности</Link>.</p>
           <p>Если не удаётся войти или получить письмо, напишите на <a href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent('Удаление аккаунта CoffeePeek')}`} className="underline underline-offset-4">{LEGAL.contactEmail}</a> с темой «Удаление аккаунта CoffeePeek» и укажите email аккаунта. Не отправляйте пароль.</p>
         </section>
       </div>
-    </main>
+    </main></div>
   );
 };
 

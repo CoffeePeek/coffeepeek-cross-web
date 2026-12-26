@@ -12,13 +12,13 @@ const config = {
   android: { googlePlay: { available: true, url: 'https://play.google.com/store/apps/details?id=by.coffeepeek' }, apk: { available: true, url: 'https://api.example/app.apk' } },
   ios: { appStore: { available: true, url: 'https://apps.apple.com/app/example' } },
 };
-const render = (layout: 'inline' | 'dialog' = 'dialog') => renderToStaticMarkup(React.createElement(AppDownloadOptions, { layout }));
+const render = () => renderToStaticMarkup(React.createElement(AppDownloadOptions));
 beforeEach(() => {
   jest.mocked(useMobileAppDownloads).mockReturnValue({ data: config, isLoading: false, isError: false, refetch: jest.fn() } as never);
 });
 
-test.each(['inline', 'dialog'] as const)('%s offers all three current channels through the download gateway', layout => {
-  const html = render(layout);
+test('all three current channels go through the download gateway', () => {
+  const html = render();
   for (const href of ['/download/android', '/download/ios', '/download/apk']) expect(html).toContain(`href="${href}"`);
   expect(html).not.toContain('href="https://');
   expect(html).not.toContain('aria-disabled="true"');

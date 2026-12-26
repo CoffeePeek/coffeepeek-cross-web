@@ -71,13 +71,13 @@ export function RoasterDiscoveryCard({ roaster }: { roaster: RoasterCard }) {
         <span className="flex min-w-0 items-center gap-1.5" aria-label={`Кофейни: ${shopsCount}`}>
           <Coffee size={20} color={c.textSecondary} className="shrink-0" aria-hidden />
           <span className="text-sm font-bold tabular-nums">{shopsCount}</span>
-          <span className="truncate text-xs" style={{ color: c.textSecondary }}>Кофейни</span>
+          <span className="truncate text-xs lowercase" style={{ color: c.textSecondary }}>Кофейни</span>
         </span>
         <span aria-hidden className="h-5" style={{ background: c.border }} />
         <span className="flex min-w-0 items-center gap-1.5" aria-label={`Каталог: ${productsCount}`}>
           <CoffeeBean size={20} color={c.textSecondary} className="shrink-0" aria-hidden />
           <span className="text-sm font-bold tabular-nums">{productsCount}</span>
-          <span className="truncate text-xs" style={{ color: c.textSecondary }}>Каталог</span>
+          <span className="truncate text-xs lowercase" style={{ color: c.textSecondary }}>Каталог</span>
         </span>
       </div>
     </Link>

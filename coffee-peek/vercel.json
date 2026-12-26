@@ -22,6 +22,7 @@
     { "source": "/terms.html", "destination": "/terms", "permanent": true },
     { "source": "/download.html", "destination": "/download", "permanent": true },
     { "source": "/business.html", "destination": "/business", "permanent": true },
+    { "source": "/new", "destination": "/", "permanent": false },
     {
       "source": "/downloads/:path*",
       "destination": "https://api.coffeepeek.by/downloads/:path*",

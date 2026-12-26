@@ -16,7 +16,7 @@ const AnalyticsConsentSettings: React.FC = () => {
   const { theme } = useTheme();
   const { user, isLoading } = useUser();
   const client = useQueryClient();
-  const [consent, updateConsent] = useState(getAnalyticsConsent);
+  const [consent, updateConsent] = useState<ReturnType<typeof getAnalyticsConsent>>(null);
   const isDark = theme === 'dark';
   const linkClass = `${isDark ? 'text-[#EAB308]' : 'text-amber-700'} hover:underline font-medium`;
   const account = useQuery({ queryKey: ['analytics-preference', user?.id], queryFn: ({ signal }) => attributionApi.preference(signal), enabled: !!user?.id && !isLoading, staleTime: 0, gcTime: 0, retry: false });
@@ -27,6 +27,8 @@ const AnalyticsConsentSettings: React.FC = () => {
 
   useEffect(() => {
     const syncConsent = () => updateConsent(getAnalyticsConsent());
+    // Read after mount: the prerendered page cannot know the visitor's choice.
+    syncConsent();
     const onStorage = (event: StorageEvent) => {
       if (event.key === ANALYTICS_CONSENT_KEY || event.key === null) syncConsent();
     };

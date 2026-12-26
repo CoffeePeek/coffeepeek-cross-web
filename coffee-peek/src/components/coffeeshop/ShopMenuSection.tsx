@@ -52,7 +52,7 @@ export const ShopMenuSection: React.FC<ShopMenuSectionProps> = ({ menu }) => {
   };
 
   return <section ref={exposureRef} className="min-w-0" aria-label="Меню кофейни">
-    <h2 className="shop-section-heading">Меню</h2>
+    <h2 className="shop-section-heading">Меню.</h2>
     <div className="shop-detail-card min-w-0 p-4 sm:p-5">
       <div className="flex flex-wrap items-start gap-5">
         {grouped.length > 0 && <div className="min-w-[128px] flex-[1_1_128px] space-y-3" style={{ color: 'var(--shop-text)' }}>

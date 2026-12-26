@@ -14,14 +14,14 @@
 .public-profile .profile-divider { border-color: var(--profile-border); }
 .profile-icon-button { display: inline-flex; width: 44px; height: 44px; padding: 0; border: 0; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 50%; }
 .profile-icon-button:hover { background: var(--profile-surface); }
-.profile-text-button { min-height: 44px; padding: 8px; font-size: 14px; font-weight: 600; color: var(--profile-muted); }
+.profile-text-button { text-transform: lowercase; min-height: 44px; padding: 8px; font-size: 14px; font-weight: 600; color: var(--profile-muted); }
 .profile-text-button:hover { color: var(--profile-text); }
-.profile-pill { min-height: 44px; border: 1px solid var(--profile-border); border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; transition: background-color .15s; }
+.profile-pill { text-transform: lowercase; min-height: 44px; border: 1px solid var(--profile-border); border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; transition: background-color .15s; }
 .profile-pill:hover { background: var(--profile-surface); }
 .profile-pill.is-selected { background: color-mix(in srgb, var(--profile-gold) 12%, transparent); border-color: var(--profile-gold); }
 .profile-avatar { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: linear-gradient(135deg, var(--profile-gold-warm), var(--profile-gold)); color: #1A1412; font-weight: 600; }
 .profile-main-avatar { width: 88px; height: 88px; font-size: 32px; }
-.profile-stat-label { display: block; font-size: 11px; line-height: 16px; color: var(--profile-muted); }
+.profile-stat-label { text-transform: lowercase; display: block; font-size: 11px; line-height: 16px; color: var(--profile-muted); }
 .profile-stat-value { display: block; font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .public-profile dl > div { display: flex; flex-direction: column; }
 .public-profile dl > div > dt:not(.sr-only) { order: 1; }

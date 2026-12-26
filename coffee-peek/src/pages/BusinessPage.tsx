@@ -3,7 +3,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { brand, getThemeColors } from '../design-system';
 import { usePageTitle } from '../hooks/usePageTitle';
 import Header from '../components/Header';
-import Mascot from '../components/Mascot';
+import Gear from '../components/Gear';
 import { AppIcon } from '../components/icons';
 import business from '../content/business.json';
 import './BusinessPage.css';
@@ -36,26 +36,24 @@ export default function BusinessPage() {
     <main id="main-content">
       <section className="business-container business-hero" aria-labelledby="business-title">
         <div>
-          <p className="business-eyebrow">CoffeePeek для бизнеса</p>
-          <h1 id="business-title" className="font-extended">{business.heading[0]}<br /><span>{business.heading[1]}</span></h1>
+          <h1 id="business-title" className="site-title">{business.heading[0]}<br />{business.heading[1]}</h1>
           <p className="business-description">{business.intro}</p>
           <div className="business-hero-actions">
             <a href="#access" className="business-button">Получить доступ</a>
             <a href="#cafes" className="business-text-link">Что можно менять</a>
           </div>
-          <p className="business-note">Для владельцев кофеен и обжарщиков</p>
         </div>
         <div className="business-illustration" aria-label="Информация о бизнесе, которой можно управлять">
-          <div className="business-orbit" aria-hidden="true" />
           <div className="business-profile-preview">
             <p className="business-preview-label"><AppIcon name="store" size={20} />Страница вашего бизнеса</p>
             <div className="business-preview-photo"><img src="/images/drinks/cappuccino.jpg" alt="" width={640} height={640} fetchPriority="high" /></div>
             <div className="business-preview-content">
-              <p className="business-preview-heading">Всё важное — от вас</p>
+              <p className="business-preview-heading">Всё важное от вас.</p>
               {['Название и описание', 'Расположение и контакты', 'Фотографии'].map(text => <div className="business-preview-row" key={text}><span>{text}</span><AppIcon name="edit" size={18} /></div>)}
             </div>
           </div>
-          <Mascot pose="laptop" size={240} className="business-hero-mascot" eager />
+          <Gear name="cup" className="business-hero-cup" lazy={false} />
+          <Gear name="portafilter" className="business-hero-portafilter" lazy={false} />
         </div>
       </section>
 
@@ -67,8 +65,7 @@ export default function BusinessPage() {
 
       <section id="cafes" className="business-container business-section business-cafes" aria-labelledby="cafes-title">
         <div className="business-section-intro">
-          <p className="business-eyebrow">{business.cafes.title}</p>
-          <h2 id="cafes-title" className="font-extended">{business.cafes.heading}</h2>
+          <h2 id="cafes-title" className="site-heading">{business.cafes.heading}</h2>
           <p className="business-description">{business.cafes.intro}</p>
           <a className="business-text-link" href={businessRequestHref('кофейне')}>Запросить доступ к кофейне</a>
         </div>
@@ -78,11 +75,10 @@ export default function BusinessPage() {
       <section id="roasters" className="business-roasters" aria-labelledby="roasters-title">
         <div className="business-container business-section">
           <div className="business-section-intro">
-            <p className="business-eyebrow">{business.roasters.title}</p>
-            <h2 id="roasters-title" className="font-extended">{business.roasters.heading}</h2>
+            <h2 id="roasters-title" className="site-heading">{business.roasters.heading}</h2>
             <p className="business-description">{business.roasters.intro}</p>
             <a className="business-text-link" href={businessRequestHref('обжарщику')}>Запросить доступ обжарщику</a>
-            <Mascot pose="bean" size={168} className="business-roaster-mascot" />
+            <Gear name="bag" className="business-roaster-bag" />
           </div>
           <FeatureList items={business.roasters.features} />
         </div>
@@ -90,8 +86,7 @@ export default function BusinessPage() {
 
       <section id="access" className="business-container business-access" aria-labelledby="access-title">
         <div className="business-access-heading">
-          <p className="business-eyebrow">Начнём со знакомства</p>
-          <h2 id="access-title" className="font-extended">Как получить доступ</h2>
+          <h2 id="access-title" className="site-heading">Как получить доступ.</h2>
           <p className="business-description">Управление начинается с подтверждения связи с бизнесом.</p>
         </div>
         <ol className="business-steps">
@@ -105,7 +100,7 @@ export default function BusinessPage() {
       </section>
 
       <section className="business-container business-faq" aria-labelledby="business-faq-title">
-        <h2 id="business-faq-title" className="font-extended">Частые вопросы</h2>
+        <h2 id="business-faq-title" className="site-heading">Частые вопросы.</h2>
         <div>{business.questions.map(question => <details className="business-question" key={question.title}>
           <summary>{question.title}<AppIcon name="add" size={22} /></summary>
           <p>{question.answer}</p>

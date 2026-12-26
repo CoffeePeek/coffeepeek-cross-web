@@ -10,7 +10,7 @@ import { ShopMenuSection } from '../components/coffeeshop/ShopMenuSection';
 import { CafeCoffeeShelfSection } from '../components/coffeeshop/CafeCoffeeShelfSection';
 import { ShopCoffeeDetails, ShopDescription, ShopFeatures, ShopHours, ShopPriceInfo } from '../components/coffeeshop/ShopDetailsSections';
 import AppInstallButton from '../components/mobile-app/AppInstallButton';
-import Mascot from '../components/Mascot';
+import EmptyState from '../components/EmptyState';
 import { ShopDetailSkeleton } from '../components/skeletons';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
@@ -51,9 +51,10 @@ export default function CoffeeShopPage() {
   useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
   if (isLoading) return <ShopDetailSkeleton />;
   if (error || !shop || !shopId) return <main className={`shop-detail-error ${getThemeClasses(theme).text.primary}`}>
-    <Mascot pose="astonishment" size={140} /><h1>{error || 'Кофейня не найдена'}</h1>
-    {error && <button type="button" className="shop-error-retry" onClick={() => { void legacyShop.reloadShop(); }}>Повторить загрузку</button>}
-    <button type="button" onClick={() => navigate('/')}>На главную</button>
+    <EmptyState heading="h1" gear="cup" title={error || 'Кофейня не найдена'}>
+    {error && <button type="button" className="site-button is-quiet" onClick={() => { void legacyShop.reloadShop(); }}>Повторить загрузку</button>}
+    <button type="button" className="site-button" onClick={() => navigate('/')}>На главную</button>
+    </EmptyState>
   </main>;
   return <CoffeeShopContent key={shopId} shop={shop} shopSlug={shopId} />;
 }
@@ -132,14 +133,14 @@ function CoffeeShopContent({ shop, shopSlug }: { shop: DetailedCoffeeShop; shopS
             <button type="button" className="shop-share-button" onClick={() => void share()}><ShareNetwork size={20} />Поделиться</button>
           </div>
           <section className="shop-app-card" aria-labelledby="shop-app-title">
-            <h2 id="shop-app-title">Не потеряйте эту кофейню</h2>
-            <p>Добавьте её в избранное в приложении CoffeePeek, отмечайте визиты и находите хороший кофе рядом.</p>
+            <h2 id="shop-app-title">Не потеряй эту кофейню.</h2>
+            <p>Добавь её в избранное, отмечай визиты и находи хороший кофе рядом.</p>
             <AppInstallButton placement="shop_detail" className="shop-app-button">Сохранить в приложении</AppInstallButton>
           </section>
           {map.hasCoordinates && typeof latitude === 'number' && typeof longitude === 'number' && (
             <Link
               to={`/map?lat=${latitude}&lon=${longitude}&shop=${encodeURIComponent(shopSlug)}`}
-              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold lowercase underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
               style={{ color: brand.goldWarm }}
             >
               <MapPin size={16} weight="fill" aria-hidden />

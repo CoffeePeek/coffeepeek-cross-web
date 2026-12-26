@@ -1,5 +1,5 @@
 import { updatePageMetadata } from '../src/hooks/usePageTitle';
-import { consumeSsrAddressData, consumeSsrCheckInData, consumeSsrPageData } from '../src/lib/ssrHydration';
+import { clearSsrData, consumeSsrAddressData, consumeSsrCheckInData, consumeSsrPageData } from '../src/lib/ssrHydration';
 
 class HeadElement {
   tag: string;
@@ -174,13 +174,15 @@ test('reviewed duplicate uses the same canonical after client navigation as serv
   }
 });
 
-test('SSR hydration consumes matching shop, roaster, check-in, and page payloads once and removes the script element', () => {
+test('SSR hydration consumes matching shop, roaster, check-in, and page payloads until the first page is committed', () => {
   const address = { slug: '1801', canonicalPath: '/coffee-shops/1801', revision: 1, isAlias: false };
   add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
     kind: 'shops', segment: '1801', address, data: { name: '1801 кофе' },
   }));
   expect(consumeSsrAddressData('shops', 'other')).toBeUndefined();
   expect(consumeSsrAddressData('shops', '1801')).toEqual({ address, data: { name: '1801 кофе' } });
+  expect(consumeSsrAddressData('shops', '1801')).toBeDefined();
+  clearSsrData();
   expect(consumeSsrAddressData('shops', '1801')).toBeUndefined();
 
   const roasterAddr = { slug: 'roast', canonicalPath: '/roasters/roast', revision: 1, isAlias: false };
@@ -188,17 +190,20 @@ test('SSR hydration consumes matching shop, roaster, check-in, and page payloads
     kind: 'roasters', segment: 'roast', address: roasterAddr, data: { name: 'Roast' },
   }));
   expect(consumeSsrAddressData('roasters', 'roast')).toEqual({ address: roasterAddr, data: { name: 'Roast' } });
+  clearSsrData();
 
   add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
     kind: 'pick', key: 'mova', data: { slug: 'mova', title: 'Мова і кава', items: [] },
   }));
   expect(consumeSsrPageData('pick', 'other')).toBeUndefined();
   expect(consumeSsrPageData('pick', 'mova')).toMatchObject({ slug: 'mova', title: 'Мова і кава' });
+  clearSsrData();
   expect(consumeSsrPageData('pick', 'mova')).toBeUndefined();
 
   add('script', { id: 'coffeepeek-ssr-data', type: 'application/json' }, JSON.stringify({
     kind: 'check-in', id: 'post-1', data: { id: 'post-1', visibility: 'Public', moderationState: 'Approved' },
   }));
   expect(consumeSsrCheckInData('post-1')).toMatchObject({ id: 'post-1', visibility: 'Public' });
+  clearSsrData();
   expect(consumeSsrCheckInData('post-1')).toBeUndefined();
 });

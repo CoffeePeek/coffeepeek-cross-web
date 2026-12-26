@@ -40,7 +40,7 @@ const ShopPhotoPlaceholder: React.FC<ShopPhotoPlaceholderProps> = ({
           letterSpacing: '-0.045em',
           lineHeight: 1,
           textAlign: 'center',
-          textTransform: 'uppercase',
+          textTransform: 'lowercase',
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           maxWidth: '100%',

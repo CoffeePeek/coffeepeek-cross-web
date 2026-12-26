@@ -22,7 +22,7 @@ test('summary uses shop totals and category averages from the displayed reviews'
 
 test('a shop without check-ins invites the reader to leave the first one', () => {
   const html = renderToStaticMarkup(createElement(CheckInsSection, { ...props, checkIns: [], totalCount: 0, emptyAction: createElement('button', null, 'Оставить чекин') }));
-  expect(html).toContain('Оставьте здесь первый чекин');
+  expect(html).toContain('Оставь здесь первый чекин');
   expect(html).toContain('<button>Оставить чекин</button>');
   expect(html).not.toContain('role="meter"');
   expect(html).not.toContain('NaN');
