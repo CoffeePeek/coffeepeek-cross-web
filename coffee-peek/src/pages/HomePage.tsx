@@ -6,25 +6,15 @@ import { useAttributionReady } from '../hooks/useAttributionReady';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { landingQuestions } from '../content/landingQuestions';
 import { AppIcon } from '../components/icons';
+import Gear from '../components/Gear';
+import Header from '../components/Header';
 import AppDownloadButton from '../components/mobile-app/AppDownloadButton';
 import VideoSlot from '../components/VideoSlot';
 import City from '../components/call/City';
-import CallHeader from '../components/call/CallHeader';
 import CallCollections from '../components/call/CallCollections';
 import CallNumbers from '../components/call/CallNumbers';
 import CallCheckIns from '../components/call/CallCheckIns';
-import './CoffeeCallPage.css';
-
-/** Rendered by scripts/coffee-3d; the width and height of each trimmed file. */
-const gear = {
-  bean: [520, 389], 'bean-side': [428, 520], cup: [348, 520], v60: [520, 450], aeropress: [303, 520], chemex: [315, 520], cezve: [510, 341],
-  moka: [383, 520], bag: [344, 520], portafilter: [520, 256], library: [501, 520],
-} as const;
-
-function Gear({ name, lazy = true }: { name: keyof typeof gear; lazy?: boolean }) {
-  const [width, height] = gear[name];
-  return <img src={`/images/call/3d/${name}.webp`} alt="" width={width} height={height} loading={lazy ? 'lazy' : undefined} decoding="async" draggable={false} />;
-}
+import './HomePage.css';
 
 function Bubble({ mine = false, children }: { mine?: boolean; children: ReactNode }) {
   return <span className={`call-bubble ${mine ? 'is-mine' : ''}`}>{children}</span>;
@@ -51,9 +41,9 @@ const floaters: { name: string; content: ReactNode }[] = [
   { name: 'bean-3', content: <Gear name="bean" lazy={false} /> },
 ];
 
-function Phone({ icon: StepIcon, title, text, label, shot, children }: { icon: Icon; title: string; text: string; label: string; shot: string; children: ReactNode }) {
+function Phone({ icon: StepIcon, title, text, label, children }: { icon: Icon; title: string; text: string; label: string; children: ReactNode }) {
   return <li>
-    <VideoSlot className="call-phone" label={label} shot={shot}>{children}</VideoSlot>
+    <VideoSlot className="call-phone" label={label}>{children}</VideoSlot>
     <h3><StepIcon size={24} weight="fill" aria-hidden="true" />{title}</h3>
     <p>{text}</p>
   </li>;
@@ -64,9 +54,11 @@ function Screen({ name, className = '' }: { name: string; className?: string }) 
   return <img className={`call-screen ${className}`} src={`/images/app-screenshots/${name}-${theme}.webp`} alt="" width={480} height={1041} loading="lazy" />;
 }
 
-export default function CoffeeCallPage() {
+export default function HomePage() {
   useAttributionReady();
-  usePageTitle('Спешелти кофе рядом', { description: 'CoffeePeek — приложение, в котором легко найти спешелти кофейню рядом, позвать друзей и запомнить любимые чашки.', noindex: true });
+  usePageTitle('CoffeePeek — кофейни Минска и Беларуси: карта, меню и отзывы', {
+    description: 'CoffeePeek — мобильное приложение и гид по кофейням Минска и Беларуси. Карта кофеен, адреса, фотографии, часы работы, впечатления и меню, где оно указано.',
+  });
   const { theme } = useTheme();
   const c = getThemeColors(theme);
   const hero = useRef<HTMLElement>(null);
@@ -85,7 +77,7 @@ export default function CoffeeCallPage() {
     '--call-text': c.textPrimary, '--call-muted': c.textSecondary, '--call-ink': c.textOnPrimary,
     '--call-accent': brand.primary, '--call-accent-hover': brand.primaryHover, '--call-success': semantic.success,
   } as CSSProperties}>
-    <CallHeader hero={hero} />
+    <Header hero={hero} />
     <main id="main-content">
       <section ref={hero} className="call-hero" aria-labelledby="call-title">
         <City className="call-city" />
@@ -114,14 +106,14 @@ export default function CoffeeCallPage() {
           </div>
         </div>
         <ol ref={story} tabIndex={0} aria-label="Экраны приложения">
-          <Phone icon={Coffee} title="выбери." text="подборки, новые места и обжарщики города." label="Поиск кофеен" shot="Запись экрана: поиск, фильтры «Рядом» и «Открыто».">
+          <Phone icon={Coffee} title="выбери." text="подборки, новые места и обжарщики города." label="Поиск кофеен">
             <Screen name="shops" />
           </Phone>
-          <Phone icon={MapTrifold} title="найди." text="все кофейни вокруг на одной карте." label="Карта кофеен" shot="Запись экрана: карта, нажатие на кофейню.">
+          <Phone icon={MapTrifold} title="найди." text="все кофейни вокруг на одной карте." label="Карта кофеен">
             <Screen name="map" />
             <i className="call-tap" />
           </Phone>
-          <Phone icon={Storefront} title="загляни." text="фото, часы и оценки ещё до визита." label="Страница кофейни" shot="Запись экрана: страница кофейни, фото и отзывы.">
+          <Phone icon={Storefront} title="загляни." text="фото, часы и оценки ещё до визита." label="Страница кофейни">
             <div className="call-shop">
               <img src="/images/call/cafe-small.webp" alt="" width={168} height={155} loading="lazy" />
               <div>
@@ -135,7 +127,7 @@ export default function CoffeeCallPage() {
               </div>
             </div>
           </Phone>
-          <Phone icon={PaperPlaneTilt} title="позови." text="ссылка откроется даже без приложения." label="Отправка кофейни в чат" shot="Запись экрана: «Поделиться», чат, ответ друга.">
+          <Phone icon={PaperPlaneTilt} title="позови." text="ссылка откроется даже без приложения." label="Отправка кофейни в чат">
             <div className="call-phone-chat">
               <Bubble mine>кофе?</Bubble>
               <Bubble mine><PlaceCard /></Bubble>
@@ -143,7 +135,7 @@ export default function CoffeeCallPage() {
               <Bubble>буду через 15 минут</Bubble>
             </div>
           </Phone>
-          <Phone icon={BookmarkSimple} title="запомни." text="отметь визит, и любимый фильтр не потеряется." label="Чекины в ленте" shot="Запись экрана: новый чекин и лента друзей.">
+          <Phone icon={BookmarkSimple} title="запомни." text="отметь визит, и любимый фильтр не потеряется." label="Чекины в ленте">
             <Screen name="feed" className="call-pan" />
           </Phone>
         </ol>

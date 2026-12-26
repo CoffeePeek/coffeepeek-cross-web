@@ -32,7 +32,7 @@ ${preloads.join('\n')}
   const page = await renderPage(path);
   const result = html
     // Ahead of the module scripts, so they do not delay the largest paint.
-    .replace('<script type="module"', () => `${heroImage ? `<link rel="preload" href="${heroImage}" as="image" fetchpriority="high">\n  ` : ''}<link rel="preload" href="/fonts/manrope-v23-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    .replace('<script type="module"', () => `${heroImage ? `<link rel="preload" ${heroImage} as="image" fetchpriority="high">\n  ` : ''}<link rel="preload" href="/fonts/manrope-v23-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <script type="module"`)
     .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
     .replace('</head>', () => head)
@@ -52,9 +52,9 @@ const entryStyles = await Promise.all([...collect('index.html').css].map(file =>
 await writeFile(new URL('spa-shell.html', output), shell
   .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
   .replace('</head>', () => `<style>${entryStyles.join('\n')}</style>\n</head>`));
-await save('index.html', renderHomePage(shell), '/', 'LandingPage', '/maskot-props/maskot-with-bean.webp');
-await save('new.html', shell, '/new', 'CoffeeCallPage');
-await save('business.html', renderBusinessPage(shell), '/business', 'BusinessPage', '/images/drinks/cappuccino.jpg');
+await save('index.html', renderHomePage(shell), '/', 'HomePage',
+  'imagesrcset="/images/call/word-720.webp 720w, /images/call/word-1280.webp 1280w" imagesizes="(max-width: 767px) 335px, 640px"');
+await save('business.html', renderBusinessPage(shell), '/business', 'BusinessPage', 'href="/images/drinks/cappuccino.jpg"');
 await save('privacy.html', renderStaticSeoPage(shell, {
   title: 'CoffeePeek | Политика конфиденциальности',
   description: 'Политика конфиденциальности сервиса CoffeePeek: какие данные обрабатываются, настройки аналитики и удаление аккаунта.',

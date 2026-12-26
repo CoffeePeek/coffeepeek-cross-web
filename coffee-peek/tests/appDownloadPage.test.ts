@@ -42,7 +42,7 @@ test('manual installation options remain open without a profile or automatic sto
   const html = render(false);
   effects.forEach(effect => effect());
   expect(html).toContain('app-download-title');
-  expect(html).toContain('Выбери удобный способ установки CoffeePeek.');
+  expect(html).toContain('Выбери, как установить CoffeePeek.');
   expect(html).toContain('href="/"');
   expect(html).not.toContain('href="/settings');
   expect(html).not.toContain('href="/profile');

@@ -75,7 +75,7 @@ export default function LegalPageLayout({ title, sections, children }: LegalPage
         </details>
       </aside>
       <main id="main-content" className="legal-document">
-        <h1 className="mb-4 break-words text-3xl font-bold leading-tight sm:text-4xl">{title}</h1>
+        <h1 className="site-title mb-4 !text-[clamp(32px,4.2vw,56px)]">{title}.</h1>
         <p className="mb-8 text-sm" style={{ color: colors.textSecondary }}>
           <strong>Дата последнего обновления:</strong> {LEGAL.updatedAt}
         </p>

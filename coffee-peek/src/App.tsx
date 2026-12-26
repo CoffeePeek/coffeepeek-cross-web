@@ -36,7 +36,6 @@ const AuthRedirect: React.FC = () => {
 };
 
 const AppContent: React.FC<{ prerendered: boolean }> = ({ prerendered }) => {
-  const { pathname } = useLocation();
   const [analyticsAccepted, setAnalyticsAccepted] = useState(() => getAnalyticsConsent() === 'accepted');
 
   useEffect(() => {
@@ -59,7 +58,7 @@ const AppContent: React.FC<{ prerendered: boolean }> = ({ prerendered }) => {
       <ProductAnalytics />
       <AuthRedirect />
       <AppRoutes />
-      <Footer city={pathname === '/new'} />
+      <Footer />
       <CookieBanner />
       {analyticsAccepted && (
         <>

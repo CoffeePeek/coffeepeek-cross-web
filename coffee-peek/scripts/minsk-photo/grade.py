@@ -1,4 +1,4 @@
-"""Grades one real photo of the Gates of Minsk into the evening and morning backdrops of /new.
+"""Grades one real photo of the Gates of Minsk into the evening and morning backdrops of the home page.
 
 Photo: Egor Kunovsky, https://unsplash.com/photos/SpM0P08Yo8g (Unsplash License, free for commercial use).
     python3 -I scripts/minsk-photo/grade.py <photo.jpg> <output dir>

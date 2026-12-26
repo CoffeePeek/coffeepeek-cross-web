@@ -7,15 +7,13 @@ interface VideoSlotProps {
   src?: string;
   /** What the clip shows; also names the pause button. */
   label: string;
-  /** Shooting note, shown when hovering the mockup label. */
-  shot: string;
   /** Moving stand-in for the clip; also stays underneath it as the poster. */
   children: ReactNode;
   className?: string;
 }
 
 /** A silent looping clip that loads and plays only on screen, or its mockup while there is no footage. */
-export default function VideoSlot({ src, label, shot, children, className = '' }: VideoSlotProps) {
+export default function VideoSlot({ src, label, children, className = '' }: VideoSlotProps) {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
@@ -37,7 +35,6 @@ export default function VideoSlot({ src, label, shot, children, className = '' }
   return <div ref={root} className={`video-slot ${className}`} data-playing={playing}>
     <div className="video-slot-mock" aria-hidden="true">{children}</div>
     {src && <video ref={video} src={src} muted loop playsInline preload="none" aria-label={label} />}
-    {!src && <p className="video-slot-note" title={shot}>макет</p>}
     <button type="button" className="video-slot-toggle" onClick={() => setPaused(value => !value)}
       aria-label={`${paused ? 'Включить' : 'Остановить'} видео: ${label}`}>
       {paused ? <Play size={14} weight="fill" /> : <Pause size={14} weight="fill" />}

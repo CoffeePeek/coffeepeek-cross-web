@@ -57,7 +57,7 @@ export default function UserProfilePage() {
   } as CSSProperties}>
     <div className="profile-shell mx-auto w-full px-4 pb-10 pt-3 sm:px-8 sm:pt-6">
       {!profile ? <>
-        <div className="mb-4 flex items-center gap-3"><BackButton onBack={() => navigate('/')} /><h1 className="text-xl font-bold">Профиль</h1></div>
+        <div className="mb-4 flex items-center gap-3"><BackButton onBack={() => navigate('/')} /><h1 className="text-lg font-bold lowercase">Профиль</h1></div>
         {slug && query.isPending ? <ProfileLoading label="Загрузка профиля…" /> : <ProfileError message="Не удалось загрузить профиль пользователя" onRetry={() => void query.refetch()} />}
       </> : <PublicProfileContent key={`${getCatalogScope()}:${slug}`} profile={profile} />}
     </div>
@@ -94,11 +94,11 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
   return <>
     <div className="mb-5 grid grid-cols-[44px_1fr_44px] items-center gap-3">
       <BackButton onBack={onBack} />
-      <h1 className="text-center text-xl font-bold">Профиль</h1>
+      <h1 className="text-center text-lg font-bold lowercase">Профиль</h1>
       <button type="button" className="profile-icon-button" aria-label="Поделиться профилем" onClick={() => void share()}><ShareNetwork size={22} /></button>
     </div>
-    {blocked ? <div className="profile-panel rounded-2xl border px-6 py-10 text-center">
-      <h2 className="text-xl font-bold">Автор заблокирован</h2>
+    {blocked ? <div className="profile-panel rounded-[28px] border px-6 py-10 text-center">
+      <h2 className="site-heading">Автор заблокирован.</h2>
       <p className="mt-3 text-sm profile-muted">Вы заблокировали @{nickname}. Его активность скрыта.</p>
     </div> : <div className="profile-columns">
       <div className="profile-overview min-w-0 space-y-5">
@@ -108,7 +108,7 @@ function PublicProfileContent({ profile }: { profile: PublicUserProfile }) {
               <ProfileAvatar name={nickname} url={profile.avatarUrl} className="profile-main-avatar" />
             </button> : <ProfileAvatar name={nickname} className="profile-main-avatar shrink-0" />}
             <div className="min-w-0 flex-1">
-              <h2 className="break-words text-[22px] font-bold leading-tight tracking-tight sm:text-3xl">@{nickname}</h2>
+              <h2 className="break-words text-[26px] font-extrabold leading-tight tracking-[-.035em] sm:text-4xl">@{nickname}</h2>
               <dl className="mt-3 grid grid-cols-3 gap-1 sm:gap-4">
                 <div className="min-w-0"><dt className="profile-stat-label">Чекины</dt><dd className="profile-stat-value">{profile.checkInCount ?? 0}</dd></div>
                 <div className="min-w-0"><dt className="profile-stat-label">Кофейни</dt><dd className="profile-stat-value">{profile.addedShopsCount ?? 0}</dd></div>

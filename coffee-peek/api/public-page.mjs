@@ -189,16 +189,9 @@ function replaceMeta(html, { title, description, canonical, type = 'website', im
 const SERVER_STYLES = `<style>
 #server-rendered-content{--bg:#1A1412;--text:#fff;--muted:#A39E93;--border:#3D2F28;--surface:#2D241F;min-height:100vh;background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;overflow-wrap:anywhere}
 [data-theme="light"] #server-rendered-content{--bg:#FAFAF9;--text:#1C1917;--muted:#57534E;--border:#E7E5E4;--surface:#fff}
-.sr-header{border-bottom:1px solid var(--border)}
-.sr-header>div{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:64px;max-width:1280px;margin:0 auto;padding:0 16px}
-.sr-logo{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);text-decoration:none}
-.sr-nav{display:none;gap:16px;font-size:14px}
-.sr-nav a{display:flex;align-items:center;min-height:44px;color:var(--text);text-decoration:none}
-@media(min-width:640px){.sr-nav{display:flex}}
-.sr-app{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#EAB308;color:#1A1412;font-weight:600;text-decoration:none}
 .sr-main{max-width:1120px;margin:0 auto;padding:32px 16px 72px;line-height:1.55}
-.sr-main h1{margin:0 0 12px;font-size:clamp(28px,5vw,44px);line-height:1.15;font-weight:800}
-.sr-main h2{margin:28px 0 12px;font-size:20px;font-weight:700}
+.sr-main h1{margin:0 0 12px;font-size:clamp(34px,5.4vw,68px);line-height:1.04;letter-spacing:-.045em;font-weight:800}
+.sr-main h2{margin:28px 0 12px;font-size:24px;letter-spacing:-.035em;font-weight:800}
 .sr-main ul{margin:0;padding:0;list-style:none}
 .sr-main li{padding:4px 0}
 .sr-main a:not(.sr-address){color:#EAB308}
@@ -209,16 +202,20 @@ const SERVER_STYLES = `<style>
 .sr-hero img{width:100%;height:100%;object-fit:cover}
 .sr-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 30%,rgba(0,0,0,.12) 48%,rgba(0,0,0,.8))}
 .sr-hero>div{position:absolute;z-index:1;left:20px;right:20px;bottom:20px}
-.sr-hero h1{margin:0;font-size:28px;letter-spacing:-.025em}
+.sr-hero h1{margin:0;font-size:34px;text-transform:none}
 .sr-address{display:flex;align-items:center;min-height:44px;font-size:14px;color:#fff;text-decoration:none}
 .sr-photo{display:block;max-width:100%;max-height:640px;border-radius:16px;margin:0 0 24px}
 .sr-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover}
-@media(min-width:768px){.sr-hero{height:420px;margin:0 0 24px;border-radius:28px}.sr-hero h1{font-size:36px}}
+@media(min-width:768px){.sr-hero{height:420px;margin:0 0 24px;border-radius:28px}.sr-hero h1{font-size:48px}}
 </style>`;
+
+// Same markup and classes as src/components/Header.tsx; the styles come with the page's own stylesheet (src/site.css).
+const SERVER_WORDMARK = '<span>coffee<span style="color:#EAB308">peek.</span></span>';
+const SERVER_HEADER = `<header class="site-header"><div><a href="/" class="site-header-logo" aria-label="CoffeePeek">${SERVER_WORDMARK}</a><nav aria-label="Разделы сайта"><a href="/search">поиск</a><a href="/map">карта</a><a href="/picks">подборки</a><a href="/roasters">обжарщики</a><a href="/business">для бизнеса</a></nav><a href="/download" class="site-header-download">скачать</a></div></header>`;
 
 function serverContent(content, showHeader) {
   return `<div id="server-rendered-content">${SERVER_STYLES}
-    ${showHeader ? '<header class="sr-header"><div><a href="/" class="sr-logo" aria-label="CoffeePeek"><img src="/logo/logo-160.webp" alt="" width="40" height="40" style="object-fit:contain"><span>Coffee<span style="color:#EAB308">Peek</span></span></a><nav class="sr-nav" aria-label="Разделы"><a href="/search">Поиск</a><a href="/picks">Подборки</a><a href="/map">Карта</a></nav><a href="/download" class="sr-app">Приложение</a></div></header>' : ''}
+    ${showHeader ? SERVER_HEADER : ''}
     ${content}
   </div>`;
 }
@@ -257,7 +254,7 @@ function renderGonePage() {
   <title>Раздел в приложении — CoffeePeek</title>
 </head>
 <body style="margin:0;min-height:100vh;background:#1A1412;color:#fff;font-family:'Manrope',system-ui,sans-serif">
-  <header style="border-bottom:1px solid #3D2F28;padding:16px clamp(20px,5vw,64px)"><a href="/" style="color:#fff;text-decoration:none;font-size:20px;font-weight:700">Coffee<span style="color:#EAB308">Peek</span></a></header>
+  <header style="border-bottom:1px solid #3D2F28;padding:16px clamp(20px,5vw,64px)"><a href="/" style="color:#fff;text-decoration:none;font-size:20px;font-weight:800;letter-spacing:-.025em">${SERVER_WORDMARK}</a></header>
   <div id="server-rendered-content">${SERVER_STYLES}${body}</div>
 </body>
 </html>`;

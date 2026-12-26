@@ -28,15 +28,15 @@ function FooterLink({ href, children, className, label }: { href: string; childr
     : <a href={href} {...props}>{children}</a>;
 }
 
-/** Contacts in one card, then a bar with the name and the legal documents. `city` drops the frame and ends /new with the photo that opens it. */
-export default function Footer({ city = false }: { city?: boolean }) {
+/** Every page ends with the evening city that opens the home page: contacts on the sky, then the name and the legal documents. */
+export default function Footer() {
   const { theme } = useTheme();
   const c = getThemeColors(theme);
 
   return (
-    <footer className={`site-footer ${city ? 'is-city' : ''}`} style={{
+    <footer className="site-footer" style={{
       background: c.background, color: c.textPrimary,
-      '--footer-background': c.background, '--footer-surface': c.surface, '--footer-border': c.border, '--footer-text': c.textPrimary, '--footer-muted': c.textSecondary, '--footer-accent': brand.primary,
+      '--footer-text': c.textPrimary, '--footer-accent': brand.primary,
     } as CSSProperties}>
       <div className="site-footer-card">
         {contacts.map(({ question, label, href }) => <p key={href}>{question}<FooterLink href={href}>{label}</FooterLink></p>)}
@@ -44,7 +44,7 @@ export default function Footer({ city = false }: { city?: boolean }) {
           <span>{socials.map(({ label, href, Icon }) => <FooterLink key={href} href={href} label={label}><Icon size={26} aria-hidden="true" /></FooterLink>)}</span>
         </div>
       </div>
-      {city && <City className="site-footer-city" lazy />}
+      <City className="site-footer-city" lazy />
       <div className="site-footer-bar">
         <div>
           <FooterLink href="/" className="site-footer-brand"><Wordmark /></FooterLink>

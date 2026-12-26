@@ -7,7 +7,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/theme';
 import CheckInCard from '../components/CheckInCard';
 import WobbleRing from '../components/WobbleRing';
-import Mascot from '../components/Mascot';
+import Gear from '../components/Gear';
 
 /** Shared check-in link target: one post, readable by guests when it is public and approved. */
 export default function CheckInPage() {
@@ -35,8 +35,8 @@ export default function CheckInPage() {
     <Link to="/" aria-label="На главную" title="На главную" className={`flex h-11 w-11 items-center justify-center rounded-full ${classes.text.secondary} hover:bg-black/5 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]`}><ArrowLeft size={24} /></Link>
     {query.isLoading && <div className="flex justify-center py-10"><WobbleRing /></div>}
     {failed && <div className="flex flex-col items-center py-8 text-center">
-      <Mascot pose="book" size={120} />
-      <p role="alert" className="mt-4 text-xl font-bold">{unavailable ? 'Публикация недоступна' : 'Публикация временно недоступна'}</p>
+      <Gear name="cup" className="h-32 w-auto" />
+      <p role="alert" className="site-heading mt-4">{unavailable ? 'Публикация недоступна.' : 'Публикация временно недоступна.'}</p>
       {unavailable && <p className={`mt-2 ${classes.text.secondary}`}>Возможно, автор скрыл или удалил её, или она ещё на модерации.</p>}
       {!unavailable && <button type="button" className="mt-4 min-h-11 underline" onClick={() => void query.refetch()}>Повторить</button>}
     </div>}

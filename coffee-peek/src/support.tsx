@@ -60,12 +60,12 @@ function SupportForm() {
       </div>
       <div>
         <label htmlFor="support-message">Сообщение</label>
-        <textarea id="support-message" placeholder="Расскажите, чем мы можем помочь"
+        <textarea id="support-message" placeholder="Расскажи, чем помочь"
           aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'support-message-error' : undefined}
           {...register('message')} />
         {errors.message && <p id="support-message-error" className="field-error" role="alert">{errors.message.message}</p>}
       </div>
-      <button className="submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Отправляем…' : 'Отправить обращение'}</button>
+      <button className="site-button submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Отправляем…' : 'Отправить обращение'}</button>
       {result && <p className={`form-status ${result.kind}`} role={result.kind === 'error' ? 'alert' : 'status'}>{result.text}</p>}
     </form>
   );
@@ -77,7 +77,7 @@ if (formRoot) createRoot(formRoot).render(<SupportForm />);
 const appDownloadRoot = document.getElementById('header-app-download');
 if (appDownloadRoot) createRoot(appDownloadRoot).render(
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider><AppDownloadTrigger /></ThemeProvider>
+    <ThemeProvider><AppDownloadTrigger className="site-header-download" /></ThemeProvider>
   </QueryClientProvider>,
 );
 

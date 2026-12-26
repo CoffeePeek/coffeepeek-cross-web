@@ -4,6 +4,7 @@ import { CheckInCardSkeleton } from '../skeletons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getThemeClasses } from '../../utils/theme';
 import { StarIcon } from '../icons';
+import Gear from '../Gear';
 import Mascot from '../Mascot';
 import CheckInCard from '../CheckInCard';
 
@@ -40,8 +41,8 @@ export function CheckInsSection({ checkIns, isLoading, coffeeShopName, averageRa
   const overall = Number.isFinite(averageRating) && averageRating > 0 ? averageRating.toFixed(1) : '—';
 
   return <section id="shop-check-ins" aria-label="Публичные чекины" className="min-w-0 scroll-mt-24">
-    <h2 className={`mb-3 text-2xl font-bold ${classes.text.primary}`}>Публичные чекины</h2>
-    {!isLoading && totalCount > 0 && <div className={`mb-5 space-y-4 rounded-[24px] border p-4 sm:p-5 ${classes.bg.card} ${classes.border.default}`}>
+    <h2 className={`site-heading mb-4 ${classes.text.primary}`}>Чекины.</h2>
+    {!isLoading && totalCount > 0 && <div className={`mb-5 space-y-4 rounded-[28px] border p-4 sm:p-5 ${classes.bg.card} ${classes.border.default}`}>
       <div className={`flex items-center gap-2 text-xl font-bold ${classes.text.primary}`}>
         <StarIcon filled size={24} className={classes.primary.text} />
         <span>{overall} · Чекины: {totalCount}</span>
@@ -62,11 +63,11 @@ export function CheckInsSection({ checkIns, isLoading, coffeeShopName, averageRa
     </div>}
     {isLoading ? <CheckInCardSkeleton count={2} /> : publicCheckIns.length ? <div className="grid items-start gap-4 sm:grid-cols-2">
       {publicCheckIns.map(item => <CheckInCard key={item.id} item={item} showShop={false} />)}
-    </div> : showEmptyState ? <div className={`flex flex-col items-center rounded-[24px] border px-5 py-8 text-center ${classes.bg.card} ${classes.border.default}`}>
-      <Mascot pose="book" size={104} />
+    </div> : showEmptyState ? <div className={`flex flex-col items-center rounded-[28px] border px-5 py-8 text-center ${classes.bg.card} ${classes.border.default}`}>
+      <Gear name="cappuccino" className="h-[104px] w-auto" />
       {totalCount === 0 ? <>
-        <h3 className={`mt-3 text-lg font-bold ${classes.text.primary}`}>Оставьте здесь первый чекин</h3>
-        <p className={`mt-2 max-w-md text-sm leading-relaxed ${classes.text.secondary}`}>Расскажите, какой кофе в кофейне «{coffeeShopName}» и понравилось ли вам место. Это поможет тем, кто выбирает, куда зайти.</p>
+        <h3 className={`site-heading mt-3 ${classes.text.primary}`}>Оставь здесь первый чекин.</h3>
+        <p className={`mt-2 max-w-md text-sm leading-relaxed ${classes.text.secondary}`}>Расскажи, какой кофе в кофейне «{coffeeShopName}» и понравилось ли тебе место. Это поможет тем, кто выбирает, куда зайти.</p>
       </> : <p className={`mt-3 text-sm ${classes.text.secondary}`}>Публичных чекинов о посещении {coffeeShopName} пока нет.</p>}
       {emptyAction}
     </div> : null}

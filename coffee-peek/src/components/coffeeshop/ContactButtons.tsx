@@ -114,14 +114,14 @@ export const ContactLinksCard: React.FC<ContactLinksCardProps> = ({
     <section ref={sectionRef} className="min-w-0" aria-label={ariaLabel}>
       {heading && (
         <h2
-          className="shop-section-heading mb-3 text-[21px] font-bold leading-tight tracking-tight"
+          className="shop-section-heading site-heading mb-3 !text-2xl"
           style={{ color: 'var(--shop-text)' }}
         >
-          {heading}
+          {heading}.
         </h2>
       )}
       <div
-        className="shop-detail-card min-w-0 overflow-hidden rounded-[24px] border"
+        className="shop-detail-card min-w-0 overflow-hidden rounded-[28px] border"
         style={{
           borderColor: 'var(--shop-border)',
           background: 'var(--shop-surface)',

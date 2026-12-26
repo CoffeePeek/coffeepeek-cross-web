@@ -12,8 +12,7 @@ import cityCatalog from '../seo/cityCatalog.json';
 import { APP_DOWNLOAD_PATH } from '../utils/appDownload';
 import { NEWSLETTER_PREFERENCES_PATH } from '../constants/legalRoutes';
 
-const LandingPage = lazyWithRetry(() => import('../pages/LandingPage'));
-const CoffeeCallPage = lazyWithRetry(() => import('../pages/CoffeeCallPage'));
+const HomePage = lazyWithRetry(() => import('../pages/HomePage'));
 const BusinessPage = lazyWithRetry(() => import('../pages/BusinessPage'));
 const TrackedLinkPage = lazyWithRetry(() => import('../pages/TrackedLinkPage'));
 const AppDownloadPage = lazyWithRetry(() => import('../pages/AppDownloadPage'));
@@ -38,7 +37,7 @@ const ForgotPasswordPage = lazyWithRetry(() => import('../pages/ForgotPasswordPa
 const ResetPasswordPage = lazyWithRetry(() => import('../pages/ResetPasswordPage'));
 
 const retiredRoutes = [
-  '/feed', '/coffees/*', '/cities/*',
+  '/new', '/feed', '/coffees/*', '/cities/*',
   '/coffee-zones/*', '/settings/*', '/profile', '/my/*', '/reviews', '/check-ins',
   '/collections/*', '/dashboard', '/coffeeshops', '/shop-change-requests', '/register', '/logout',
   '/coffee-shops/new', '/shops/new', '/roasters/new', '/coffee-shops/:shopId/edit', '/shops/:shopId/edit',
@@ -55,9 +54,7 @@ export const AppRoutes: React.FC = () => {
   const { pathname } = useLocation();
   return (
     <ErrorBoundary resetKey={pathname}><Suspense fallback={<LoadingFallback />}><ServerContentSwap /><Routes>
-      <Route path="/" element={<LandingPage />} />
-      {/* Home page candidate: unlinked and noindex until it replaces LandingPage. */}
-      <Route path="/new" element={<CoffeeCallPage />} />
+      <Route path="/" element={<HomePage />} />
       <Route path="/business" element={<BusinessPage />} />
       <Route path="/l/:code" element={<TrackedLinkPage />} />
       <Route path="/picks" element={<AuthenticatedLayout><PicksPage /></AuthenticatedLayout>} />
@@ -90,7 +87,7 @@ export const AppRoutes: React.FC = () => {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       {retiredRoutes.map(path => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
-      <Route path="*" element={<ErrorPage />} />
+      <Route path="*" element={<AuthenticatedLayout><ErrorPage /></AuthenticatedLayout>} />
     </Routes></Suspense></ErrorBoundary>
   );
 };

@@ -66,7 +66,7 @@ export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
           </h3>
           {shop.isOpen === true && (
             <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase ${
                 dark ? 'bg-emerald-500/15 text-emerald-400' : 'bg-emerald-500/15 text-emerald-700'
               }`}
             >
@@ -76,7 +76,7 @@ export function ShopDiscoveryCard({ shop }: { shop: ShopCard }) {
           )}
           {shop.isOpen === false && (
             <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lowercase ${
                 dark ? 'bg-white/10 text-stone-400' : 'bg-stone-200/80 text-stone-600'
               }`}
             >

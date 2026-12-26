@@ -49,7 +49,7 @@ export default function ReportCheckInButton({ checkInId, canShare = true }: {
     {shareUrl && createPortal(<dialog ref={dialog} aria-labelledby={`${id}-title`} onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }} className={`fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[460px] rounded-3xl border p-6 backdrop:bg-black/55 ${classes.bg.card} ${classes.text.primary} ${classes.border.default}`}>
       <div className="mb-3 flex items-center justify-between gap-3"><h2 id={`${id}-title`} className="text-xl font-bold">Ссылка на публикацию</h2><button type="button" aria-label="Закрыть" onClick={close} className="flex h-11 w-11 items-center justify-center rounded-full"><X size={22} /></button></div>
       <p className={`mb-4 text-sm ${classes.text.secondary}`}>Скопируйте ссылку, чтобы поделиться публикацией.</p>
-      <input aria-label="Ссылка на публикацию" autoFocus readOnly value={shareUrl} onFocus={event => event.currentTarget.select()} className={`min-h-11 w-full rounded-xl border px-3 text-sm ${classes.bg.input} ${classes.border.default}`} />
+      <input aria-label="Ссылка на публикацию" autoFocus readOnly value={shareUrl} onFocus={event => event.currentTarget.select()} className={`min-h-11 w-full rounded-full border px-4 text-sm ${classes.bg.input} ${classes.border.default}`} />
     </dialog>, document.body)}
   </div>;
 }

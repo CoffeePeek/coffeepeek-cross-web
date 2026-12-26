@@ -33,6 +33,6 @@ export default function ProtectedPhoto({ photo, purpose, alt = '', className = '
       : <span role={image.failed ? 'status' : undefined} className="flex h-full min-h-12 items-center justify-center bg-black/5 px-2 text-center text-xs text-stone-500">
         {image.failed || decodeFailures.length > 0 && !selected ? 'Фото недоступно' : selected ? null : 'Фото готовится'}
       </span>}
-    {showRetry && (image.failed || decodeFailures.length > 0) && <button type="button" className="absolute bottom-2 left-2 min-h-11 rounded-lg bg-black/70 px-3 text-xs text-white" onClick={event => { event.stopPropagation(); setDecodeFailures([]); image.retry(); }}>Повторить</button>}
+    {showRetry && (image.failed || decodeFailures.length > 0) && <button type="button" className="absolute bottom-2 left-2 min-h-11 rounded-full bg-black/70 px-4 lowercase text-xs text-white" onClick={event => { event.stopPropagation(); setDecodeFailures([]); image.retry(); }}>Повторить</button>}
   </div>;
 }

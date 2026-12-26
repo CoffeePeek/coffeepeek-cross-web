@@ -10,7 +10,8 @@ import {
 } from '../api/editorialCollections';
 import { EditorialCollectionCard } from '../components/discovery';
 import '../components/discovery/Discovery.css';
-import Mascot from '../components/Mascot';
+import { fullStop } from '../utils/fullStop';
+import EmptyState from '../components/EmptyState';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { ShopDetailSkeleton } from '../components/skeletons';
 import { useTheme } from '../contexts/ThemeContext';
@@ -99,14 +100,8 @@ export default function PickDetailPage() {
     return (
       <div className="discovery-page" style={themeVars}>
         <main id="main-content" className="discovery-shell flex min-h-[60dvh] flex-col items-center justify-center text-center">
-          <Mascot pose="astonishment" size={140} />
-          <h1 className="mt-4 text-2xl font-extrabold">
-            {status === 404 ? 'Подборка не найдена' : 'Подборка временно недоступна'}
-          </h1>
-          <p className="mt-2 max-w-md text-sm" style={{ color: c.textSecondary }}>
-            {status === 404 ? 'Возможно, она скрыта или ссылка указана неверно.' : 'Не удалось загрузить подборку. Попробуйте ещё раз.'}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <EmptyState heading="h1" gear={status === 404 ? 'cup' : 'aeropress'} title={status === 404 ? 'Подборка не найдена' : 'Подборка временно недоступна'}
+            text={status === 404 ? 'Возможно, она скрыта или ссылка указана неверно.' : 'Не удалось загрузить подборку. Попробуй ещё раз.'}>
             {status !== 404 && (
               <button type="button" onClick={() => void pickQuery.refetch()} className="discovery-pill-btn">
                 Повторить
@@ -115,7 +110,7 @@ export default function PickDetailPage() {
             <Link to="/picks" className="discovery-pill-btn discovery-pill-btn--active">
               Все подборки
             </Link>
-          </div>
+          </EmptyState>
         </main>
       </div>
     );
@@ -130,14 +125,14 @@ export default function PickDetailPage() {
           <nav aria-label="Навигационная цепочка" className="flex items-center gap-2 text-sm" style={{ color: c.textSecondary }}>
             <Link
               to="/picks"
-              className="inline-flex min-h-11 items-center gap-1.5 font-semibold hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold lowercase hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EAB308]"
               style={{ color: c.textPrimary }}
             >
               <ArrowLeft size={18} aria-hidden />
               Все подборки
             </Link>
             <span aria-hidden>/</span>
-            <span className="truncate">{pick.cityName || 'Все города'}</span>
+            <span className="truncate lowercase">{pick.cityName || 'Все города'}</span>
           </nav>
 
           <button
@@ -176,22 +171,22 @@ export default function PickDetailPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold lowercase"
                 style={{ borderColor: `${brand.primary}50`, background: `${brand.primary}18`, color: brand.primary }}
               >
                 <MapPin size={13} weight="fill" aria-hidden />
                 {pick.cityName || 'Все города'}
               </span>
               <span
-                className="rounded-full border px-3 py-1 text-xs font-semibold"
+                className="rounded-full border px-3 py-1 text-xs font-semibold lowercase"
                 style={{ borderColor: c.border, color: c.textSecondary }}
               >
                 Заведений: {pick.visibleShopCount ?? pick.items.length}
               </span>
             </div>
 
-            <h1 className="font-extended text-2xl font-black tracking-tight sm:text-4xl">
-              {pick.title}
+            <h1 className="site-title !text-[clamp(30px,3.6vw,52px)]">
+              {fullStop(pick.title)}
             </h1>
 
             {pick.description?.trim() && (
@@ -203,8 +198,8 @@ export default function PickDetailPage() {
         </header>
 
         <section aria-labelledby="pick-shops-heading" className="space-y-4">
-          <h2 id="pick-shops-heading" className="text-xl font-extrabold tracking-tight sm:text-2xl">
-            Кофейни в подборке
+          <h2 id="pick-shops-heading" className="site-heading">
+            Кофейни в подборке.
           </h2>
 
           {pick.items.length === 0 ? (
@@ -230,7 +225,7 @@ export default function PickDetailPage() {
                         #{String(index + 1).padStart(2, '0')}
                       </span>
                       {shop.isOpen === true && (
-                        <span className="discovery-pill-glass absolute right-2.5 top-2.5">
+                        <span className="discovery-pill-glass absolute right-2.5 top-2.5 lowercase">
                           <span className="h-2 w-2 rounded-full bg-[#22C55E]" aria-hidden />
                           Открыто
                         </span>
@@ -296,12 +291,12 @@ export default function PickDetailPage() {
         {relatedPicks.length > 0 && (
           <section aria-labelledby="related-picks-heading" className="space-y-4 border-t pt-8" style={{ borderColor: c.border }}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="related-picks-heading" className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                Другие подборки
+              <h2 id="related-picks-heading" className="site-heading">
+                Другие подборки.
               </h2>
               <Link
                 to="/picks"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold lowercase hover:underline"
                 style={{ color: brand.primary }}
               >
                 Все подборки <ArrowRight size={16} aria-hidden />

@@ -17,10 +17,10 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const { theme } = useTheme();
   const themeClasses = getThemeClasses(theme);
-  const baseStyles = "py-2.5 px-4 rounded-xl font-semibold transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308]/50 focus-visible:ring-offset-2";
+  const baseStyles = "py-2.5 px-5 rounded-full font-semibold lowercase transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308]/50 focus-visible:ring-offset-2";
   
   const variants = {
-    primary: `${themeClasses.primary.bg} ${themeClasses.text.inverse} ${themeClasses.primary.bgHover} shadow-lg ${themeClasses.primary.shadow}`,
+    primary: `${themeClasses.primary.bg} ${themeClasses.text.inverse} ${themeClasses.primary.bgHover}`,
     secondary: themeClasses.button.secondary,
     ghost: themeClasses.button.ghost
   };

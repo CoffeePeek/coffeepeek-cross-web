@@ -40,7 +40,7 @@ export default function CoffeeDetailPage() {
     const missing = (query.error as { status?: number } | null)?.status === 404;
     return (
       <main id="main-content" className="mx-auto max-w-xl px-4 py-10 text-center">
-        <h1 className="text-xl font-bold">{missing ? 'Кофе не найден' : 'Карточка кофе временно недоступна'}</h1>
+        <h1 className="site-heading">{missing ? 'Кофе не найден.' : 'Карточка кофе временно недоступна.'}</h1>
         {!missing && <button type="button" className="min-h-11 px-4 underline" onClick={() => void query.refetch()}>Повторить</button>}
         <Link to="/roasters" className="inline-flex min-h-11 items-center px-4 underline">Все обжарщики</Link>
       </main>
@@ -58,7 +58,7 @@ export default function CoffeeDetailPage() {
         onClick={() => captureAnalyticsEvent('entity_content_interacted', { entity_type: 'coffee', section: 'roaster', action: 'select' })}>
         {roaster.name}
       </Link>}
-      <h1 className="break-words text-2xl font-bold sm:text-3xl">{coffee.name}</h1>
+      <h1 className="break-words text-[30px] font-extrabold leading-tight tracking-[-.04em] sm:text-5xl">{coffee.name}</h1>
       {photo ? <img src={photo} alt={coffee.name} className="max-h-80 w-full rounded-2xl object-contain" />
         : <div className="grid min-h-28 place-items-center rounded-2xl border border-current/10"><Coffee size={40} aria-hidden="true" /></div>}
       {countries && <p className="text-sm">{countries}</p>}

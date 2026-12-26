@@ -7,7 +7,7 @@ import { useEntityDetailAnalytics } from '../hooks/useEntityDetailAnalytics';
 import { ContactLinksCard } from '../components/coffeeshop/ContactButtons';
 import { usePublicResolution } from '../components/PublicAddressPage';
 import '../components/discovery/Discovery.css';
-import Mascot from '../components/Mascot';
+import EmptyState from '../components/EmptyState';
 import PhotoLightbox from '../components/PhotoLightbox';
 import ShopPhotoPlaceholder from '../components/ShopPhotoPlaceholder';
 import { RoasterDetailSkeleton } from '../components/skeletons';
@@ -103,11 +103,7 @@ export default function RoasterDetailPage() {
     return (
       <main id="main-content" className="public-profile min-h-screen" style={themeVars}>
         <div className="profile-shell mx-auto flex min-h-[60dvh] w-full flex-col items-center justify-center px-4 pb-10 pt-6 text-center sm:px-8">
-          <Mascot pose="astonishment" size={140} />
-          <h1 className="mt-4 text-2xl font-extrabold">
-            {errorStatus === 404 ? 'Обжарщик не найден' : 'Карточка обжарщика временно недоступна'}
-          </h1>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <EmptyState heading="h1" gear={errorStatus === 404 ? 'cup' : 'aeropress'} title={errorStatus === 404 ? 'Обжарщик не найден' : 'Карточка обжарщика временно недоступна'}>
             {errorStatus !== 404 && (
               <button type="button" onClick={() => void fallbackQuery.refetch()} className="discovery-pill-btn">
                 Повторить
@@ -116,7 +112,7 @@ export default function RoasterDetailPage() {
             <Link to="/roasters" className="discovery-pill-btn discovery-pill-btn--active">
               Все обжарщики
             </Link>
-          </div>
+          </EmptyState>
         </div>
       </main>
     );
@@ -164,7 +160,7 @@ export default function RoasterDetailPage() {
           <button type="button" className="profile-icon-button" aria-label="Назад" onClick={onBack}>
             <CaretLeft size={23} />
           </button>
-          <p className="text-center text-xl font-bold">Обжарщик</p>
+          <p className="text-center text-lg font-bold lowercase">Обжарщик</p>
           <button
             type="button"
             className="profile-icon-button"
@@ -206,7 +202,7 @@ export default function RoasterDetailPage() {
                 <div className="min-w-0 flex-1">
                   <h1
                     id="roaster-title"
-                    className="break-words text-[22px] font-bold leading-tight tracking-tight sm:text-3xl"
+                    className="break-words text-[26px] font-extrabold leading-tight tracking-[-.035em] sm:text-4xl"
                   >
                     {roaster.name}
                   </h1>

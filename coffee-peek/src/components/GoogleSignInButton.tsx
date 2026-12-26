@@ -153,7 +153,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         ) : (
           <>
             <GoogleLogo size={18} />
-            Войти через Google
+            войти через Google
           </>
         )}
       </div>

@@ -20,7 +20,6 @@ interface MascotProps {
   className?: string;
   style?: React.CSSProperties;
   alt?: string;
-  eager?: boolean;
 }
 
 const Mascot: React.FC<MascotProps> = ({
@@ -29,7 +28,6 @@ const Mascot: React.FC<MascotProps> = ({
   className,
   style,
   alt = '',
-  eager = false,
 }) => (
   <img
     src={MASCOT_SRC[pose]}
@@ -37,8 +35,7 @@ const Mascot: React.FC<MascotProps> = ({
     width={size}
     height={size}
     draggable={false}
-    loading={eager ? 'eager' : 'lazy'}
-    fetchPriority={eager ? 'high' : undefined}
+    loading="lazy"
     decoding="async"
     className={className}
     style={{

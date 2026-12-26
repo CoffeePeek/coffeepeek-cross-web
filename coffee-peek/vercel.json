@@ -22,6 +22,7 @@
     { "source": "/terms.html", "destination": "/terms", "permanent": true },
     { "source": "/download.html", "destination": "/download", "permanent": true },
     { "source": "/business.html", "destination": "/business", "permanent": true },
+    { "source": "/new", "destination": "/", "permanent": false },
     {
       "source": "/downloads/:path*",
       "destination": "https://api.coffeepeek.by/downloads/:path*",
@@ -40,7 +41,6 @@
     {"source": "/api/support/:path*", "destination": "https://api.coffeepeek.by/api/support/:path*"},
     { "source": "/support", "destination": "/support.html" },
     { "source": "/business", "destination": "/business.html" },
-    { "source": "/new", "destination": "/new.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/download", "destination": "/download.html" },

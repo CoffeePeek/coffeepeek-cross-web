@@ -11,7 +11,7 @@ export function ProfileAvatar({ name, url, className = '' }: { name: string; url
 
 export function ProfileSectionHeading({ title, onAll }: { title: string; onAll?: () => void }) {
   return <div className="flex min-h-11 items-center justify-between gap-3">
-    <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+    <h2 className="site-heading !text-2xl">{title}.</h2>
     {onAll && <button type="button" className="profile-text-button" onClick={onAll} aria-label={`${title}: показать все`}>Все</button>}
   </div>;
 }
@@ -45,7 +45,7 @@ export function ProfileDialog({ title, onClose, children }: { title: string; onC
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="flex max-h-[85dvh] flex-col">
       <div className="flex shrink-0 items-center justify-between gap-4 border-b p-4 profile-divider">
-        <h2 id={titleId} className="text-xl font-bold">{title}</h2>
+        <h2 id={titleId} className="text-xl font-extrabold tracking-tight lowercase">{title}</h2>
         <button autoFocus type="button" aria-label="Закрыть" onClick={onClose} className="profile-icon-button"><X size={22} /></button>
       </div>
       <div className="overflow-y-auto overscroll-contain p-4 sm:p-6">{children}</div>

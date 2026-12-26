@@ -1,6 +1,6 @@
 import { useTheme } from '../../contexts/ThemeContext';
 
-/** The Gates of Minsk by Egor Kunovsky (Unsplash License), graded by scripts/minsk-photo. Opens /new and closes it under the footer. */
+/** The Gates of Minsk by Egor Kunovsky (Unsplash License), graded by scripts/minsk-photo. Opens the home page and closes every page under the footer. */
 export default function City({ className, lazy = false }: { className: string; lazy?: boolean }) {
   const { theme } = useTheme();
   return <picture>
