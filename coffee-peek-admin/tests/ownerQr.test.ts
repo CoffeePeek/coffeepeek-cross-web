@@ -1,4 +1,5 @@
 jest.mock('../src/api/loyalty', () => ({ readLoyaltySetup: jest.fn(), readPrintedQr: jest.fn() }));
+jest.mock('../src/components/owner/LoyaltyBaristas', () => ({ LoyaltyBaristas: () => 'BARISTAS' }));
 jest.mock('../src/components/owner/OwnerQrPanel.css', () => ({}), { virtual: true });
 jest.mock('../src/utils/qrPoster', () => ({ ...jest.requireActual('../src/utils/qrPoster'), drawPoster: jest.fn() }));
 import { act, createElement } from 'react';
@@ -111,4 +112,23 @@ test('the PDF has exact offsets and the paper size', async () => {
   expect(pdf.slice(table, table + 8)).toBe('xref\n0 6');
   const offsets = [...pdf.slice(table).matchAll(/^(\d{10}) 00000 n $/gm)].map((match) => Number(match[1]));
   expect(offsets.map((offset) => pdf.slice(offset, offset + 7))).toEqual([1, 2, 3, 4, 5].map((id) => `${id} 0 obj`));
+});
+
+test('baristas can be added only once the café has its own program', async () => {
+  loyalty.readLoyaltySetup.mockResolvedValue({ business: null, program: null });
+  await mount();
+  expect(text()).toContain('сначала сохраните программу лояльности');
+  expect(text()).not.toContain('BARISTAS');
+  await act(async () => root.unmount());
+  root = require('react-dom/client').createRoot(document.getElementById('root')!);
+  client.clear();
+  loyalty.readLoyaltySetup.mockResolvedValue({ business: { businessId: 'b', shopIds: ['shop'], pointIds: ['p'] }, program: program() });
+  await mount();
+  expect(text()).toContain('BARISTAS');
+  await act(async () => root.unmount());
+  root = require('react-dom/client').createRoot(document.getElementById('root')!);
+  client.clear();
+  loyalty.readLoyaltySetup.mockResolvedValue({ business: { businessId: 'b', shopIds: ['shop', 'other'], pointIds: ['p', 'q'] }, program: null, blocked: 'Сеть' });
+  await mount();
+  expect(text()).not.toContain('BARISTAS');
 });

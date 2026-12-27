@@ -10,6 +10,7 @@ import { drawPoster, posterBenefit, posterFormats, posterPixels, type PosterForm
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { LoadError } from '../ui/LoadError';
+import { LoyaltyBaristas } from './LoyaltyBaristas';
 import { ownerSectionPath } from './OwnerWorkspace';
 import './OwnerQrPanel.css';
 
@@ -35,6 +36,7 @@ export function OwnerQrPanel({ shop, accountId }: { shop: PublishedShop; account
   if (!qr.data || loyalty.isPending) return <p role="status" className="text-sm text-text-muted">Готовим QR…</p>;
 
   const program = loyalty.data?.blocked ? null : loyalty.data?.program ?? null;
+  const business = loyalty.data?.business;
   const phoneOnly = program?.status === 'Active' && program.publishedRule?.printedQrStamps === false;
   return (
     <div className="space-y-4">
@@ -45,6 +47,11 @@ export function OwnerQrPanel({ shop, accountId }: { shop: PublishedShop; account
         <Link className="font-medium underline" to={ownerSectionPath(shop.id, 'loyalty')}>Изменить условия</Link>
       </Card>}
       <PosterEditor url={qr.data.url} shopName={qr.data.shopName} fileName={`QR-${shop.publicSlug}`} benefit={posterBenefit(program)} />
+      {loyalty.data && !business && <Card className="p-4 text-sm">
+        Чтобы бариста показывал QR на своём телефоне, сначала сохраните программу лояльности.{' '}
+        <Link className="font-medium underline" to={ownerSectionPath(shop.id, 'loyalty')}>Настроить программу</Link>
+      </Card>}
+      {business?.shopIds.length === 1 && <LoyaltyBaristas shopId={shop.id} accountId={accountId} />}
     </div>
   );
 }
