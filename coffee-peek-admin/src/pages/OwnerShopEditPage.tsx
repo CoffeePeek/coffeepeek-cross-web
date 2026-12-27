@@ -32,6 +32,7 @@ import { latitudeField, longitudeField, parseOptionalNumber, publishedContactSha
 const OwnerMenuPanel = lazy(() => import('../components/owner/OwnerMenuPanel').then(module => ({ default: module.OwnerMenuPanel })));
 const OwnerShelfPanel = lazy(() => import('../components/moderation/AdminCoffeeShelfEditor').then(module => ({ default: module.AdminCoffeeShelfEditor })));
 const OwnerLoyaltyPanel = lazy(() => import('./OwnerShopLoyaltyPage').then(module => ({ default: module.OwnerShopLoyaltyPanel })));
+const OwnerQrPanel = lazy(() => import('../components/owner/OwnerQrPanel').then(module => ({ default: module.OwnerQrPanel })));
 const schema = z.object({
   name: z.string().trim().min(1, 'Введите название'),
   description: z.string().optional(),
@@ -409,6 +410,12 @@ function OwnerShopEditor({ userId, active, shop }: { userId: string; active: Own
         <h3 id="owner-loyalty" className="mb-4 font-display text-lg font-bold">Лояльность</h3>
         <Suspense fallback={<p role="status" className="text-sm text-text-muted">Загружаем лояльность…</p>}>
           <OwnerLoyaltyPanel shop={shop} onDirtyChange={setLoyaltyDirty} />
+        </Suspense>
+      </section>}
+      {active === 'qr' && <section aria-labelledby="owner-qr">
+        <h3 id="owner-qr" className="mb-4 font-display text-lg font-bold">QR кофейни</h3>
+        <Suspense fallback={<p role="status" className="text-sm text-text-muted">Готовим QR…</p>}>
+          <OwnerQrPanel shop={shop} accountId={userId} />
         </Suspense>
       </section>}
       <ConfirmDialog isOpen={confirmExit} title="Выйти без сохранения?"
