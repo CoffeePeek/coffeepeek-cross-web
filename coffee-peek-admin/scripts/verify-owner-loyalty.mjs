@@ -17,6 +17,14 @@ const items = drinks.map((nameRu, i) => ({ slug: 'drink-' + i, drinkDefinitionId
 const shop = { id: shopId, name: 'Пробная кофейня', publicSlug: 'fixture', status: 0, photos: [], profileRevision: 7, tagIds: [] };
 const business = { businessId: 'business', shopIds: [shopId], pointIds: ['point'] };
 
+const guests = ['card-1a2b3c', 'card-4d5e6f'];
+const makeVisits = () => Array.from({ length: 23 }, (_, i) => ({
+  visitId: 'visit-' + i, createdAtUtc: new Date(Date.now() - i * 5 * 3600_000).toISOString(), guestId: guests[i % 2],
+  drink: { drinkId: 'drink-' + i % 6, slug: 'drink-' + i % 6, nameRu: drinks[(i + 5) % 6], nameEn: '' },
+  qr: i % 2 ? 'Printed' : 'Phone', result: i === 1 ? 'Benefit' : 'Stamp', canCancel: i !== 1 && i < 8, cancellation: null,
+  repeatAttemptAtUtc: i === 3 ? new Date().toISOString() : null,
+}));
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   await Promise.all([[1440, 'light'], [1440, 'dark'], [320, 'dark'], [390, 'light']].map(async ([width, theme]) => {
@@ -27,6 +35,7 @@ try {
     const writes = [];
     let bound = false;
     let program = null;
+    const visits = makeVisits();
     page.on('pageerror', error => errors.push(error.message));
     await context.addInitScript(value => localStorage.setItem('admin_theme', value), theme);
     await context.route('**/*', async route => {
@@ -43,6 +52,19 @@ try {
       if (api.startsWith(loyaltyApi)) {
         const body = req.method() === 'GET' ? null : req.postDataJSON();
         const path = api.slice(loyaltyApi.length);
+        if (path.startsWith(`/shops/${shopId}/visits`)) {
+          if (body) {
+            const visit = visits.find(item => path.endsWith(`/${item.visitId}/cancel`));
+            Object.assign(visit, { canCancel: false, cancellation: { cancelledAtUtc: new Date().toISOString(), reason: body.reason } });
+            return respond(visit);
+          }
+          const cancelled = visits.filter(item => item.cancellation).length;
+          if (path.endsWith('/summary')) return respond({ stamps: 22 - cancelled, benefits: 1, guests: 2, cancelledStamps: cancelled,
+            flaggedGuests: [{ guestId: guests[1], visits: 11, repeatAttempts: 4, oftenAtLimit: true, printedQrOnly: true }] });
+          const found = visits.filter(item => !url.searchParams.get('guestId') || item.guestId === url.searchParams.get('guestId'));
+          const start = Number(url.searchParams.get('cursor') ?? 0);
+          return respond({ items: found.slice(start, start + 20), nextCursor: found.length > start + 20 ? String(start + 20) : null });
+        }
         if (!body) {
           if (path === '/businesses') return respond({ items: bound ? [business] : [], nextCursor: null });
           if (path.endsWith('/programs')) return respond({ items: program ? [program] : [], nextCursor: null });
@@ -101,6 +123,30 @@ try {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Поставить на паузу' }).click();
     await button('Возобновить').waitFor();
     await shot('paused');
+
+    const journal = page.getByRole('region', { name: 'Журнал' });
+    const rows = journal.locator('li:has(time)');
+    assert.equal(await rows.count(), 20);
+    await journal.getByRole('button', { name: 'Показать ещё' }).click();
+    await rows.nth(22).waitFor();
+    await rows.first().getByRole('button', { name: /^Отменить штамп/ }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Отменить штамп' }).click();
+    await dialog.getByText('Напишите причину отмены.').waitFor();
+    await dialog.getByLabel('Причина отмены').fill('Гость отсканировал QR, но ничего не купил');
+    await shot('cancel');
+    await dialog.getByRole('button', { name: 'Отменить штамп' }).click();
+    await rows.first().getByText('Штамп отменён').waitFor();
+    await journal.getByText('21', { exact: true }).waitFor();
+    await journal.getByRole('button', { name: /^Показать напитки/ }).click();
+    await journal.getByRole('heading', { name: 'Гость 4D5E6F' }).waitFor();
+    await rows.nth(10).waitFor();
+    assert.equal(await rows.count(), 11);
+    await journal.getByRole('button', { name: 'Показать всех' }).click();
+    await rows.nth(19).waitFor();
+    // The page scrolls inside the workspace, so a tall window shows the whole journal at once.
+    await page.setViewportSize({ width, height: 4200 });
+    await shot('journal');
     assert.deepEqual(errors, []);
     await context.close();
     console.log(width, theme, 'ok');
