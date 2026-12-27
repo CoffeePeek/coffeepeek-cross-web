@@ -497,6 +497,35 @@ test('legacy shop URLs redirect to their canonical coffee-shop URLs', async () =
   });
 });
 
+test('a check-in QR scanned without the app asks to install it and scan again', async () => {
+  await withMock({ isSuccess: true, data: shop }, async calls => {
+    const scanned = 'https://coffeepeek.by/api/public-page?page=address&kind=shops&segment=1801&path=/coffee-shops/1801&checkin=1&qr=secret-code';
+    const response = await handler.fetch(new Request(scanned));
+    const html = await response.text();
+    const content = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.match(content, /1801 кофе/);
+    assert.match(content, /Отметь кофе в приложении/);
+    assert.match(content, /отсканируй QR ещё раз/);
+    assert.match(content, /href="\/download\/auto"/);
+    assert.match(content, /href="\/coffee-shops\/1801"/);
+    assert.doesNotMatch(content, /штамп|скидк|подар|бесплатн|лояльност/i);
+    assert.match(html, /rel="canonical" href="https:\/\/coffeepeek\.by\/coffee-shops\/1801"/);
+    assert.doesNotMatch(html, /secret-code/);
+    assert.equal(calls.length, 1);
+    assert.doesNotMatch(calls[0].url, /secret-code/);
+  });
+});
+
+test('a printed QR of a renamed café still leads to the check-in page', async () => {
+  await withMock({ isSuccess: true, data: shop }, async () => {
+    const response = await handler.fetch(new Request('https://coffeepeek.by/api/public-page?page=address&kind=shops&segment=old&path=/coffee-shops/old&checkin=1&qr=secret-code'));
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('Location'), '/coffee-shops/1801?checkin=1');
+  });
+});
+
 const checkInId = '6966d36f-f903-ccf8-8009-1a651d0c58ad';
 const checkInPhoto = `/api/v1/check-ins/${checkInId}/photos/3bc9f4c4-ac3d-4fb8-ad2f-409c8ec3f548`;
 const shopCheckIn = {

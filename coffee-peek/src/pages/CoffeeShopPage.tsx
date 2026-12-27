@@ -1,10 +1,11 @@
 import { usePublicResolution } from '../components/PublicAddressPage';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import type { DetailedCoffeeShop } from '../api/coffeeshop';
 import { ContactButtons } from '../components/coffeeshop/ContactButtons';
 import { PhotoGallery } from '../components/coffeeshop/PhotoGallery';
 import { BynSign } from '../components/icons';
+import ShopCheckInQr from '../components/coffeeshop/ShopCheckInQr';
 import { ShopPublicCheckIns } from '../components/coffeeshop/ShopPublicCheckIns';
 import { ShopMenuSection } from '../components/coffeeshop/ShopMenuSection';
 import { CafeCoffeeShelfSection } from '../components/coffeeshop/CafeCoffeeShelfSection';
@@ -35,6 +36,7 @@ export default function CoffeeShopPage() {
   const resolution = usePublicResolution();
   const shopId = resolution?.id ?? routeId;
   const navigate = useNavigate();
+  const fromCheckInQr = useSearchParams()[0].get('checkin') === '1';
   const legacyShop = useShopData(resolution ? null : shopId ?? null);
   const { shop, isLoading, error } = resolution
     ? { shop: resolution.data as DetailedCoffeeShop, isLoading: false, error: null }
@@ -45,7 +47,7 @@ export default function CoffeeShopPage() {
     canonicalPath: shop?.publicAddress?.canonicalPath,
     noindex: Boolean(!isLoading && (error || !shop || !shopId)),
   });
-  useEntityDetailAnalytics('coffee_shop', !isLoading && !error && shop ? shop.id : undefined);
+  useEntityDetailAnalytics('coffee_shop', !fromCheckInQr && !isLoading && !error && shop ? shop.id : undefined);
   if (isLoading) return <ShopDetailSkeleton />;
   if (error || !shop || !shopId) return <main className={`shop-detail-error text-text`}>
     <EmptyState heading="h1" gear="cup" title={error || 'Кофейня не найдена'}>
@@ -53,6 +55,7 @@ export default function CoffeeShopPage() {
     <button type="button" className="site-button" onClick={() => navigate('/')}>На главную</button>
     </EmptyState>
   </main>;
+  if (fromCheckInQr) return <ShopCheckInQr shop={shop} shopPath={shop.publicAddress?.canonicalPath ?? `/coffee-shops/${encodeURIComponent(shopId)}`} />;
   return <CoffeeShopContent key={shopId} shop={shop} shopSlug={shopId} />;
 }
 
