@@ -1,6 +1,6 @@
 /** Shared legal copy metadata for Privacy Policy / Terms (РБ, Закон № 99-З). */
 export const LEGAL = {
-  updatedAt: '15.10.2026',
+  updatedAt: '28.12.2026',
   siteUrl: 'https://coffeepeek.by',
   serviceName: 'coffeepeek',
   /**
