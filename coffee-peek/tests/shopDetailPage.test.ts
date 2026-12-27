@@ -28,6 +28,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useShopData } from '../src/hooks/useShopData';
 import { usePublicCheckIns } from '../src/hooks/queries/useCheckIns';
 import { useDesktopShopLayout } from '../src/hooks/useDesktopShopLayout';
+import { useEntityDetailAnalytics } from '../src/hooks/useEntityDetailAnalytics';
 import CoffeeShopPage from '../src/pages/CoffeeShopPage';
 import type { CheckInDto, DetailedCoffeeShop } from '../src/api/coffeeshop';
 
@@ -54,7 +55,7 @@ const baseShop: DetailedCoffeeShop = {
   checkIns: [checkIn('public-visit')], userCheckIns: [checkIn('private-visit', 'Private')],
 };
 
-function render(shop: DetailedCoffeeShop | null = baseShop, options: { loading?: boolean; error?: string; queryError?: boolean } = {}) {
+function render(shop: DetailedCoffeeShop | null = baseShop, options: { loading?: boolean; error?: string; queryError?: boolean; path?: string } = {}) {
   jest.mocked(useShopData).mockReturnValue({ shop, isLoading: options.loading ?? false, error: options.error ?? null, reloadShop: jest.fn() });
   jest.mocked(usePublicCheckIns).mockReturnValue({
     data: shop ? { pages: [{ items: shop.checkIns ?? [], nextCursor: null }], pageParams: [undefined] } : undefined,
@@ -62,7 +63,7 @@ function render(shop: DetailedCoffeeShop | null = baseShop, options: { loading?:
     hasNextPage: false, isFetching: false, isFetchNextPageError: false, fetchNextPage: jest.fn(), refetch: jest.fn(),
   } as unknown as ReturnType<typeof usePublicCheckIns>);
   return renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() },
-    React.createElement(MemoryRouter, { initialEntries: ['/coffee-shops/public-cafe'] },
+    React.createElement(MemoryRouter, { initialEntries: [options.path ?? '/coffee-shops/public-cafe'] },
       React.createElement(Routes, {}, React.createElement(Route, { path: '/coffee-shops/:shopId', element: React.createElement(CoffeeShopPage) })))));
 }
 
@@ -71,6 +72,15 @@ beforeEach(() => {
   jest.mocked(useQuery).mockReturnValue({ isSuccess: false } as never);
 });
 afterEach(() => jest.restoreAllMocks());
+
+test('a check-in QR opened without the app names the café and asks to scan again after installing', () => {
+  const html = render(baseShop, { path: '/coffee-shops/public-cafe?checkin=1&qr=secret-code' });
+  for (const text of ['Отметь кофе в приложении', 'Публичная кофейня', 'Установить coffeepeek', 'отсканируй QR ещё раз']) expect(html).toContain(text);
+  expect(html).toContain('href="/coffee-shops/public-cafe"');
+  expect(html).not.toContain('secret-code');
+  expect(html).not.toMatch(/штамп|скидк|подар|бесплатн|лояльност/i);
+  expect(useEntityDetailAnalytics).toHaveBeenLastCalledWith('coffee_shop', undefined);
+});
 
 test.each([false, true])('the app offer appears once with its benefit (desktop: %s)', desktop => {
   jest.mocked(useDesktopShopLayout).mockReturnValue(desktop);

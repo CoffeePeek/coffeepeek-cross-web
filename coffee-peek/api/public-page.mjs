@@ -342,6 +342,18 @@ function renderEntityNames(items, heading, section) {
   return rows.length ? `<section><h2>${escapeHtml(heading)}</h2><ul>${rows.join('')}</ul></section>` : '';
 }
 
+// Same markup and classes as src/components/coffeeshop/ShopCheckInQr.tsx.
+function renderCheckInQr(shop, shopPath) {
+  return `<main class="px-5 pb-16 pt-4 sm:pt-10"><div class="page-head">
+    <div class="page-head-gear" aria-hidden="true"><img src="/images/call/3d/cappuccino.webp" alt="" width="520" height="380"><img src="/images/call/3d/portafilter.webp" alt="" width="520" height="256"></div>
+    <h1 class="site-title">Отметь кофе в приложении.</h1>
+    <p class="site-lead">Кофейня <strong class="normal-case text-text">${escapeHtml(shop.name)}</strong></p>
+    <a href="/download/auto" class="site-button mt-2">Установить coffeepeek</a>
+    <p class="site-lead">После установки отсканируй QR ещё раз: откроется чекин этой кофейни.</p>
+    <a href="${escapeHtml(shopPath)}" class="site-button is-quiet">О кофейне</a>
+  </div></main>`;
+}
+
 function renderShopDetails(shop) {
   const address = shop.location?.address || 'Адрес уточняется';
   const coordinates = shop.location?.latitude != null && shop.location?.longitude != null
@@ -948,7 +960,13 @@ export async function renderPublicPage(request) {
     const content = status === 404 ? renderNotFound() : renderUnavailable();
     return { html: injectContent(replaceMeta(shell, { title: 'coffeepeek.', description: 'Публичная страница coffeepeek', canonical: `${SITE_URL}${path}`, noindex: true }), content), status, retryAfter: result.retryAfter, noindex: status === 404 };
   }
-  if (path !== address.canonicalPath) return { html: '', status: 301, location: address.canonicalPath };
+  const fromCheckInQr = kind === 'shops' && url.searchParams.get('checkin') === '1';
+  if (path !== address.canonicalPath) {
+    // A printed QR outlives a renamed café, so the reader must still land on the check-in page.
+    return fromCheckInQr
+      ? { html: '', status: 302, location: `${address.canonicalPath}?checkin=1` }
+      : { html: '', status: 301, location: address.canonicalPath };
+  }
   const canonical = SITE_URL + address.canonicalPath;
   const image = pageImage(data);
   if (kind === 'shops') {
@@ -965,7 +983,10 @@ export async function renderPublicPage(request) {
       }),
       { kind: 'shops', segment: address.slug, address, data: publicShop },
     );
-    return { html: injectContent(html, renderShopDetails(data)), status: 200 };
+    // The QR carries a code that changes every minute: caching such addresses would only fill the cache.
+    return fromCheckInQr
+      ? { html: injectContent(html, renderCheckInQr(data, address.canonicalPath)), status: 200, noStore: true }
+      : { html: injectContent(html, renderShopDetails(data)), status: 200 };
   }
   if (kind === 'roasters') {
     const title = `${data.name || 'Обжарщик'} — обжарщик кофе, кофейни и контакты | coffeepeek.`;
