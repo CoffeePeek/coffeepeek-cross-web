@@ -3,6 +3,7 @@ jest.mock('../src/api/core/apiConfig', () => ({ API_ENDPOINTS: {} }));
 jest.mock('../src/api/loyalty', () => ({
   bindLoyaltyShop: jest.fn(), changeLoyaltyStatus: jest.fn(), readLoyaltySetup: jest.fn(), saveLoyaltyDraft: jest.fn(),
 }));
+jest.mock('../src/components/owner/LoyaltyJournal', () => ({ LoyaltyJournal: () => 'Журнал' }));
 jest.mock('../src/api/ownerCatalogMenu', () => ({ ownerMenuKey: () => ['menu'], readOwnerMenu: jest.fn() }));
 jest.mock('../src/contexts/UserContext', () => ({ useUser: () => ({ user: { id: 'owner' } }) }));
 jest.mock('../src/components/ui/ConfirmDialog', () => ({ ConfirmDialog: ({ isOpen, onConfirm, onCancel, error, message, confirmLabel }: any) => {
@@ -71,6 +72,7 @@ test('turns a new program on in one step after showing the guest view', async ()
   loyalty.bindLoyaltyShop.mockResolvedValue(business);
   await mount({ business: null, program: null });
   expect(document.body.textContent).toContain('6 из 7, следующий бесплатно');
+  expect(document.body.textContent).not.toContain('Журнал');
   await click(button('Включить программу'));
   expect(document.querySelectorAll('[role="alert"]')).toHaveLength(2);
   expect(button('Включить')).toBeUndefined();
@@ -89,6 +91,7 @@ test('turns a new program on in one step after showing the guest view', async ()
   expect(loyalty.changeLoyaltyStatus).toHaveBeenCalledWith(expect.objectContaining({ revision: 1 }), 'publish', expect.any(String));
   expect(button('Поставить на паузу')).toBeTruthy();
   expect(button('Применить изменения')).toBeUndefined();
+  expect(document.body.textContent).toContain('Журнал');
   expect(onDirtyChange).toHaveBeenLastCalledWith(false);
 });
 

@@ -11,6 +11,7 @@ import {
 } from '../api/loyalty';
 import { ownerMenuKey, readOwnerMenu } from '../api/ownerCatalogMenu';
 import { LoyaltyGuestPreview } from '../components/owner/LoyaltyGuestPreview';
+import { LoyaltyJournal } from '../components/owner/LoyaltyJournal';
 import { ownerSectionPath } from '../components/owner/OwnerWorkspace';
 import { Badge, type BadgeVariant } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -101,6 +102,7 @@ function ShopLoyalty({ shop, accountId, onDirtyChange }: { shop: PublishedShop; 
           <Button asChild><Link to={ownerSectionPath(shop.id, 'menu')}>Добавить напитки</Link></Button>
         </Card>
         : <LoyaltyEditor shop={shop} setup={setup.data} drinks={menu.data.loyaltyDrinks} changeSetup={changeSetup} reload={reload} onDirtyChange={onDirtyChange} />}
+      {program && program.status !== 'Draft' && <LoyaltyJournal shopId={shop.id} accountId={accountId} />}
     </div>
   );
 }
