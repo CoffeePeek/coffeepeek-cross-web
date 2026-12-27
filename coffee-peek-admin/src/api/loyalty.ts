@@ -105,6 +105,11 @@ export async function readLoyaltyDrinks(slug: string, signal?: AbortSignal): Pro
     : []);
 }
 
+/** The permanent QR of the café. It also works without a program: the link then opens an ordinary check-in. */
+export async function readPrintedQr(shopId: string, signal?: AbortSignal): Promise<{ shopName: string; url: string }> {
+  return (await httpClient.get<{ shopName: string; url: string }>(`${owner}/shops/${shopId}/printed-qr`, { signal })).data;
+}
+
 export async function bindLoyaltyShop(shopId: string, title: string, requestId: string): Promise<Business> {
   return (await httpClient.post<Business>(`${owner}/businesses`, { title, shopIds: [shopId], requestId })).data;
 }

@@ -1,0 +1,26 @@
+/* The sheet sits outside the page and replaces it only on paper. */
+.qr-print {
+  display: none;
+}
+
+@media print {
+  html:has(.qr-print),
+  body:has(> .qr-print) {
+    background: #fff !important;
+  }
+
+  body:has(> .qr-print) > *:not(.qr-print) {
+    display: none !important;
+  }
+
+  .qr-print {
+    display: block;
+  }
+
+  .qr-print img {
+    display: block;
+    width: 100vw;
+    max-height: 100vh;
+    object-fit: contain;
+  }
+}

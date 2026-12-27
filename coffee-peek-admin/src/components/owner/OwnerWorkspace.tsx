@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock3, Coffee, Utensils, Gift, Image, MapPin, Store } from 'lucide-react';
+import { ArrowLeft, Clock3, Coffee, Utensils, Gift, Image, MapPin, QrCode, Store } from 'lucide-react';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PublishedShop } from '../../api/admin';
@@ -12,6 +12,7 @@ const sections = [
   { id: 'coffee', title: 'Кофе', icon: Coffee },
   { id: 'menu', title: 'Меню', icon: Utensils },
   { id: 'loyalty', title: 'Лояльность', icon: Gift },
+  { id: 'qr', title: 'QR', icon: QrCode },
 ] as const;
 
 export type OwnerSection = typeof sections[number]['id'] | 'shelf';
@@ -26,7 +27,7 @@ export function ownerSectionPath(shopId: string, section: OwnerSection): string 
 export function ownerSectionFromUrl(subroute: string | undefined, query: string | null): OwnerSection | undefined {
   if (subroute === 'loyalty') return 'loyalty';
   if (subroute) return undefined;
-  return query === 'hours' || query === 'photos' || query === 'coffee' || query === 'shelf' || query === 'menu' ? query : 'profile';
+  return query === 'hours' || query === 'photos' || query === 'coffee' || query === 'shelf' || query === 'menu' || query === 'qr' ? query : 'profile';
 }
 
 export function OwnerWorkspace({ shop, active, drafts, guardBack, children }: {
