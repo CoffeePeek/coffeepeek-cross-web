@@ -53,8 +53,10 @@ test('entry module and runtime failures restore readable server content; image f
 test('the content security policy allows the inline script of every page', async () => {
   const policies = await Promise.all(['../vercel.json', '../api/public-page.mjs'].map(file => readFile(new URL(file, import.meta.url), 'utf8')));
   const support = await readFile(new URL('../support.html', import.meta.url), 'utf8');
-  for (const [, script] of [...shell.matchAll(/<script>([\s\S]*?)<\/script>/g), ...support.matchAll(/<script>([\s\S]*?)<\/script>/g)]) {
-    const hash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
+  const inlineScript = /<script(?: type="text\/javascript")?>([\s\S]*?)<\/script>/g;
+  for (const [, script] of [...shell.matchAll(inlineScript), ...support.matchAll(inlineScript)]) {
+    // The HTML parser normalizes CRLF even when Git checks out the file on Windows.
+    const hash = `'sha256-${createHash('sha256').update(script.replace(/\r\n?/g, '\n')).digest('base64')}'`;
     for (const policy of policies) assert.ok(policy.includes(hash), hash);
   }
 });

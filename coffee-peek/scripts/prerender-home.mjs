@@ -4,6 +4,8 @@ import { renderPage } from '../dist-ssr/prerender.js';
 
 const output = new URL('../dist/', import.meta.url);
 const shell = await readFile(new URL('index.html', output), 'utf8');
+const shellBody = shell.match(/<body>[\s\S]*?<\/body>/)?.[0];
+if (!shellBody) throw new Error('Could not read the HTML shell body');
 const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', output), 'utf8'));
 
 function collect(key, files = { js: new Set(), css: new Set() }) {
@@ -34,8 +36,8 @@ ${preloads.join('\n')}
   <script type="module"`)
     .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
     .replace('</head>', () => head)
-    .replace(/<body>[\s\S]*<\/body>/, () =>
-      `<body><div id="root" data-prerendered>${page}</div><div id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка" style="width:48px;height:48px;border-width:3px;border-top-color:var(--color-accent);border-right-color:var(--color-accent)"></span></div></body>`);
+    .replace(/<body>[\s\S]*<\/body>/, () => shellBody.replace('<div id="root"></div>', () =>
+      `<div id="root" data-prerendered>${page}</div><div id="app-startup"><span class="wobble-ring" role="status" aria-label="Загрузка" style="width:48px;height:48px;border-width:3px;border-top-color:var(--color-accent);border-right-color:var(--color-accent)"></span></div>`));
   if (!result.includes('<div id="root" data-prerendered>')) throw new Error(`Could not inject the prerendered ${path}`);
   return result;
 }
