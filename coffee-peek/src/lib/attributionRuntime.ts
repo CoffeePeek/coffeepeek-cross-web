@@ -96,6 +96,10 @@ export class AttributionRuntime {
     this.saved = { ...this.saved, touch: { ...this.saved.touch, observerTokenExpiresAtUtc: new Date(0).toISOString() } };
     this.claimId = undefined; this.observationId = undefined; this.persist();
   }
+  private discardRevoked() {
+    // The server also refuses the receipts of a revoked observer, so nothing here is worth keeping.
+    this.saved = undefined; this.claimId = undefined; this.observationId = undefined; this.persist();
+  }
   private load() {
     if (!this.loaded) {
       this.loaded = true;
@@ -176,6 +180,7 @@ export class AttributionRuntime {
       } catch (error) {
         const code = (error as { errorCode?: string })?.errorCode;
         if (code === 'OBSERVER_EXPIRED' || code === 'OBSERVER_INVALID') { this.expireObserver(); this.rerun = this.pending; return; }
+        if (code === 'OBSERVER_REVOKED') { this.discardRevoked(); this.rerun = this.pending; return; }
         const status = (error as { status?: number })?.status;
         if (status && [400, 401, 403, 409, 410].includes(status)) this.clear();
         return;
@@ -187,12 +192,17 @@ export class AttributionRuntime {
     const observer = this.observerToken();
     try {
       const touch = await this.deps.touch(entry, context, this.observationId, observer, controller.signal);
-      if (!current()) { void this.revoke(touch.observerToken); return; }
+      if (!current()) {
+        // A continued observation returns the token this tab still uses; revoke only an abandoned one.
+        if (touch.observerToken !== this.saved?.touch.observerToken) void this.revoke(touch.observerToken);
+        return;
+      }
       this.saved = { touch, actor: identity.userId, sdkDistinctId: identity.sdkDistinctId };
       this.pending = false; this.persist();
     } catch (error) {
       const code = (error as { errorCode?: string })?.errorCode;
       if (code === 'OBSERVER_EXPIRED' || code === 'OBSERVER_INVALID') { const retry = !!observer; this.expireObserver(); this.rerun = retry; if (!retry) this.pending = false; }
+      else if (code === 'OBSERVER_REVOKED' && observer) { this.discardRevoked(); this.rerun = true; }
       else if ([400, 403, 404, 409, 410].includes((error as { status?: number })?.status ?? 0)) this.pending = false;
     }
   }

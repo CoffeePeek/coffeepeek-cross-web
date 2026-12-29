@@ -213,3 +213,50 @@ test('withdrawing consent still revokes the observer behind an otherwise valid r
   expect(f.runtime.evidence).toBeUndefined();
   expect(f.session.values.size).toBe(0);
 });
+
+test('a revoked observer is dropped with its receipt and replaced once', async () => {
+  const f = fixture();
+  f.session.setItem('coffeepeek.attribution.v1', JSON.stringify({ touch: f.touch, actor: null, sdkDistinctId: 'sdk-guest' }));
+  const renewed = { ...f.touch, observerToken: 'renewed-observer', receipt: 'new-receipt' };
+  f.deps.touch.mockRejectedValueOnce({ status: 410, errorCode: 'OBSERVER_REVOKED' }).mockResolvedValueOnce(renewed);
+  f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.touch).toHaveBeenCalledTimes(2);
+  expect(f.deps.touch.mock.calls[0][3]).toBe('private-observer');
+  expect(f.deps.touch.mock.calls[1][3]).toBeUndefined();
+  expect(f.deps.touch.mock.calls[1][2]).not.toBe(f.deps.touch.mock.calls[0][2]);
+  expect(f.runtime.evidence).toEqual(renewed);
+  expect(f.deps.revoke).not.toHaveBeenCalled();
+});
+
+test('repeated revoked responses stop after one fresh request and leave no stored credential', async () => {
+  const f = fixture();
+  f.session.setItem('coffeepeek.attribution.v1', JSON.stringify({ touch: f.touch, actor: null, sdkDistinctId: 'sdk-guest' }));
+  f.deps.touch.mockRejectedValue({ status: 410, errorCode: 'OBSERVER_REVOKED' });
+  f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush(); await f.runtime.flush();
+  expect(f.deps.touch).toHaveBeenCalledTimes(2);
+  expect(f.session.values.size).toBe(0);
+});
+
+test('a claim rejected for a revoked observer starts a fresh observation of the pending entry', async () => {
+  const f = fixture();
+  f.session.setItem('coffeepeek.attribution.v1', JSON.stringify({ touch: f.touch, actor: null, sdkDistinctId: 'sdk-guest' }));
+  f.deps.claim.mockRejectedValueOnce({ status: 410, errorCode: 'OBSERVER_REVOKED' });
+  f.setIdentity({ userId: 'account-a', sdkDistinctId: 'account-a' });
+  f.runtime.setAccess({ ...f.access, userId: 'account-a' }); f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.claim).toHaveBeenCalledTimes(1);
+  expect(f.deps.touch).toHaveBeenCalledTimes(1);
+  expect(f.deps.touch.mock.calls[0][3]).toBeUndefined();
+});
+
+test('changing the entry during a continued observation does not revoke the observer still in use', async () => {
+  const f = fixture(); f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush();
+  let finish!: (value: Touch) => void;
+  f.deps.touch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  f.runtime.setCode('first_public_code_123'); f.runtime.pageReady(); await Promise.resolve();
+  expect(f.deps.touch).toHaveBeenCalledTimes(2);
+  f.runtime.setCode('second_public_code_123'); finish(f.touch); await f.runtime.flush();
+  expect(f.deps.revoke).not.toHaveBeenCalled();
+  f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.touch.mock.calls[2][0]).toEqual({ kind: 'tracked_link', code: 'second_public_code_123' });
+  expect(f.deps.touch.mock.calls[2][3]).toBe('private-observer');
+});
