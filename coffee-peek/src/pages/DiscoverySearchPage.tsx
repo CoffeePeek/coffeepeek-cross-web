@@ -13,6 +13,7 @@ import PageHead from '../components/PageHead';
 import { ShopCardSkeleton } from '../components/skeletons';
 import { dark as c } from '../design-system';
 import { useLoadMoreOnScroll } from '../hooks/useLoadMoreOnScroll';
+import { useAttributionReady } from '../hooks/useAttributionReady';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { captureAnalyticsEvent } from '../lib/analytics';
 import { coffeeWaveFilterEvent } from '../utils/discoveryAnalytics';
@@ -272,6 +273,12 @@ export default function DiscoverySearchPage({ initialTab = 'shops' }: { initialT
     staleTime: 5 * 60_000,
     retry: false,
   });
+
+  // A successfully loaded catalog is itself an incoming destination. Waiting for
+  // a result detail would lose the campaign query parameters on navigation.
+  useAttributionReady(activeTab === 'shops'
+    ? shopsQuery.isSuccess && !invalidCatalogPage
+    : roastersQuery.isSuccess);
 
   const roasterTagsQuery = useQuery({
     queryKey: ['catalogs', 'roaster-tags'],

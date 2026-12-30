@@ -16,7 +16,7 @@ function fixture() {
 test.each([false, true])('no observations or SDK identity reads until permission, checking=%s', async checking => {
   const f = fixture(); f.runtime.setCode('valid_public_code_123');
   f.runtime.setAccess({ ...f.access, allowed: false, checking }); f.runtime.pageReady(); await f.runtime.flush();
-  expect(f.deps.touch).not.toHaveBeenCalled(); expect(f.deps.identity).not.toHaveBeenCalled(); expect(f.session.values.size).toBe(0);
+  expect(f.deps.touch).not.toHaveBeenCalled(); expect(f.deps.identity).not.toHaveBeenCalled(); expect(f.deps.entry).not.toHaveBeenCalled(); expect(f.session.values.size).toBe(0);
 });
 test('a hidden page and a pending destination do not create observations', async () => {
   const f = fixture(); f.runtime.setAccess(f.access); await f.runtime.flush(); expect(f.deps.touch).not.toHaveBeenCalled();
@@ -81,6 +81,53 @@ test('an ordinary network retry preserves the observation and idempotency key', 
   f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush(); await f.runtime.flush();
   expect(f.deps.touch).toHaveBeenCalledTimes(2); expect(f.deps.touch.mock.calls[0][2]).toBe(f.deps.touch.mock.calls[1][2]);
 });
+test('a successfully loaded entry retains its allowed source while SDK identity catches up', async () => {
+  const f = fixture();
+  f.setIdentity(null);
+  f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.touch).not.toHaveBeenCalled();
+  const nextEntry = { kind: 'external' as const, landingPath: '/coffee-shops/mroya', referrerOrigin: '' };
+  f.deps.entry.mockReturnValue(nextEntry);
+  f.setPath('/coffee-shops/mroya'); f.runtime.pageReady(); await f.runtime.flush();
+  f.setIdentity({ userId: null, sdkDistinctId: 'sdk-guest' }); await f.runtime.flush();
+  expect(f.deps.entry).toHaveBeenCalledTimes(1);
+  expect(f.deps.touch).toHaveBeenCalledTimes(1);
+  expect(f.deps.touch.mock.calls[0][0]).toEqual({ kind: 'external', landingPath: '/shops', referrerOrigin: 'https://www.google.com' });
+});
+
+test('a permitted entry retry uses the same source and idempotency key after internal navigation', async () => {
+  const f = fixture();
+  f.deps.touch.mockRejectedValueOnce(new TypeError('offline'));
+  f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush();
+  f.setPath('/coffee-shops/mroya'); f.deps.entry.mockReturnValue({ kind: 'external', landingPath: '/coffee-shops/mroya', referrerOrigin: '' });
+  f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.touch).toHaveBeenCalledTimes(2);
+  expect(f.deps.touch.mock.calls[1][0]).toEqual(f.deps.touch.mock.calls[0][0]);
+  expect(f.deps.touch.mock.calls[1][2]).toBe(f.deps.touch.mock.calls[0][2]);
+});
+
+test('withdrawing consent discards a pending source even while the SDK is loading', async () => {
+  const f = fixture(); f.setIdentity(null);
+  f.runtime.setAccess(f.access); f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.entry).toHaveBeenCalledTimes(1); expect(f.deps.touch).not.toHaveBeenCalled();
+  expect(f.session.values.size).toBe(0);
+  f.runtime.withdraw(); await f.runtime.flush();
+  f.setIdentity({ userId: null, sdkDistinctId: 'sdk-guest' });
+  f.runtime.setAccess(f.access); await f.runtime.flush();
+  expect(f.deps.touch.mock.calls[0][0]).toEqual({ kind: 'external', landingPath: '/' });
+  expect(f.deps.entry).toHaveBeenCalledTimes(1);
+});
+
+test('switching signed-in accounts before SDK readiness cannot transfer the pending source', async () => {
+  const f = fixture(); f.setIdentity(null);
+  f.runtime.setAccess({ ...f.access, userId: 'account-a' }); f.runtime.pageReady(); await f.runtime.flush();
+  expect(f.deps.entry).toHaveBeenCalledTimes(1); expect(f.deps.touch).not.toHaveBeenCalled();
+  f.runtime.setAccess({ ...f.access, userId: 'account-b', allowed: false, checking: true }); await f.runtime.flush();
+  f.setIdentity({ userId: 'account-b', sdkDistinctId: 'account-b' });
+  f.runtime.setAccess({ ...f.access, userId: 'account-b' }); await f.runtime.flush();
+  expect(f.deps.touch).not.toHaveBeenCalled(); expect(f.session.values.size).toBe(0);
+});
+
 test('native guest capabilities are not inferred for a disabled web guest', async () => {
   const f = fixture(); f.runtime.setAccess({ ...f.access, guestAllowed: false }); f.runtime.pageReady(); await f.runtime.flush(); expect(f.deps.touch).not.toHaveBeenCalled();
 });

@@ -20,6 +20,7 @@
     "test:shop-editor": "node scripts/verify-shop-editor.mjs",
     "test:user-activity": "node scripts/verify-user-activity.mjs",
     "test:attribution": "node scripts/verify-attribution.mjs",
+    "test:attribution:catalog": "node scripts/verify-catalog-attribution.mjs",
     "test:discovery-live": "node scripts/verify-live-discovery.mjs"
   },
   "dependencies": {
