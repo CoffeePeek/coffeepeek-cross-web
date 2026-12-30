@@ -32,6 +32,8 @@ export class AttributionRuntime {
   private ready = false;
   private readyPath?: string;
   private suppressExternal = false;
+  // Only an already-permitted, successfully loaded entry; never durable storage.
+  private pendingEntry?: { entry: Entry; actor: string | null };
   private observationId?: string;
   private claimId?: string;
   private controller?: AbortController;
@@ -57,11 +59,11 @@ export class AttributionRuntime {
   setCode(code: string) {
     if (this.entryCode === code) return;
     this.controller?.abort(); this.epoch++;
-    this.entryCode = code; this.pending = true; this.ready = false; this.observationId = undefined;
+    this.entryCode = code; this.pending = true; this.ready = false; this.observationId = undefined; this.pendingEntry = undefined;
   }
   pageReady() { this.ready = true; this.readyPath = this.deps.pathname?.(); void this.flush(); }
   withdraw() {
-    this.suppressExternal = true;
+    this.suppressExternal = true; this.pendingEntry = undefined;
     this.setAccess({ ...this.access, allowed: false, checking: false });
   }
   setAccess(access: Access) {
@@ -69,7 +71,11 @@ export class AttributionRuntime {
       this.controller?.abort(); this.epoch++;
       const previous = this.access;
       this.access = access;
-      const switched = !access.checking && !!this.saved?.actor && this.saved.actor !== access.userId;
+      const switched = !access.checking && (
+        !!this.saved?.actor && this.saved.actor !== access.userId ||
+        !!this.pendingEntry?.actor && this.pendingEntry.actor !== access.userId ||
+        !!previous.userId && previous.userId !== access.userId
+      );
       if (!access.checking && (!access.allowed || switched)) {
         this.clear();
         // Account source must not migrate to a different signed-in account.
@@ -121,7 +127,7 @@ export class AttributionRuntime {
     // Also revoke a credential persisted by a previous page before permission was withdrawn.
     if (!this.loaded) this.load();
     const token = this.saved?.touch.observerToken;
-    this.saved = undefined; this.claimId = undefined; this.observationId = undefined;
+    this.saved = undefined; this.claimId = undefined; this.observationId = undefined; this.pendingEntry = undefined;
     this.persist();
     if (token) void this.revoke(token);
   }
@@ -159,8 +165,20 @@ export class AttributionRuntime {
     });
     return this.running;
   }
+  private readyForCurrentPage() {
+    return this.ready && (!this.deps.pathname || this.readyPath === this.deps.pathname());
+  }
+  private rememberPermittedEntry() {
+    if (this.pending && this.readyForCurrentPage() && !this.entryCode && !this.suppressExternal && !this.pendingEntry) {
+      this.pendingEntry = { entry: this.deps.entry(), actor: this.access.userId };
+    }
+  }
   private async process() {
     if (!this.access.allowed || this.access.checking || !this.deps.visible()) return;
+    if (!this.access.userId && !this.access.guestAllowed) return;
+    // The catalog can be ready before PostHog finishes loading. Retain the
+    // permitted normalized entry now, rather than re-reading a later URL.
+    this.rememberPermittedEntry();
     const identity = this.deps.identity();
     if (!identity || identity.userId !== this.access.userId || !identity.userId && !this.access.guestAllowed) return;
     this.load();
@@ -186,9 +204,14 @@ export class AttributionRuntime {
         return;
       }
     }
-    if (!this.pending || !this.ready || this.deps.pathname && this.readyPath !== this.deps.pathname() || !current()) return;
+    if (!this.pending || !current()) return;
+    // A prior successful permitted landing remains valid during a later internal
+    // transition. If no such entry exists, require current-page readiness as before.
+    this.rememberPermittedEntry();
+    if (!this.pendingEntry && !this.readyForCurrentPage()) return;
+    const entry: Entry | undefined = this.entryCode ? { kind: 'tracked_link', code: this.entryCode } : this.suppressExternal ? { kind: 'external', landingPath: '/' } : this.pendingEntry?.entry;
+    if (!entry) return;
     this.observationId ??= this.uuid();
-    const entry: Entry = this.entryCode ? { kind: 'tracked_link', code: this.entryCode } : this.suppressExternal ? { kind: 'external', landingPath: '/' } : this.deps.entry();
     const observer = this.observerToken();
     try {
       const touch = await this.deps.touch(entry, context, this.observationId, observer, controller.signal);
@@ -198,12 +221,13 @@ export class AttributionRuntime {
         return;
       }
       this.saved = { touch, actor: identity.userId, sdkDistinctId: identity.sdkDistinctId };
-      this.pending = false; this.persist();
+      this.pending = false; this.pendingEntry = undefined; this.persist();
     } catch (error) {
       const code = (error as { errorCode?: string })?.errorCode;
       if (code === 'OBSERVER_EXPIRED' || code === 'OBSERVER_INVALID') { const retry = !!observer; this.expireObserver(); this.rerun = retry; if (!retry) this.pending = false; }
       else if (code === 'OBSERVER_REVOKED' && observer) { this.discardRevoked(); this.rerun = true; }
       else if ([400, 403, 404, 409, 410].includes((error as { status?: number })?.status ?? 0)) this.pending = false;
+      if (!this.pending) this.pendingEntry = undefined;
     }
   }
 }

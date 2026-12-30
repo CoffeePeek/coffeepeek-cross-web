@@ -33,6 +33,10 @@ Browser gate: из `coffee-peek-admin` выполнить `npm run test:attribut
 
 Итог локального прогона: web — 543 теста в 75 suites; admin — 146 тестов в 25 suites, без ошибок. Typecheck и production build обоих приложений успешны. Browser gate прошёл в Edge на синтетическом API, включая запрет Admin-only запросов для Moderator, UTM и origin поиска Google. Build сообщает существующее предупреждение о крупных bundle chunks. Gitleaks staged patch: новых секретов нет.
 
+### Регрессия внешнего входа через каталог
+
+`npm run test:attribution:catalog` из `coffee-peek-admin` при работающем Vite для web с теми же тестовыми `VITE_POSTHOG_*`, что и выше. Проверяет новый браузер, явное согласие, посещение `/cities/minsk` с Threads UTM → карточку кофейни, повторный вход через Instagram с прежним SDK ID/observer, отсутствие повторного Touch при внутренней навигации и при ошибке загрузки каталога, приоритет `cp_link` перед UTM. Все запросы backend/SDK перехватываются, внешние запросы запрещены. При необходимости указать `PLAYWRIGHT_EXECUTABLE_PATH` установленного Chromium; без него используется штатный Playwright. До исправления Touch впервые создавался на карточке и не содержал UTM каталога. Нормализованный Entry фиксируется в памяти только после разрешения и успешной готовности назначения, чтобы поздняя готовность SDK или повтор запроса не заменяли его URL внутренней навигации. Отзыв и смена аккаунта очищают его, правила backend firstKnown/lastNonDirect и фильтрация raw UTM в SDK остаются неизменными.
+
 ## Rollout и откат
 
 На момент проверки backend CI/CD для `6bcc048f` успешно завершился; production capabilities отвечают 200 с `analyticsEnabled=false`. Это не подтверждение cloud ingestion. Реальных токенов в изменении нет.
